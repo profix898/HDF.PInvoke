@@ -18,6 +18,7 @@ namespace UnitTests
             foreach (var name in new[] { "IEEE_F16BE", "IEEE_F16LE", "FLOAT_BFLOAT16BE", "FLOAT_BFLOAT16LE", "FLOAT_F8E4M3", "FLOAT_F8E5M2", "FLOAT_F6E2M3", "FLOAT_F6E3M2", "FLOAT_F4E2M1", "COMPLEX_IEEE_F16BE", "COMPLEX_IEEE_F16LE", "COMPLEX_IEEE_F32BE", "COMPLEX_IEEE_F32LE", "COMPLEX_IEEE_F64BE", "COMPLEX_IEEE_F64LE" })
             {
                 var id = (long)typeof(H5T).GetProperty(name).GetValue(null);
+
                 Assert.IsTrue(id >= 0, name);
                 Assert.AreEqual(name.StartsWith("COMPLEX") ? H5T.class_t.COMPLEX : H5T.class_t.FLOAT, H5T.get_class(id), name);
                 Assert.IsTrue(H5T.get_size(id).ToInt64() > 0);
@@ -35,7 +36,9 @@ namespace UnitTests
             foreach (var cls in new[] { H5P.ATTRIBUTE_ACCESS, H5P.REFERENCE_ACCESS, H5P.VOL_INITIALIZE })
             {
                 var list = H5P.create(cls);
+
                 Assert.IsTrue(list >= 0);
+
                 H5P.close(list);
             }
 
@@ -46,7 +49,9 @@ namespace UnitTests
             _ = H5P.MAP_ACCESS_DEFAULT;
             _ = H5P.MAP_CREATE;
             var mapAccess = H5P.create(H5P.MAP_ACCESS);
+
             Assert.IsTrue(mapAccess >= 0);
+
             H5P.close(mapAccess);
         }
 
@@ -69,24 +74,31 @@ namespace UnitTests
                 Assert.IsTrue(H5VL.is_connector_registered_by_value(0) > 0);
                 Assert.IsTrue(H5P.set_vol(access, first, IntPtr.Zero) >= 0);
                 Assert.IsTrue(H5P.get_vol_id(access, out var selected) >= 0);
+
                 H5VL.close(selected);
+
                 Assert.IsTrue(H5P.get_vol_info(access, out var info) >= 0);
                 Assert.IsTrue(H5VL.free_connector_info(first, info) >= 0);
                 Assert.IsTrue(H5P.get_vol_cap_flags(access, out var flags) >= 0);
                 Assert.IsTrue((flags & H5VL.CAP_FLAG_NATIVE_FILES) != 0);
                 file = H5F.create(path, H5F.ACC_TRUNC, H5P.DEFAULT, access);
+
                 Assert.IsTrue(file >= 0);
                 Assert.IsTrue(H5VL.object_is_native(file, out var native) >= 0);
                 Assert.AreEqual((byte)1, native);
                 var objectConnector = H5VL.get_connector_id(file);
+
                 Assert.IsTrue(objectConnector >= 0);
+
                 H5VL.close(objectConnector);
                 var bytes = new byte[64];
                 fixed (byte* p = bytes)
                 {
                     var length = H5VL.get_connector_name(file, (IntPtr)p, new UIntPtr(64u)).ToInt32();
+
                     Assert.AreEqual("native", Encoding.UTF8.GetString(bytes, 0, length));
                 }
+
                 // Native dataset optional operation zero is format conversion; query it on a dataset object.
                 var space = H5S.create(H5S.class_t.SCALAR);
                 var dataset = H5D.create(file, "data", H5T.NATIVE_INT, space);

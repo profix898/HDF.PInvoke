@@ -29,6 +29,7 @@ namespace UnitTests
         public void H5Gget_infoTest1()
         {
             var info = new H5G.info_t();
+
             Assert.IsTrue(H5G.get_info(m_v0_class_file, ref info) >= 0);
             Assert.IsTrue(H5G.get_info(m_v0_test_file, ref info) >= 0);
             Assert.IsTrue(H5G.get_info(m_v2_class_file, ref info) >= 0);
@@ -43,6 +44,7 @@ namespace UnitTests
         {
             var info = new H5G.info_t();
             var gid = Utilities.RandomInvalidHandle();
+
             Assert.IsTrue(H5G.get_info(gid, ref info) < 0);
         }
     }

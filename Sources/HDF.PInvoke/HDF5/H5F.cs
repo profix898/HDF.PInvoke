@@ -30,6 +30,15 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5F
     {
+        /// <summary>Resets the file access property list page buffer size to its native default.</summary>
+        public static IntPtr PAGE_BUFFER_SIZE_DEFAULT => new IntPtr(-1);
+
+        /// <summary>Relax checks on unused numeric datatype bits.</summary>
+        public const ulong RFIC_UNUSUAL_NUM_UNUSED_NUMERIC_BITS = 1;
+
+        /// <summary>All supported relaxed file integrity checks.</summary>
+        public const ulong RFIC_ALL = RFIC_UNUSUAL_NUM_UNUSED_NUMERIC_BITS;
+
         /// <summary>
         /// Initializes HDF5 before this API is first used.
         /// </summary>
@@ -132,7 +141,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Requests the family driver&apos;s default member-file size.
         /// </summary>
-        public hsize_t FAMILY_DEFAULT = 0;
+        public const hsize_t FAMILY_DEFAULT = 0;
 
         /// <summary>
         /// The difference between a single file and a set of mounted files
@@ -414,7 +423,13 @@ namespace HDF.PInvoke
             /// <summary>
             /// Mechanisms: virtual file drivers
             /// </summary>
-            AGGR_NONE = 3,
+            NONE = 3,
+
+            /// <summary>
+            /// Alias of <see cref="NONE"/> that does not match the native name.
+            /// </summary>
+            [Obsolete("Use NONE.")]
+            AGGR_NONE = NONE,
 
             /// <summary>
             /// Sentinel.
@@ -736,9 +751,19 @@ namespace HDF.PInvoke
         /// <code>H5F.sect_info_t</code> in which the free-space section
         /// information is to be returned.</param>
         /// <returns>The total number of free-space sections, or a negative value on failure.</returns>
+        public static ssize_t get_free_sections(hid_t file_id, mem_t type, size_t nsects, sect_info_t[]? sect_info)
+        {
+            if (nsects.ToInt64() < 0 || sect_info != null && nsects.ToInt64() > sect_info.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(nsects));
+            }
+
+            return get_free_sections_array_native(file_id, type, nsects, sect_info);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fget_free_sections"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial ssize_t get_free_sections
-            (hid_t file_id, mem_t type, size_t nsects, sect_info_t[] sect_info);
+        private static partial ssize_t get_free_sections_array_native(hid_t file_id, mem_t type, size_t nsects, sect_info_t[]? sect_info);
 
         /// <summary>
         /// Returns the amount of free space in a file.
@@ -867,6 +892,7 @@ namespace HDF.PInvoke
         /// for metadata entries with checksum.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Release each non-null retry-bin pointer in the returned structure with H5.free_memory.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fget_metadata_read_retry_info"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t get_metadata_read_retry_info
             (hid_t file_id, ref retry_info_t info);
@@ -881,7 +907,7 @@ namespace HDF.PInvoke
         /// <param name="size">Buffer size, in bytes.</param>
         /// <returns>Returns the length of the filename if successful; otherwise
         /// returns a negative value.</returns>
-        public static ssize_t get_name(hid_t obj_id, StringBuilder name, size_t size)
+        public static ssize_t get_name(hid_t obj_id, StringBuilder? name, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))
             {
@@ -964,6 +990,7 @@ namespace HDF.PInvoke
             ValidatePageCounters(misses, nameof(misses));
             ValidatePageCounters(evictions, nameof(evictions));
             ValidatePageCounters(bypasses, nameof(bypasses));
+
             return GetPageBufferingStats(file_id, accesses, hits, misses, evictions, bypasses);
         }
 
@@ -1104,8 +1131,12 @@ namespace HDF.PInvoke
         /// create minimized dataset object headers</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_dset_no_attrs_hint(hid_t file_id, hbool_t minimize) =>
+            set_dset_no_attrs_hint_native(file_id, minimize == 0 ? (byte)0 : (byte)1);
+
+        /// <summary>Passes the normalized C boolean hint.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fset_dset_no_attrs_hint"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_dset_no_attrs_hint(hid_t file_id, hbool_t minimize);
+        private static partial herr_t set_dset_no_attrs_hint_native(hid_t file_id, hbool_t minimize);
 
         /// <summary>
         /// Attempt to configure metadata cache of target file.
@@ -1117,9 +1148,17 @@ namespace HDF.PInvoke
         /// configuration.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_mdc_config(hid_t file_id, ref H5AC.cache_config_t config_ptr)
+        {
+            var config = config_ptr;
+            config.NormalizeBooleans();
+
+            return set_mdc_config_native(file_id, ref config);
+        }
+
+        /// <summary>Passes the normalized configuration to HDF5.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fset_mdc_config"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_mdc_config
-            (hid_t file_id, ref H5AC.cache_config_t config_ptr);
+        private static partial herr_t set_mdc_config_native(hid_t file_id, ref H5AC.cache_config_t config_ptr);
 
         /// <summary>
         /// Starts logging metadata cache events if logging was previously

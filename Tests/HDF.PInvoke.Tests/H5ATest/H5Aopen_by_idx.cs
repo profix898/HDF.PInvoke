@@ -30,30 +30,36 @@ namespace UnitTests
         {
             var att = H5A.create(m_v2_test_file, "A", H5T.IEEE_F64LE,
                                                                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
             att = H5A.create(m_v2_test_file, "AA", H5T.IEEE_F64LE,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.open_by_idx(m_v2_test_file, ".", H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, 0);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.open_by_idx(m_v2_test_file, ".", H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, 1);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v0_test_file, "A", H5T.IEEE_F64LE,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.open_by_idx(m_v0_test_file, ".", H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, 0);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
         }

@@ -12,16 +12,17 @@ public sealed class TransformationTests
     [TestMethod]
     public void PartialClassCachesHaveStableDistinctNames()
     {
-        const string first = "partial class H5 { [LibraryImport(Constants.DLLFileName, EntryPoint = \"first\"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] public static partial int First(); }";
+        var first = "partial class H5 { [LibraryImport(Constants.DLLFileName, EntryPoint = \"first\"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] public static partial int First(string text); }".Replace("EntryPoint = \"first\"", "EntryPoint = \"first\", StringMarshalling = StringMarshalling.Utf8");
         var second = first.Replace("first", "second").Replace("First", "Second");
-        var a = BindingSource.Generate(first, out _, path: "/one/First.cs");
-        var b = BindingSource.Generate(second, out _, path: "/two/Second.cs");
-        var namesA = CSharpSyntaxTree.ParseText(a).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Select(n => n.Identifier.ValueText).Where(n => n.StartsWith("__Legacy")).ToArray();
-        var namesB = CSharpSyntaxTree.ParseText(b).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Select(n => n.Identifier.ValueText).Where(n => n.StartsWith("__Legacy")).ToArray();
+        var a = BindingSource.Generate(first, out _, relativePath: "First.cs", path: "/one/First.cs");
+        var b = BindingSource.Generate(second, out _, relativePath: "Second.cs", path: "/two/Second.cs");
+        var namesA = CSharpSyntaxTree.ParseText(a).GetRoot().DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(n => n.Identifier.ValueText).Where(n => n.StartsWith("__Legacy")).ToArray();
+        var namesB = CSharpSyntaxTree.ParseText(b).GetRoot().DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(n => n.Identifier.ValueText).Where(n => n.StartsWith("__Legacy")).ToArray();
+
         Assert.AreEqual(1, namesA.Length);
         Assert.AreEqual(1, namesB.Length);
         Assert.AreNotEqual(namesA[0], namesB[0]);
-        Assert.AreEqual(a, BindingSource.Generate(first, out _, path: "/different/First.cs"));
+        Assert.AreEqual(a, BindingSource.Generate(first, out _, relativePath: "First.cs", path: "/different/First.cs"));
     }
 
     /// <summary>
@@ -33,7 +34,7 @@ public sealed class TransformationTests
         var declaration = "[LibraryImport(Constants.DLLFileName, EntryPoint = \"example\", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] public static partial int Call(string text, ref int value);";
         var output = BindingSource.Generate("partial class H5 { " + declaration + " }", out var count);
         Require(count == 1 && !output.Contains("LibraryImport(") && !output.Contains("UnmanagedCallConv("), "Replace LibraryImport and UnmanagedCallConv attributes cleanly");
-        Require(output.Contains("Cache()") && output.Contains("ref value") && !output.Contains("partial int Call"), "Preserve lazy initialization and strip partial modifier");
+        Require(output.Contains("CacheValue") && output.Contains("ref value") && !output.Contains("partial int Call"), "Preserve lazy initialization and strip partial modifier");
         Require(output.Contains("typeof(UTF8Marshaler)") && !output.Contains("MarshalCookie"), "Own forward-call string allocations");
 
         Require(output.Contains("LazyInitializer.EnsureInitialized"), "Keep failed lookups retryable");
@@ -87,7 +88,16 @@ public sealed class TransformationTests
         Require(generatedLayout.GetLeadingTrivia().ToFullString().Contains("<summary>") &&
             generatedLayout.Members.OfType<MethodDeclarationSyntax>().All(m => m.GetLeadingTrivia().ToFullString().Contains("<summary>")),
             "Document generated Windows layout conversions");
-        Console.WriteLine("PASS: 22 binding-generator regression checks");
+        var direct = BindingSource.Generate("using hid_t = System.Int64; partial class H5 { [LibraryImport(Constants.DLLFileName, EntryPoint = \"direct\"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] public static partial int Call(hid_t id, ref uint value, out IntPtr size, byte* buffer = null); }", out _);
+        Require(direct.Contains("delegate* unmanaged[Cdecl]<hid_t, uint*, IntPtr*, byte*, int>") && !direct.Contains("UnmanagedFunctionPointer"), "Call blittable imports through a function pointer");
+        Require(direct.Contains("size = default;") && direct.Contains("fixed (uint* __p1 = &value)") && direct.Contains("fixed (IntPtr* __p2 = &size)"), "Pin by-reference arguments of direct calls");
+        Require(direct.Contains("NativeDependencies.GetExport(Constants.DLLFileName, \"direct\")") && direct.Contains("LegacyImport(Constants.DLLFileName, \"direct\")") && direct.Contains("byte* buffer = null"), "Keep lazy lookup, export metadata and defaults on direct calls");
+        var enumImport = BindingSource.Generate("partial class H5 { [LibraryImport(Constants.DLLFileName, EntryPoint = \"byEnum\"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] public static partial void Call(type_t type); }", out _);
+        var localEnum = BindingSource.Generate("partial class H5 { enum type_t : byte { Normal } [LibraryImport(Constants.DLLFileName, EntryPoint = \"byEnum\"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] public static partial void Call(type_t type); }", out _);
+        Require(localEnum.Contains("delegate* unmanaged"), "Use a direct call for a locally declared enum");
+        Require(enumImport.Contains("UnmanagedFunctionPointer") && !enumImport.Contains("delegate* unmanaged"), "Keep delegate marshalling for types defined elsewhere");
+        var voidImport = BindingSource.Generate("partial class H5 { [LibraryImport(Constants.DLLFileName, EntryPoint = \"none\"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] public static partial void Call(); }", out _);
+        Require(voidImport.Contains("delegate* unmanaged[Cdecl]<void>") && !voidImport.Contains("return (("), "Call void imports without a return value");
     }
 
     /// <summary>

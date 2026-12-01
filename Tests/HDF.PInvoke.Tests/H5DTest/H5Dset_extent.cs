@@ -38,18 +38,22 @@ namespace UnitTests
             var space = H5S.create_simple(3, dims, max_dims);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             hsize_t[] chunk = { 64, 64, 64 };
+
             Assert.IsTrue(H5P.set_chunk(dcpl, 3, chunk) >= 0);
 
             var dset = H5D.create_anon(m_v0_test_file, H5T.IEEE_F32BE,
                 space, dcpl);
+
             Assert.IsTrue(dset >= 0);
             Assert.IsTrue(H5D.set_extent(dset, new_dims) >= 0);
             Assert.IsTrue(H5D.close(dset) >= 0);
 
             dset = H5D.create_anon(m_v2_test_file, H5T.IEEE_F32BE,
                 space, dcpl);
+
             Assert.IsTrue(dset >= 0);
             Assert.IsTrue(H5D.set_extent(dset, new_dims) >= 0);
             Assert.IsTrue(H5D.close(dset) >= 0);
@@ -69,18 +73,23 @@ namespace UnitTests
             var space = H5S.create_simple(3, dims, max_dims);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             hsize_t[] chunk = { 64, 64, 64 };
+
             Assert.IsTrue(H5P.set_chunk(dcpl, 3, chunk) >= 0);
 
             var dset = H5D.create_anon(m_v0_test_file, H5T.IEEE_F32BE,
                 space, dcpl);
+
             Assert.IsTrue(dset >= 0);
+            Assert.ThrowsExactly<System.ArgumentException>(() => H5D.set_extent(dset, System.Array.Empty<ulong>()));
             Assert.IsFalse(H5D.set_extent(dset, (ulong[])null) >= 0);
             Assert.IsTrue(H5D.close(dset) >= 0);
 
             dset = H5D.create_anon(m_v2_test_file, H5T.IEEE_F32BE,
                 space, dcpl);
+
             Assert.IsTrue(dset >= 0);
             Assert.IsFalse(H5D.set_extent(dset, (ulong[])null) >= 0);
             Assert.IsTrue(H5D.close(dset) >= 0);

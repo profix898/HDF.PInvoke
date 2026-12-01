@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 #if NETSTANDARD2_0
 using NativeLibrary = HDF.PInvoke.LegacyNativeLibrary;
@@ -20,6 +21,9 @@ namespace HDF.PInvoke
         /// Retains the core library handle used to read native globals.
         /// </summary>
         private readonly IntPtr handle;
+        private readonly ConcurrentDictionary<string, IntPtr> addresses = new ConcurrentDictionary<string, IntPtr>();
+        private readonly IntPtr initialized;
+        private readonly IntPtr terminating;
 
         // Prevent eager CLR initialization before a caller actually requests a global.
         /// <summary>
@@ -36,11 +40,8 @@ namespace HDF.PInvoke
         {
             handle = NativeDependencies.GetLibraryHandle(false);
 
-            // HDF5 initializes predefined identifiers during H5open.
-            if (H5.open() < 0)
-            {
-                throw new InvalidOperationException("HDF5 initialization failed.");
-            }
+            initialized = GetAddress("H5_libinit_g");
+            terminating = GetAddress("H5_libterm_g");
         }
 
         /// <summary>
@@ -59,10 +60,24 @@ namespace HDF.PInvoke
         public bool GetAddress(string name, out IntPtr address) => NativeLibrary.TryGetExport(handle, name, out address);
 
         /// <summary>
-        /// Reads a 64-bit HDF5 identifier from an exported native global.
+        /// Reads an identifier that is not cached, reinitializing HDF5 first so the value is valid after H5.close.
         /// </summary>
         /// <param name="name">The exported identifier symbol name.</param>
         /// <returns>The native identifier value.</returns>
-        public long GetHid(string name) => Marshal.ReadInt64(GetAddress(name));
+        public long GetCurrentHid(string name)
+        {
+            // Follow H5OPEN, including during native shutdown callbacks.
+            if (Marshal.ReadByte(initialized) == 0 && Marshal.ReadByte(terminating) == 0 && H5.open() < 0)
+            {
+                throw new InvalidOperationException("HDF5 initialization failed.");
+            }
+
+            if (!addresses.TryGetValue(name, out var address))
+            {
+                address = addresses.GetOrAdd(name, GetAddress(name));
+            }
+
+            return Marshal.ReadInt64(address);
+        }
     }
 }

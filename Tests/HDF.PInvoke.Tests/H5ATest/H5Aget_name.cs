@@ -34,16 +34,20 @@ namespace UnitTests
             var size = IntPtr.Zero;
             var att = H5A.create(m_v2_test_file, "H5Aget_name",
                 H5T.IEEE_F64LE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
 
             // pretend we don't know the size
             size = H5A.get_name(att, buf_size, (StringBuilder)null);
+
             Assert.IsTrue(size.ToInt32() == 11);
             buf_size = new IntPtr(size.ToInt32() + 1);
             var nameBuilder = new StringBuilder(buf_size.ToInt32());
             size = H5A.get_name(att, buf_size, nameBuilder);
+
             Assert.IsTrue(size.ToInt32() == 11);
             var name = nameBuilder.ToString();
+
             // names should match
             Assert.AreEqual("H5Aget_name", name);
 
@@ -51,8 +55,10 @@ namespace UnitTests
             buf_size = new IntPtr(3);
             nameBuilder = new StringBuilder(3);
             size = H5A.get_name(att, buf_size, nameBuilder);
+
             Assert.IsTrue(size.ToInt32() == 11);
             name = nameBuilder.ToString();
+
             // names won't match
             Assert.AreNotEqual("H5Aget_name", name);
             Assert.AreEqual("H5", name);
@@ -85,11 +91,14 @@ namespace UnitTests
             Array.Copy(name, name_buf, name.Length);
             var att = H5A.create(m_v0_test_file, name_buf, H5T.IEEE_F64BE,
                 m_space_scalar, m_acpl);
+
             Assert.IsTrue(att >= 0);
 
             var buf_size = H5A.get_name(att, IntPtr.Zero, (byte[])null) + 1;
+
             Assert.IsTrue(buf_size.ToInt32() > 1);
             var buf = new byte[buf_size.ToInt32()];
+
             Assert.IsTrue(H5A.get_name(att, buf_size, buf).ToInt32() >= 0);
 
             for (var i = 0; i < buf.Length; ++i)
@@ -112,11 +121,14 @@ namespace UnitTests
             Array.Copy(name, name_buf, name.Length);
             var att = H5A.create(m_v2_test_file, name_buf, H5T.IEEE_F64BE,
                 m_space_scalar, m_acpl);
+
             Assert.IsTrue(att >= 0);
 
             var buf_size = H5A.get_name(att, IntPtr.Zero, (byte[])null) + 1;
+
             Assert.IsTrue(buf_size.ToInt32() > 1);
             var buf = new byte[buf_size.ToInt32()];
+
             Assert.IsTrue(H5A.get_name(att, buf_size, buf).ToInt32() >= 0);
 
             for (var i = 0; i < buf.Length; ++i)

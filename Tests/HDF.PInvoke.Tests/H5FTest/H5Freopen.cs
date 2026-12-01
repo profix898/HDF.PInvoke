@@ -28,9 +28,11 @@ namespace UnitTests
         public void H5FreopenTest1()
         {
             var file = H5F.reopen(m_v0_class_file);
+
             Assert.IsTrue(file >= 0);
 
             var file1 = H5F.reopen(m_v2_class_file);
+
             Assert.IsTrue(file1 >= 0);
 
             Assert.IsTrue(H5F.close(file) >= 0);

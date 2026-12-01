@@ -39,20 +39,24 @@ namespace UnitTests
             var space = H5S.create_simple(2, dims, max_dims);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             hsize_t[] chunk = { 4, 4 };
+
             Assert.IsTrue(H5P.set_chunk(dcpl, 2, chunk) >= 0);
             Assert.IsTrue(H5P.set_alloc_time(dcpl, H5D.alloc_time_t.EARLY) >= 0);
             Assert.IsTrue(H5P.set_fill_time(dcpl, H5D.fill_time_t.ALLOC) >= 0);
 
             var dset = H5D.create(m_v0_test_file, "Early Bird2", H5T.IEEE_F32BE,
                 space, H5P.DEFAULT, dcpl);
+
             Assert.IsTrue(dset >= 0);
 
             hsize_t size = 0;
             hsize_t[] offset = { 1, 2 };
             uint32_t filter_mask = 0;
             haddr_t addr = 0;
+
             Assert.IsTrue(H5D.get_chunk_info_by_coord(dset, offset, ref filter_mask, ref addr, ref size) >= 0);
             Assert.IsTrue(filter_mask == 0 && size > 0 && addr > 0);
 
@@ -60,6 +64,7 @@ namespace UnitTests
 
             dset = H5D.create(m_v2_test_file, "Early Bird2", H5T.IEEE_F32BE,
                 space, H5P.DEFAULT, dcpl);
+
             Assert.IsTrue(dset >= 0);
 
             Assert.IsTrue(H5D.get_chunk_info_by_coord(dset, offset, ref filter_mask, ref addr, ref size) >= 0);
@@ -79,18 +84,22 @@ namespace UnitTests
             var space = H5S.create_simple(2, dims, max_dims);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             hsize_t[] chunk = { 4, 4 };
+
             Assert.IsTrue(H5P.set_chunk(dcpl, 2, chunk) >= 0);
 
             var dset = H5D.create(m_v0_test_file, "Early Bird3", H5T.IEEE_F32BE,
                 space, H5P.DEFAULT, dcpl);
+
             Assert.IsTrue(dset >= 0);
 
             hsize_t size = 100;
             hsize_t[] offset = { 1, 2 };
             uint32_t filter_mask = 0;
             haddr_t addr = 0;
+
             Assert.IsTrue(H5D.get_chunk_info_by_coord(dset, offset, ref filter_mask, ref addr, ref size) >= 0);
             Assert.IsTrue(filter_mask == 0 && size == 0 && addr == H5.HADDR_UNDEF);
 
@@ -98,10 +107,12 @@ namespace UnitTests
 
             dset = H5D.create(m_v2_test_file, "Early Bird3", H5T.IEEE_F32BE,
                 space, H5P.DEFAULT, dcpl);
+
             Assert.IsTrue(dset >= 0);
 
             size = 100;
             addr = 0;
+
             Assert.IsTrue(H5D.get_chunk_info_by_coord(dset, offset, ref filter_mask, ref addr, ref size) >= 0);
             Assert.IsTrue(filter_mask == 0 && size == 0 && addr == H5.HADDR_UNDEF);
 

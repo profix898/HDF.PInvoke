@@ -29,9 +29,11 @@ namespace UnitTests
         public void H5Fset_metadata_read_attemptsTestSWMR1()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
 
             uint attempts = 12;
+
             Assert.IsTrue(
                 H5P.set_metadata_read_attempts(fapl, attempts) >= 0);
 

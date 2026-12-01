@@ -432,9 +432,19 @@ namespace HDF.PInvoke
         /// <returns>Returns the length of the attribute's name, which may be
         /// longer than <code>buf_size</code>, if successful. Otherwise returns
         /// a negative value.</returns>
+        public static ssize_t get_name(hid_t attr_id, size_t size, byte[]? name)
+        {
+            if (size.ToInt64() < 0 || name != null && size.ToInt64() > name.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size));
+            }
+
+            return get_name_array_native(attr_id, size, name);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_name"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial ssize_t get_name(
-            hid_t attr_id, size_t size, byte[] name);
+        private static partial ssize_t get_name_array_native(hid_t attr_id, size_t size, byte[]? name);
 
         /// <summary>
         /// Gets an attribute name.
@@ -449,13 +459,14 @@ namespace HDF.PInvoke
         /// a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         public static ssize_t get_name(
-            hid_t attr_id, size_t size, StringBuilder name)
+            hid_t attr_id, size_t size, StringBuilder? name)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))
             {
                 fixed (byte* buffer = scratch.Buffer)
                 {
-                    var result = get_name_utf8(attr_id, size, buffer);
+                    // Native HDF5 rejects a null buffer with a nonzero size instead of reporting the length.
+                    var result = get_name_utf8(attr_id, buffer == null ? IntPtr.Zero : size, buffer);
 
                     if (result.ToInt64() >= 0)
                     {
@@ -490,9 +501,19 @@ namespace HDF.PInvoke
         /// <param name="lapl_id">Link access property list</param>
         /// <returns>Returns attribute name size, in bytes, if successful;
         /// otherwise returns a negative value.</returns>
+        public static ssize_t get_name_by_idx(hid_t loc_id, byte[] obj_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, byte[]? name, size_t size, hid_t lapl_id = H5P.DEFAULT)
+        {
+            if (size.ToInt64() < 0 || name != null && size.ToInt64() > name.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size));
+            }
+
+            return get_name_by_idx_array_native(loc_id, obj_name, idx_type, order, n, name, size, lapl_id);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_name_by_idx"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial ssize_t get_name_by_idx
-            (hid_t loc_id, byte[] obj_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, byte[] name, size_t size, hid_t lapl_id = H5P.DEFAULT);
+        private static partial ssize_t get_name_by_idx_array_native(hid_t loc_id, byte[] obj_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, byte[]? name, size_t size, hid_t lapl_id);
 
         /// <summary>
         /// Gets an attribute name, by attribute index position.
@@ -513,13 +534,13 @@ namespace HDF.PInvoke
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         public static ssize_t get_name_by_idx(hid_t loc_id, string obj_name,
             H5.index_t idx_type, H5.iter_order_t order, hsize_t n,
-            StringBuilder name, size_t size, hid_t lapl_id = H5P.DEFAULT)
+            StringBuilder? name, size_t size, hid_t lapl_id = H5P.DEFAULT)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))
             {
                 fixed (byte* buffer = scratch.Buffer)
                 {
-                    var result = get_name_by_idx_utf8(loc_id, obj_name, idx_type, order, n, buffer, size, lapl_id);
+                    var result = get_name_by_idx_utf8(loc_id, obj_name, idx_type, order, n, buffer, buffer == null ? IntPtr.Zero : size, lapl_id);
 
                     if (result.ToInt64() >= 0)
                     {

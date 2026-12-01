@@ -28,9 +28,11 @@ namespace UnitTests
         public void H5Fget_filesizeTest1()
         {
             hsize_t size = 0;
+
             Assert.IsTrue(H5F.get_filesize(m_v0_class_file, ref size) >= 0);
             Assert.IsTrue(H5F.get_filesize(m_v2_class_file, ref size) >= 0);
             Assert.IsTrue(H5F.get_filesize(m_v0_test_file, ref size) >= 0);
+
             // the next two are "empty" and have a predictable size
             Assert.IsTrue(size == 65536, String.Format("File size: {0}", size));
             Assert.IsTrue(H5F.get_filesize(m_v2_test_file, ref size) >= 0);
@@ -44,6 +46,7 @@ namespace UnitTests
         public void H5Fget_filesizeTest2()
         {
             hsize_t size = 0;
+
             Assert.IsFalse(H5F.get_filesize(Utilities.RandomInvalidHandle(),
                 ref size) >= 0);
         }

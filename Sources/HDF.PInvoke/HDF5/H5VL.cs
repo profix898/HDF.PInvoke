@@ -7,6 +7,21 @@ namespace HDF.PInvoke
     /// <summary>Provides virtual object layer discovery and configuration.</summary>
     public unsafe sealed partial class H5VL
     {
+        /// <summary>VOL connector interface version.</summary>
+        public const int VERSION = 3;
+
+        /// <summary>Native <c>H5_VOL_INVALID</c> value.</summary>
+        public const int VOL_INVALID = (-1);
+
+        /// <summary>Native <c>H5_VOL_NATIVE</c> value.</summary>
+        public const int VOL_NATIVE = 0;
+
+        /// <summary>Native <c>H5_VOL_RESERVED</c> value.</summary>
+        public const int VOL_RESERVED = 256;
+
+        /// <summary>Native <c>H5_VOL_MAX</c> value.</summary>
+        public const int VOL_MAX = 65535;
+
         /// <summary>Initializes native HDF5 before connector operations.</summary>
         static H5VL()
         {

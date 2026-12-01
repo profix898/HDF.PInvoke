@@ -29,8 +29,10 @@ namespace UnitTests
         {
             Assert.IsTrue(H5PL.append("foo") >= 0);
             uint32_t listsize = 0;
+
             Assert.IsTrue(H5PL.size(ref listsize) >= 0);
             Assert.IsTrue(listsize >= 1);
+            Assert.IsTrue(H5PL.remove(listsize - 1) >= 0);
         }
     }
 }

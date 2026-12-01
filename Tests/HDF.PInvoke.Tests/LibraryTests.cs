@@ -18,6 +18,7 @@ namespace UnitTests
         public void NativeAllocationCanBeZeroInitialized()
         {
             var pointer = H5.allocate_memory((IntPtr)256, 1);
+
             Assert.AreNotEqual(IntPtr.Zero, pointer);
 
             try
@@ -40,6 +41,7 @@ namespace UnitTests
         public void NativeResizePreservesExistingBytes()
         {
             var pointer = H5.allocate_memory((IntPtr)256, 0);
+
             Assert.AreNotEqual(IntPtr.Zero, pointer);
 
             try
@@ -51,6 +53,7 @@ namespace UnitTests
 
                 // Preserve the original pointer if native reallocation fails.
                 var resized = H5.resize_memory(pointer, (IntPtr)1024);
+
                 Assert.AreNotEqual(IntPtr.Zero, resized);
                 pointer = resized;
 
@@ -76,8 +79,10 @@ namespace UnitTests
             Assert.IsTrue(H5.free_memory(IntPtr.Zero) >= 0);
 
             var pointer = H5.resize_memory(IntPtr.Zero, (IntPtr)64);
+
             Assert.AreNotEqual(IntPtr.Zero, pointer);
             pointer = H5.resize_memory(pointer, IntPtr.Zero);
+
             Assert.AreEqual(IntPtr.Zero, pointer);
         }
 
@@ -88,9 +93,10 @@ namespace UnitTests
         public void NativeLibraryReportsThePinnedReleaseFamily()
         {
             uint major = 0, minor = 0, release = 0;
+
             Assert.IsTrue(H5.get_libversion(ref major, ref minor, ref release) >= 0);
             Assert.AreEqual(2u, major);
-            Assert.AreEqual(2u, minor);
+            Assert.AreEqual(3u, minor);
         }
 
         /// <summary>
@@ -100,6 +106,7 @@ namespace UnitTests
         public void PackagedLibraryRequiresSerializedCalls()
         {
             byte threadSafe = 1;
+
             Assert.IsTrue(H5.is_library_threadsafe(ref threadSafe) >= 0);
             Assert.AreEqual((byte)0, threadSafe);
         }

@@ -102,8 +102,22 @@ namespace HDF.PInvoke
 
         /// <summary>Formats a datatype description; pass a null buffer to query required storage.</summary>
         /// <remarks>Size supplies byte capacity and receives required storage including the terminating null.</remarks>
+        /// <exception cref="ArgumentException">The supplied buffer cannot hold the full description.</exception>
+        public static int dtype_to_text(long type, IntPtr buffer, lang_t language, ref UIntPtr size)
+        {
+            var capacity = size;
+            size = UIntPtr.Zero;
+            var status = dtype_to_text_native(type, IntPtr.Zero, language, ref size);
+            if (status < 0 || buffer == IntPtr.Zero) return status;
+            if (capacity.ToUInt64() < size.ToUInt64()) throw new ArgumentException("The buffer cannot hold the complete datatype description.", nameof(buffer));
+
+            var length = size;
+            return dtype_to_text_native(type, buffer, language, ref length);
+        }
+
+        /// <summary>Queries the native length or writes to a buffer of verified capacity.</summary>
         [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5LTdtype_to_text"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial int dtype_to_text(long type, IntPtr buffer, lang_t language, ref UIntPtr size);
+        private static partial int dtype_to_text_native(long type, IntPtr buffer, lang_t language, ref UIntPtr size);
 
         /// <summary>Returns positive if an attribute exists, zero if absent, or negative on error.</summary>
         [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5LTfind_attribute", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

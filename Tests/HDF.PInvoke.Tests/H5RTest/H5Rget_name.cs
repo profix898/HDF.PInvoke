@@ -31,6 +31,7 @@ namespace UnitTests
         {
             var path =
                                                                 Encoding.UTF8.GetBytes(String.Join("/", m_utf8strings));
+
             // make room for the trailling \0
             var name = new byte[path.Length + 1];
             Array.Copy(path, name, path.Length);
@@ -47,12 +48,14 @@ namespace UnitTests
 
             var size = H5R.get_name(m_v0_test_file, H5R.type_t.OBJECT,
                 hnd.AddrOfPinnedObject(), (byte[])null, IntPtr.Zero);
+
             Assert.IsTrue(size.ToInt32() == name.Length);
 
             // size does not include the trailling \0
             var buf = new byte[size.ToInt32() + 1];
             size = H5R.get_name(m_v0_test_file, H5R.type_t.OBJECT,
                 hnd.AddrOfPinnedObject(), buf, new IntPtr(buf.Length));
+
             Assert.IsTrue(size.ToInt32() == name.Length);
 
             hnd.Free();

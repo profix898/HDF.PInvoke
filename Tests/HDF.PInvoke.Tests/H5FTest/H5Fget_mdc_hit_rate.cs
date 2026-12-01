@@ -27,6 +27,7 @@ namespace UnitTests
         public void H5Fget_mdc_hit_rateTest1()
         {
             var rate = 0.0;
+
             Assert.IsTrue(H5F.get_mdc_hit_rate(m_v0_class_file, ref rate) >= 0);
             Assert.IsTrue(H5F.get_mdc_hit_rate(m_v2_class_file, ref rate) >= 0);
             Assert.IsTrue(H5F.get_mdc_hit_rate(m_v0_test_file, ref rate) >= 0);
@@ -40,6 +41,7 @@ namespace UnitTests
         public void H5Fget_mdc_hit_rateTest2()
         {
             var rate = 0.0;
+
             Assert.IsFalse(
                 H5F.get_mdc_hit_rate(Utilities.RandomInvalidHandle(),
                 ref rate) >= 0);

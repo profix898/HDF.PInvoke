@@ -32,6 +32,7 @@ namespace UnitTests
         {
             hsize_t[] dims = { 1, 2, 3 };
             var space = H5S.create_simple(dims.Length, dims, null);
+
             Assert.IsTrue(space > 0);
             Assert.IsTrue(H5S.select_none(space) >= 0);
             Assert.IsTrue(H5S.get_select_npoints(space) == 0);
@@ -55,6 +56,7 @@ namespace UnitTests
         public void H5Sselect_noneTest3()
         {
             var space = H5S.create(H5S.class_t.NULL);
+
             Assert.IsTrue(space > 0);
             Assert.IsTrue(H5S.select_none(space) >= 0);
             Assert.IsTrue(H5S.get_select_npoints(space) == 0);
@@ -68,6 +70,7 @@ namespace UnitTests
         public void H5Sselect_noneTest4()
         {
             var space = H5S.create(H5S.class_t.SCALAR);
+
             Assert.IsTrue(space > 0);
             Assert.IsTrue(H5S.select_none(space) >= 0);
             Assert.IsTrue(H5S.get_select_npoints(space) == 0);

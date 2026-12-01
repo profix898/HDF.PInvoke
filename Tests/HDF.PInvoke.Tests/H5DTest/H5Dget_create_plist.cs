@@ -34,9 +34,11 @@ namespace UnitTests
         {
             var dset = H5D.create(m_v0_test_file, "dset", H5T.IEEE_F64BE,
                                                                 m_space_null);
+
             Assert.IsTrue(dset >= 0);
 
             var dapl = H5D.get_create_plist(dset);
+
             Assert.IsTrue(dapl >= 0);
 
             Assert.IsTrue(H5P.close(dapl) >= 0);
@@ -44,9 +46,11 @@ namespace UnitTests
 
             dset = H5D.create(m_v2_test_file, "dset", H5T.IEEE_F64BE,
                 m_space_null);
+
             Assert.IsTrue(dset >= 0);
 
             dapl = H5D.get_create_plist(dset);
+
             Assert.IsTrue(dapl >= 0);
 
             Assert.IsTrue(H5P.close(dapl) >= 0);

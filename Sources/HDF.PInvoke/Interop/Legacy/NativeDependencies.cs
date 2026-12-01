@@ -39,12 +39,17 @@ namespace HDF.PInvoke
         /// <summary>
         /// Stores the explicit directory selected before the first native load.
         /// </summary>
-        private static string configuredDirectory;
+        private static string? configuredDirectory;
 
         /// <summary>
         /// Pins subsequent loads to the directory of the successfully loaded core library.
         /// </summary>
-        private static string loadedDirectory;
+        private static string? loadedDirectory;
+
+        /// <summary>
+        /// Caches the packaged runtime identifier once it has been determined.
+        /// </summary>
+        private static string? runtimeIdentifier;
 
         /// <summary>
         /// Sets an absolute directory containing matching core and high-level libraries.
@@ -90,6 +95,13 @@ namespace HDF.PInvoke
         {
             get
             {
+                var cached = runtimeIdentifier;
+
+                if (cached != null)
+                {
+                    return cached;
+                }
+
                 var arch = RuntimeInformation.ProcessArchitecture;
                 var os = LegacyNativeLibrary.IsWindows ? "win" : RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? "linux" :
                     LegacyNativeLibrary.IsMacOS ? "osx" : throw new PlatformNotSupportedException("Unsupported HDF5 operating system.");
@@ -104,7 +116,7 @@ namespace HDF.PInvoke
                     throw new PlatformNotSupportedException($"HDF5 does not support {os}/{arch} in this package.");
                 }
 
-                return os + "-" + arch.ToString().ToLowerInvariant();
+                return runtimeIdentifier = os + "-" + arch.ToString().ToLowerInvariant();
             }
         }
 
@@ -121,6 +133,12 @@ namespace HDF.PInvoke
                 }
 
                 LoadLibraryHandle(false, true, out var status);
+                if (status >= 0)
+                {
+                    // Publish both opt-outs before another caller can register a persistent callback.
+                    CallbackRoots.DisableAutomaticShutdown();
+                }
+
                 return status;
             }
         }
@@ -139,8 +157,6 @@ namespace HDF.PInvoke
 
             lock (Sync)
             {
-                var rid = RuntimeIdentifier;
-
                 if (core == IntPtr.Zero)
                 {
                     var directory = configuredDirectory ?? AppContext.GetData(NativePathSetting) as string ??
@@ -159,6 +175,8 @@ namespace HDF.PInvoke
                     }
                     else
                     {
+                        // Only the packaged search needs a RID. Private deployments must match the process ABI.
+                        var rid = RuntimeIdentifier;
                         candidate = IntPtr.Zero;
 
                         foreach (var probe in ProbeDirectories(rid))
@@ -210,7 +228,10 @@ namespace HDF.PInvoke
 
                 if (highLevel == IntPtr.Zero)
                 {
-                    highLevel = LoadFromDirectory(loadedDirectory, true);
+                    if (LegacyNativeLibrary.IsWindows) WindowsLibraryConflict.CheckCore(core);
+
+                    // The core library is always loaded from a known directory on this target.
+                    highLevel = LoadFromDirectory(loadedDirectory ?? throw new InvalidOperationException("The HDF5 core library directory is unknown."), true);
                 }
 
                 return highLevel;
@@ -259,17 +280,33 @@ namespace HDF.PInvoke
                 GetLibraryHandle(library == Constants.HLDLLFileName), symbol));
 
         /// <summary>
+        /// Returns the address of a required export from the selected native library.
+        /// </summary>
+        internal static IntPtr GetExport(string library, string symbol) =>
+            LegacyNativeLibrary.GetExport(GetLibraryHandle(library == Constants.HLDLLFileName), symbol);
+
+        /// <summary>
         /// Returns a typed delegate for an optional core export, throwing when the native build omits it.
         /// </summary>
-        internal static T GetOptionalFunction<T>(string symbol) where T : Delegate
+        internal static T GetOptionalFunction<T>(string symbol, ref T? cache) where T : Delegate
         {
+            var cached = System.Threading.Volatile.Read(ref cache);
+            if (cached != null) return cached;
+
             if (!LegacyNativeLibrary.TryGetExport(GetLibraryHandle(false), symbol, out var address))
             {
-                throw new PlatformNotSupportedException($"The loaded HDF5 build does not support {symbol} on {RuntimeIdentifier}.");
+                throw new PlatformNotSupportedException($"The loaded HDF5 build does not support {symbol} on {DescribeProcess()}.");
             }
 
-            return Marshal.GetDelegateForFunctionPointer<T>(address);
+            var function = Marshal.GetDelegateForFunctionPointer<T>(address);
+
+            return System.Threading.Interlocked.CompareExchange(ref cache, function, null) ?? function;
         }
+
+        /// <summary>
+        /// Describes the process for error messages without requiring a packaged runtime identifier.
+        /// </summary>
+        private static string DescribeProcess() => RuntimeInformation.OSDescription + " " + RuntimeInformation.ProcessArchitecture;
 
         /// <summary>
         /// Selects the platform filename for the core or high-level native library.
@@ -277,6 +314,7 @@ namespace HDF.PInvoke
         private static string FileName(bool high)
         {
             var name = high ? "hdf5_hl" : "hdf5";
+
             return LegacyNativeLibrary.IsWindows ? name + ".dll" : "lib" + name + (LegacyNativeLibrary.IsMacOS ? ".dylib" : ".so");
         }
 
@@ -298,7 +336,7 @@ namespace HDF.PInvoke
             }
             catch (Exception e) when (e is DllNotFoundException || e is BadImageFormatException)
             {
-                throw new DllNotFoundException($"Cannot load {file} for {RuntimeIdentifier}. Check binary architecture and its native dependencies. {e.Message}", e);
+                throw new DllNotFoundException($"Cannot load {file} for {DescribeProcess()}. Check binary architecture and its native dependencies. {e.Message}", e);
             }
         }
 
@@ -315,15 +353,15 @@ namespace HDF.PInvoke
         private delegate int GetVersion(out uint major, out uint minor, out uint release);
 
         /// <summary>
-        /// Rejects native libraries outside the supported HDF5 2.2 ABI series.
+        /// Rejects native libraries outside the supported HDF5 2.3 ABI series.
         /// </summary>
         private static void ValidateVersion(IntPtr handle)
         {
             var getVersion = Marshal.GetDelegateForFunctionPointer<GetVersion>(LegacyNativeLibrary.GetExport(handle, "H5get_libversion"));
 
-            if (getVersion(out var major, out var minor, out var release) < 0 || major != 2 || minor != 2)
+            if (getVersion(out var major, out var minor, out var release) < 0 || major != 2 || minor != 3)
             {
-                throw new NotSupportedException($"This binding requires HDF5 2.2.x; the loaded native library reports {major}.{minor}.{release}.");
+                throw new NotSupportedException($"This binding requires HDF5 2.3.x; the loaded native library reports {major}.{minor}.{release}.");
             }
         }
     }

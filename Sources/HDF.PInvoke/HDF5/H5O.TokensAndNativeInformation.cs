@@ -9,11 +9,11 @@ namespace HDF.PInvoke
     {
         /// <summary>Sets or removes an object's UTF-8 comment; attributes are preferable for new application metadata.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oset_comment", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial int set_comment(long objectId, string comment);
+        public static partial int set_comment(long objectId, string? comment);
 
         /// <summary>Sets or removes a named object's UTF-8 comment; pass null to remove it.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oset_comment_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial int set_comment_by_name(long location, string name, string comment, long access = H5P.DEFAULT);
+        public static partial int set_comment_by_name(long location, string name, string? comment, long access = H5P.DEFAULT);
 
         /// <summary>Requests identity, object type and hard-link count.</summary>
         public const uint INFO_BASIC = 1;

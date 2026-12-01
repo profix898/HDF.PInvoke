@@ -29,9 +29,11 @@ namespace UnitTests
         public void H5Fget_metadata_read_attemptsTestSWMR1()
         {
             var fapl = H5F.get_access_plist(m_v3_test_file_swmr);
+
             Assert.IsTrue(fapl >= 0);
 
             uint attempts = 0;
+
             Assert.IsTrue(
                 H5P.get_metadata_read_attempts(fapl, ref attempts) >= 0);
             Assert.IsTrue(attempts > 0);
@@ -46,9 +48,11 @@ namespace UnitTests
         public void H5Fget_metadata_read_attemptsTestSWMR2()
         {
             var fapl = H5F.get_access_plist(m_v3_test_file_no_swmr);
+
             Assert.IsTrue(fapl >= 0);
 
             uint attempts = 0;
+
             Assert.IsTrue(
                 H5P.get_metadata_read_attempts(fapl, ref attempts) >= 0);
             Assert.IsTrue(attempts > 0);

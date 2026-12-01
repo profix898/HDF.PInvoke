@@ -28,6 +28,7 @@ namespace UnitTests
         public void H5OcopyTest1()
         {
             var gid = H5G.create(m_v0_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             Assert.IsTrue(

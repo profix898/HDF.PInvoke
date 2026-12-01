@@ -31,18 +31,22 @@ namespace UnitTests
         /// Creates the native resources shared by this test fixture.
         /// </summary>
         [ClassInitialize()]
-        public static void ClassInit(TestContext testContext)
+        public static void ClassInit(TestContext _)
         {
             // create test files which persists across file tests
             m_v0_class_file = Utilities.H5TempFile(ref m_v0_class_file_name,
                 H5F.libver_t.EARLIEST);
+
             Assert.IsTrue(m_v0_class_file >= 0);
             m_v2_class_file = Utilities.H5TempFile(ref m_v2_class_file_name);
+
             Assert.IsTrue(m_v2_class_file >= 0);
 
             m_space_null = H5S.create(H5S.class_t.NULL);
+
             Assert.IsTrue(m_space_null >= 0);
             m_space_scalar = H5S.create(H5S.class_t.SCALAR);
+
             Assert.IsTrue(m_space_scalar >= 0);
 
             // create two datasets of the extended ASCII character set
@@ -55,6 +59,7 @@ namespace UnitTests
                 H5T.FORTRAN_S1, space);
             m_v2_ascii_dset = H5D.create(m_v2_class_file, "ASCII",
                 H5T.FORTRAN_S1, space);
+
             Assert.IsTrue(H5S.close(space) >= 0);
 
             // we write from C and must provide null-terminated strings
@@ -67,9 +72,11 @@ namespace UnitTests
             }
 
             var mem_type = H5T.copy(H5T.C_S1);
+
             Assert.IsTrue(H5T.set_size(mem_type, new IntPtr(2)) >= 0);
 
             var hnd = GCHandle.Alloc(wdata, GCHandleType.Pinned);
+
             Assert.IsTrue(H5D.write(m_v0_ascii_dset, mem_type, H5S.ALL,
                 H5S.ALL, H5P.DEFAULT, hnd.AddrOfPinnedObject()) >= 0);
             Assert.IsTrue(H5D.write(m_v2_ascii_dset, mem_type, H5S.ALL,
@@ -81,6 +88,7 @@ namespace UnitTests
             // create UTF-8 encoded test datasets
 
             var dtype = H5T.create(H5T.class_t.STRING, H5T.VARIABLE);
+
             Assert.IsTrue(H5T.set_cset(dtype, H5T.cset_t.UTF8) >= 0);
             Assert.IsTrue(H5T.set_strpad(dtype, H5T.str_t.SPACEPAD) >= 0);
 
@@ -88,8 +96,10 @@ namespace UnitTests
                 new hsize_t[] { (hsize_t)m_utf8strings.Count }, null);
 
             m_v0_utf8_dset = H5D.create(m_v0_class_file, "UTF-8", dtype, dspace);
+
             Assert.IsTrue(m_v0_utf8_dset >= 0);
             m_v2_utf8_dset = H5D.create(m_v2_class_file, "UTF-8", dtype, dspace);
+
             Assert.IsTrue(m_v2_utf8_dset >= 0);
 
             var hnds = new GCHandle[m_utf8strings.Count];
@@ -104,6 +114,7 @@ namespace UnitTests
             }
 
             hnd = GCHandle.Alloc(wdata1, GCHandleType.Pinned);
+
             Assert.IsTrue(H5D.write(m_v0_utf8_dset, dtype, H5S.ALL, H5S.ALL,
                 H5P.DEFAULT, hnd.AddrOfPinnedObject()) >= 0);
             Assert.IsTrue(H5D.write(m_v2_utf8_dset, dtype, H5S.ALL, H5S.ALL,
@@ -130,9 +141,11 @@ namespace UnitTests
             // create test-local files
             m_v0_test_file = Utilities.H5TempFile(ref m_v0_test_file_name,
                 H5F.libver_t.EARLIEST);
+
             Assert.IsTrue(m_v0_test_file >= 0);
 
             m_v2_test_file = Utilities.H5TempFile(ref m_v2_test_file_name);
+
             Assert.IsTrue(m_v2_test_file >= 0);
         }
 
@@ -262,6 +275,7 @@ namespace UnitTests
         {
             var count = Marshal.ReadInt32(op_data) + Marshal.ReadInt32(elem);
             Marshal.WriteInt32(op_data, count);
+
             return 0;
         }
     }

@@ -24,6 +24,30 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5Z
     {
+        /// <summary>Native <c>H5Z_FILTER_ALL</c> value.</summary>
+        public const filter_t FILTER_ALL = filter_t.NONE;
+
+        /// <summary>Native <c>H5Z_MAX_NFILTERS</c> value.</summary>
+        public const uint MAX_NFILTERS = 32;
+
+        /// <summary>Native <c>H5Z_FLAG_DEFMASK</c> value.</summary>
+        public const uint FLAG_DEFMASK = 0x00ff;
+
+        /// <summary>Native <c>H5Z_FLAG_MANDATORY</c> value.</summary>
+        public const uint FLAG_MANDATORY = 0x0000;
+
+        /// <summary>Native <c>H5Z_FLAG_OPTIONAL</c> value.</summary>
+        public const uint FLAG_OPTIONAL = 0x0001;
+
+        /// <summary>Native <c>H5Z_FLAG_INVMASK</c> value.</summary>
+        public const uint FLAG_INVMASK = 0xff00;
+
+        /// <summary>Native <c>H5Z_FLAG_REVERSE</c> value.</summary>
+        public const uint FLAG_REVERSE = 0x0100;
+
+        /// <summary>Native <c>H5Z_FLAG_SKIP_EDC</c> value.</summary>
+        public const uint FLAG_SKIP_EDC = 0x0200;
+
         /// <summary>
         /// Initializes HDF5 before this API is first used.
         /// </summary>
@@ -136,9 +160,21 @@ namespace HDF.PInvoke
         }
 
         /// <summary>
-        /// Current version of the <see cref="class_t"/> structure.
+        /// Legacy version value for filter registrations without feature flags.
         /// </summary>
         public const int CLASS_T_VERS = 1;
+
+        /// <summary>Identifies the original filter layout without feature flags.</summary>
+        public const int CLASS_T_VERS_2 = 2;
+
+        /// <summary>Identifies the filter layout with a 64-bit feature mask.</summary>
+        public const int CLASS_T_VERS_3 = 3;
+
+        /// <summary>The filter callback can execute concurrently on multiple threads.</summary>
+        public const ulong FEAT_FILTER_THREADSAFE = 1;
+
+        /// <summary>The filter only uses HDF5 allocation and error-reporting functions permitted during threaded I/O.</summary>
+        public const ulong FEAT_FILTER_NO_H5_CALLS = 2;
 
         /// <summary>
         /// Reports that the filter supports encoding data.
@@ -254,22 +290,25 @@ namespace HDF.PInvoke
             /// <summary>
             /// Filter name for debugging and inspection, encoded as UTF-8 on registration.
             /// </summary>
-            public string name;
+            public string? name;
 
             /// <summary>
             /// The "can apply" callback for a filter
             /// </summary>
-            public can_apply_func_t can_apply;
+            public can_apply_func_t? can_apply;
 
             /// <summary>
             /// The "set local" callback for a filter
             /// </summary>
-            public set_local_func_t set_local;
+            public set_local_func_t? set_local;
 
             /// <summary>
             /// The actual filter function
             /// </summary>
             public func_t filter;
+
+            /// <summary>Filter capabilities declared to HDF5 with <see cref="CLASS_T_VERS_3"/>. Leave zero for older layouts.</summary>
+            public ulong feature_flags;
         }
 
         /// <summary>

@@ -29,13 +29,15 @@ namespace UnitTests
         public void H5Tget_tagTest1()
         {
             var dtype = H5T.create(H5T.class_t.OPAQUE, new IntPtr(1024));
+
             Assert.IsTrue(dtype >= 0);
 
             Assert.IsTrue(
                 H5T.set_tag(dtype, "Mary had a little lamb...") >= 0);
 
             var tag = H5T.get_tag(dtype);
-            Assert.IsTrue(tag.ToInt64() >= 0);
+
+            Assert.IsTrue(tag != IntPtr.Zero);
 
             Assert.IsTrue(Marshal.PtrToStringAnsi(tag)
                 == "Mary had a little lamb...");
@@ -52,6 +54,7 @@ namespace UnitTests
         public void H5Tget_tagTest2()
         {
             var tag = H5T.get_tag(Utilities.RandomInvalidHandle());
+
             Assert.IsTrue(tag == IntPtr.Zero);
         }
     }

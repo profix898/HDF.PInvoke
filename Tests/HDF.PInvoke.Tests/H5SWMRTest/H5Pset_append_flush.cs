@@ -30,6 +30,7 @@ namespace UnitTests
         public void H5Pset_append_flushTestSWMR1()
         {
             var dapl = H5P.create(H5P.DATASET_ACCESS);
+
             Assert.IsTrue(dapl >= 0);
 
             hsize_t[] boundary = { 1, 1 };
@@ -49,6 +50,7 @@ namespace UnitTests
         public void H5Pset_append_flushTestSWMR2()
         {
             var dapl = H5P.create(H5P.DATASET_ACCESS);
+
             Assert.IsTrue(dapl >= 0);
 
             hsize_t[] boundary = { 1, 1 };

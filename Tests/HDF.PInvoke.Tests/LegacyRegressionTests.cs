@@ -6,16 +6,40 @@ using System.Runtime.InteropServices;
 using HDF.PInvoke;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+[assembly: DoNotParallelize]
+
 namespace UnitTests
 {
     /// <summary>
-    /// Groups regression checks for Legacy Regression.
+    /// Checks shared ABI contracts, managed bounds validation and callback lifetimes.
     /// </summary>
     [TestClass]
     public class LegacyRegressionTests
     {
+        /// <summary>Rejects unsafe native counts before a managed buffer can be passed to HDF5.</summary>
+        [TestMethod]
+        public void ManagedArrayBoundsAreCheckedBeforeDispatch()
+        {
+            Assert.ThrowsExactly<ArgumentException>(() => H5S.create_simple(3, new ulong[2], null));
+            Assert.ThrowsExactly<ArgumentException>(() => H5S.set_extent_simple(-1, 3, new ulong[3], new ulong[2]));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => H5P.get_chunk(-1, -1, new ulong[1]));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => H5A.get_name(-1, (IntPtr)8, new byte[1]));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => H5P.set_chunk(-1, 2, new ulong[1]));
+        }
+
+        /// <summary>Empty event sets produce deterministic outputs on both binding targets.</summary>
+        [TestMethod]
+        public void EmptyEventSetClearsOutputs()
+        {
+            UIntPtr remaining = (UIntPtr)99;
+            byte failed = 7;
+            Assert.AreEqual(0, H5ES.wait(H5ES.NONE, 0, out remaining, out failed));
+            Assert.AreEqual(UIntPtr.Zero, remaining);
+            Assert.AreEqual((byte)0, failed);
+        }
+
         /// <summary>
-        /// Verifies binding Backend Matches The Selected Target.
+        /// Checks the selected binding implementation, import count and requested host runtime.
         /// </summary>
         [TestMethod]
         public void BindingBackendMatchesTheSelectedTarget()
@@ -33,7 +57,11 @@ namespace UnitTests
             var imports = methods.Count(m => m.GetCustomAttributesData().Any(a => legacy
                 ? a.AttributeType.FullName == "HDF.PInvoke.LegacyImportAttribute"
                 : a.AttributeType == typeof(DllImportAttribute)));
-            Assert.AreEqual(853, imports);
+
+            Assert.AreEqual(845, imports);
+
+            var expectedRuntime = Environment.GetEnvironmentVariable("HDF5_TEST_RUNTIME_MAJOR");
+            if (expectedRuntime != null) Assert.AreEqual(expectedRuntime, Environment.Version.Major.ToString());
 
             if (legacy)
             {
@@ -42,7 +70,7 @@ namespace UnitTests
         }
 
         /// <summary>
-        /// Verifies uTF8 Link Class Can Be Registered Replaced And Removed.
+        /// Checks registration, replacement and removal of a link class with a UTF-8 name.
         /// </summary>
         [TestMethod]
         public void UTF8LinkClassCanBeRegisteredReplacedAndRemoved()
@@ -60,11 +88,13 @@ namespace UnitTests
                 Assert.IsTrue(H5L.register(ref info) >= 0);
                 Assert.IsTrue(H5L.is_registered(info.id) > 0);
                 info.comment = "更新";
+
                 Assert.IsTrue(H5L.register(ref info) >= 0);
             }
             finally
             {
                 Assert.IsTrue(H5L.unregister(info.id) >= 0);
+
                 GC.KeepAlive(info);
             }
 
@@ -72,23 +102,27 @@ namespace UnitTests
         }
 
         /// <summary>
-        /// Verifies metadata Cache Fields Survive Native Round Trip.
+        /// Checks that metadata cache settings survive a native round trip.
         /// </summary>
         [TestMethod]
         public void MetadataCacheFieldsSurviveNativeRoundTrip()
         {
             var path = Path.GetTempFileName();
             var file = H5F.create(path, H5F.ACC_TRUNC);
+
             Assert.IsTrue(file >= 0);
 
             try
             {
                 var before = new H5AC.cache_config_t(H5AC.CURR_CACHE_CONFIG_VERSION);
+
                 Assert.IsTrue(H5F.get_mdc_config(file, ref before) >= 0);
                 Assert.IsTrue((long)before.epoch_length.Value > 0);
                 before.min_clean_fraction = 0.25;
+
                 Assert.IsTrue(H5F.set_mdc_config(file, ref before) >= 0);
                 var after = new H5AC.cache_config_t(H5AC.CURR_CACHE_CONFIG_VERSION);
+
                 Assert.IsTrue(H5F.get_mdc_config(file, ref after) >= 0);
                 Assert.AreEqual((long)before.epoch_length.Value, (long)after.epoch_length.Value);
                 Assert.AreEqual(before.incr_mode, after.incr_mode);
@@ -104,19 +138,21 @@ namespace UnitTests
         }
 
         /// <summary>
-        /// Verifies object Info File Number Is Stable Across Calls.
+        /// Checks that repeated object queries return the same file number.
         /// </summary>
         [TestMethod]
         public void ObjectInfoFileNumberIsStableAcrossCalls()
         {
             var path = Path.GetTempFileName();
             var file = H5F.create(path, H5F.ACC_TRUNC);
+
             Assert.IsTrue(file >= 0);
 
             try
             {
                 var first = new H5O.info_t();
                 var second = new H5O.info_t();
+
                 Assert.IsTrue(H5O.get_info(file, ref first) >= 0);
                 Assert.IsTrue(H5O.get_info(file, ref second) >= 0);
                 Assert.AreEqual((ulong)first.fileno.Value, (ulong)second.fileno.Value);
@@ -131,12 +167,13 @@ namespace UnitTests
         }
 
         /// <summary>
-        /// Verifies repeated UTF8 Error Callbacks Preserve Native Strings.
+        /// Checks that repeated error callbacks preserve native UTF-8 strings.
         /// </summary>
         [TestMethod]
         public void RepeatedUTF8ErrorCallbacksPreserveNativeStrings()
         {
             const string message = "Fehler – 数据 – δοκιμή";
+
             Assert.IsTrue(H5E.clear(H5E.DEFAULT) >= 0);
 
             try
@@ -152,10 +189,13 @@ namespace UnitTests
                         Assert.AreEqual("日期.c", error.file_name);
                         Assert.AreEqual("prüfen", error.func_name);
                         calls++;
+
                         return 0;
                     };
+
                     Assert.IsTrue(H5E.walk(H5E.DEFAULT, H5E.direction_t.H5E_WALK_DOWNWARD, callback, IntPtr.Zero) >= 0);
                     Assert.AreEqual(1, calls);
+
                     GC.KeepAlive(callback);
                 }
             }

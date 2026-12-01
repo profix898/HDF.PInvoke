@@ -1,8 +1,8 @@
-# Migrating from HDF.PInvoke 1.10.11 to 2.2.0
+# Migrating from HDF.PInvoke 1.10.11 to 2.3.x
 
 Recompile applications and libraries that reference HDF.PInvoke. Most applications using ordinary file, group, dataset and attribute operations on x64 should need few source edits. Allow more time for custom native loading, callbacks, and code that marshals HDF5 structures itself.
 
-The comparison uses the DLL from the [published 1.10.11 package](https://www.nuget.org/packages/HDF.PInvoke/1.10.11) and both managed DLLs in 2.2.0. Of 886 public methods and property accessors declared on top-level types in 1.10.11, 857 retain their parameter and return types on both targets. The same 29 signatures changed or disappeared on each. Delegates, fields, constants and optional argument defaults are assessed separately below. The 1.10.11 wrapper bundled native HDF5 1.14.3 with 1.10 API compatibility.
+The comparison uses the DLL from the [published 1.10.11 package](https://www.nuget.org/packages/HDF.PInvoke/1.10.11) and both managed DLLs in 2.3.0. Of 886 public methods and property accessors declared on top-level types in 1.10.11, 857 retain their parameter and return types on both targets. The same 29 signatures changed or disappeared on each. Delegates, fields, constants and optional argument defaults are assessed separately below. The 1.10.11 wrapper bundled native HDF5 1.14.3 with 1.10 API compatibility.
 
 ## Estimated migration effort
 
@@ -53,11 +53,13 @@ The boolean correction affects `H5.allocate_memory`, `H5.is_library_threadsafe`,
 | Non-ASCII strings and output buffers | Strings use UTF-8. A character count can underestimate the required byte capacity. Raw byte-array input names require a NUL terminator. | Size buffers in bytes and allow room for the terminator where required. Exercise non-ASCII names and callback data. |
 | Modern span overloads and sparse selections | Undersized slices can throw before native I/O. A sparse memory selection can address beyond the number of selected elements. | Size the span for the native memory datatype and selected addresses, or use `H5S.BLOCK` for packed memory with an explicit file selection. |
 | Raw struct copies and callback pointers | Updated field widths change native layout. Borrowed callback arguments are valid only for their documented lifetime. | Update mirrored structs and serializers. Copy any callback data that must survive the call. |
+| `H5S.create_simple`, `H5S.set_extent_simple` | A supplied dimension or maximum-dimension array shorter than the rank throws `ArgumentException`. | Supply one entry per axis in each array you pass. |
+| First high-level library load on Windows | The loader rejects a second loaded `hdf5.dll`, regardless of which core loaded first. | Configure all HDF5 consumers in the process to use one core, or isolate incompatible versions in separate processes. |
 
-The loader requires compatible native HDF5 2.2.x libraries. Optional driver methods can throw `PlatformNotSupportedException` when the packaged serial build does not export them.
+The loader requires compatible native HDF5 2.3.x libraries. Optional driver and internal thread methods can throw `PlatformNotSupportedException` when the packaged serial build does not export them.
 
 ## Target and deployment requirements
 
-The package contains `net8.0` and `netstandard2.0` managed assets. Supported .NET Framework deployment uses .NET Framework 4.7.2 or later with the x64 native libraries. On .NET 8 and later, trimming, single-file deployment and NativeAOT (`PublishAot=true`) are supported and validated across all seven packaged runtime identifiers. Unity and IL2CPP are not validated configurations.
+The package contains `net8.0` and `netstandard2.0` managed assets. Supported .NET Framework deployment uses .NET Framework 4.7.2 or later with Windows x64 or ARM64 native libraries matching the process architecture. On .NET 8 and later, trimming, single-file deployment and NativeAOT (`PublishAot=true`) are supported and validated across all seven packaged runtime identifiers. Unity and IL2CPP are not validated configurations.
 
 See [README.md](../README.md) for the platform matrix and file-compatibility example, [LEGACY.md](LEGACY.md) for legacy deployment, and [API_COVERAGE.md](API_COVERAGE.md) for current and superseded native entry points.

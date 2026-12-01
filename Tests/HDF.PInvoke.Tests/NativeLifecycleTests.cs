@@ -34,7 +34,9 @@ namespace UnitTests
 
                             Calls.Add(index);
                         };
+
             Assert.IsTrue(H5.atclose(callback, new IntPtr(index)) >= 0);
+
             return new WeakReference(callback);
         }
 
@@ -46,6 +48,7 @@ namespace UnitTests
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
+
             Assert.IsTrue(callbacks[0].IsAlive && callbacks[1].IsAlive);
             Assert.AreEqual(0, Calls.Count);
         }
@@ -63,6 +66,7 @@ namespace UnitTests
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
+
             Assert.IsFalse(callbacks[0].IsAlive || callbacks[1].IsAlive);
         }
 
@@ -71,6 +75,7 @@ namespace UnitTests
         public void VersionDriverAndObjectComments()
         {
             uint major = 0, minor = 0, release = 0;
+
             Assert.IsTrue(H5.get_libversion(ref major, ref minor, ref release) >= 0);
             Assert.IsTrue(H5.check_version(major, minor, release) >= 0);
             var access = H5P.create(H5P.FILE_ACCESS);
@@ -84,10 +89,12 @@ namespace UnitTests
                 Assert.IsTrue(flags != 0);
                 Assert.IsTrue(H5O.set_comment(group, "注释") >= 0);
                 var text = new StringBuilder(64);
+
                 Assert.IsTrue(H5O.get_comment(group, text, new IntPtr(64)).ToInt64() > 0);
                 Assert.AreEqual("注释", text.ToString());
                 Assert.IsTrue(H5O.set_comment_by_name(file, "group", "Grüße") >= 0);
                 text.Clear();
+
                 Assert.IsTrue(H5O.get_comment(group, text, new IntPtr(64)).ToInt64() > 0);
                 Assert.AreEqual("Grüße", text.ToString());
                 Assert.IsTrue(H5O.set_comment(group, null) >= 0);

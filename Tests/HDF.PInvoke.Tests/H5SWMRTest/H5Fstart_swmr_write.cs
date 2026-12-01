@@ -39,6 +39,7 @@ namespace UnitTests
         {
             Assert.IsTrue(H5F.start_swmr_write(m_v3_test_file_no_swmr) >= 0);
             uint intent = 0;
+
             Assert.IsTrue(
                 H5F.get_intent(m_v3_test_file_no_swmr, ref intent) >= 0);
             Assert.IsTrue((intent & H5F.ACC_SWMR_WRITE) > 0);

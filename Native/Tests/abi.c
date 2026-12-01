@@ -1,10 +1,11 @@
 #include "hdf5.h"
+#include "hdf5_hl.h"
 #include <stddef.h>
 #include <stdio.h>
 // Emit managed type names with header-derived sizes and offsets for ABI comparison.
 int main(int argc, char **argv)
 {
-    if (argc != 2) return 1;
+    if (argc != 3) return 1;
     FILE *out = fopen(argv[1], "w");
     if (!out) return 1;
     fprintf(out, "HDF.PInvoke.H5+ih_info_t|$size|%zu\n", sizeof(H5_ih_info_t));
@@ -145,15 +146,16 @@ int main(int argc, char **argv)
     fprintf(out, "HDF.PInvoke.H5T+hvl_t|$size|%zu\n", sizeof(hvl_t));
     fprintf(out, "HDF.PInvoke.H5T+hvl_t|len|%zu\n", offsetof(hvl_t, len));
     fprintf(out, "HDF.PInvoke.H5T+hvl_t|p|%zu\n", offsetof(hvl_t, p));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|$size|%zu\n", sizeof(H5Z_class2_t));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|version|%zu\n", offsetof(H5Z_class2_t, version));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|id|%zu\n", offsetof(H5Z_class2_t, id));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|encoder_present|%zu\n", offsetof(H5Z_class2_t, encoder_present));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|decoder_present|%zu\n", offsetof(H5Z_class2_t, decoder_present));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|name|%zu\n", offsetof(H5Z_class2_t, name));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|can_apply|%zu\n", offsetof(H5Z_class2_t, can_apply));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|set_local|%zu\n", offsetof(H5Z_class2_t, set_local));
-    fprintf(out, "HDF.PInvoke.H5Z+class_t|filter|%zu\n", offsetof(H5Z_class2_t, filter));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|$size|%zu\n", sizeof(H5Z_class3_t));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|version|%zu\n", offsetof(H5Z_class3_t, version));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|id|%zu\n", offsetof(H5Z_class3_t, id));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|encoder_present|%zu\n", offsetof(H5Z_class3_t, encoder_present));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|decoder_present|%zu\n", offsetof(H5Z_class3_t, decoder_present));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|name|%zu\n", offsetof(H5Z_class3_t, name));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|can_apply|%zu\n", offsetof(H5Z_class3_t, can_apply));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|set_local|%zu\n", offsetof(H5Z_class3_t, set_local));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|filter|%zu\n", offsetof(H5Z_class3_t, filter));
+    fprintf(out, "HDF.PInvoke.H5Z+class_t|feature_flags|%zu\n", offsetof(H5Z_class3_t, feature_flags));
     fprintf(out, "HDF.PInvoke.H5R+ref_t|$size|%zu\n", sizeof(H5R_ref_t));
     fprintf(out, "HDF.PInvoke.H5O+token_t|$size|%zu\n", sizeof(H5O_token_t));
     fprintf(out, "HDF.PInvoke.H5O+native_info_t|$size|%zu\n", sizeof(H5O_native_info_t));
@@ -201,5 +203,22 @@ int main(int argc, char **argv)
     fprintf(out, "HDF.PInvoke.H5ES+err_info_t|op_exec_ts|%zu\n", offsetof(H5ES_err_info_t, op_exec_ts));
     fprintf(out, "HDF.PInvoke.H5ES+err_info_t|op_exec_time|%zu\n", offsetof(H5ES_err_info_t, op_exec_time));
     fprintf(out, "HDF.PInvoke.H5ES+err_info_t|err_stack_id|%zu\n", offsetof(H5ES_err_info_t, err_stack_id));
+    if (fclose(out) != 0) return 1;
+
+    /* Query the linked runtime before reporting its packaging capabilities. */
+    bool thread_safe = false;
+    int deflate = H5Zfilter_avail(H5Z_FILTER_DEFLATE);
+    int szip = H5Zfilter_avail(H5Z_FILTER_SZIP);
+    hid_t type = H5LTtext_to_dtype("H5T_STD_I32LE", H5LT_DDL);
+    if (type < 0 || H5Tclose(type) < 0 || H5is_library_threadsafe(&thread_safe) < 0 || deflate < 0 || szip < 0) return 1;
+#ifdef H5_HAVE_PARALLEL
+    const char *mpi = "true";
+#else
+    const char *mpi = "false";
+#endif
+    out = fopen(argv[2], "w");
+    if (!out) return 1;
+    fprintf(out, "{\"highLevel\":true,\"deflate\":%s,\"szip\":%s,\"threadSafe\":%s,\"mpi\":%s}\n",
+            deflate ? "true" : "false", szip ? "true" : "false", thread_safe ? "true" : "false", mpi);
     return fclose(out) == 0 ? 0 : 1;
 }

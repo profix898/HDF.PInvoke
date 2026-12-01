@@ -27,6 +27,7 @@ namespace UnitTests
         public void H5Eget_current_stackTest1()
         {
             var est = H5E.get_current_stack();
+
             Assert.IsTrue(est >= 0);
             Assert.IsTrue(H5E.close_stack(est) >= 0);
         }

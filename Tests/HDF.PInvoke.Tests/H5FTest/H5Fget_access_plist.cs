@@ -27,9 +27,11 @@ namespace UnitTests
         public void H5Fget_access_plistTest1()
         {
             var fapl = H5F.get_access_plist(m_v0_class_file);
+
             Assert.IsTrue(fapl >= 0);
             Assert.IsTrue(H5P.close(fapl) >= 0);
             fapl = H5F.get_access_plist(m_v2_class_file);
+
             Assert.IsTrue(fapl >= 0);
             Assert.IsTrue(H5P.close(fapl) >= 0);
         }

@@ -22,7 +22,9 @@ namespace HDF.PInvoke
             {
                 return false;
             }
+
             Capacity(sizeof(T), (ulong)size, parameter);
+
             return true;
         }
 
@@ -34,11 +36,13 @@ namespace HDF.PInvoke
             {
                 return false;
             }
+
             var available = checked((ulong)length * (ulong)sizeof(T));
             if (elements > available / (ulong)size)
             {
                 throw new ArgumentException("The span does not cover the native datatype and element count.", parameter);
             }
+
             return true;
         }
 
@@ -54,6 +58,7 @@ namespace HDF.PInvoke
             {
                 return true;
             }
+
             var rank = H5S.get_simple_extent_ndims(space);
             if (rank < 0 || H5S.select_valid(space) <= 0)
             {
@@ -68,6 +73,7 @@ namespace HDF.PInvoke
             {
                 return false;
             }
+
             ulong* dimensions = stackalloc ulong[rank];
             ulong* start = stackalloc ulong[rank];
             ulong* end = stackalloc ulong[rank];
@@ -76,11 +82,18 @@ namespace HDF.PInvoke
             {
                 return false;
             }
+
             ulong last = 0;
             for (var dimension = 0; dimension < rank; dimension++)
             {
+                if (end[dimension] >= dimensions[dimension])
+                {
+                    return false;
+                }
+
                 last = checked(last * dimensions[dimension] + end[dimension]);
             }
+
             return Packed<T>(type, checked(last + 1), length, parameter);
         }
 
@@ -105,6 +118,7 @@ namespace HDF.PInvoke
                 }
 
                 var selected = H5S.get_select_npoints(fileSpace);
+
                 return selected >= 0 && Packed<T>(type, (ulong)selected, length, parameter);
             }
 
@@ -118,6 +132,7 @@ namespace HDF.PInvoke
             try
             {
                 var elements = H5S.get_simple_extent_npoints(space);
+
                 return elements >= 0 && Packed<T>(type, (ulong)elements, length, parameter);
             }
             finally
@@ -134,9 +149,11 @@ namespace HDF.PInvoke
             {
                 return false;
             }
+
             try
             {
                 var count = H5S.get_simple_extent_npoints(space);
+
                 return count >= 0 && Packed<T>(type, (ulong)count, length, parameter);
             }
             finally
@@ -153,6 +170,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             try
             {
                 return H5S.get_simple_extent_ndims(space);

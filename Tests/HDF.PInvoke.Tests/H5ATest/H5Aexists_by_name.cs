@@ -28,10 +28,13 @@ namespace UnitTests
         public void H5Aexists_by_nameTest1()
         {
             var check = H5A.exists_by_name(m_v0_class_file, ".", ".");
-            Assert.IsTrue(check >= 0);
+
+            Assert.AreEqual(0, check);
             check = H5A.exists_by_name(m_v0_class_file, ".", "NAC");
+
             Assert.IsTrue(check >= 0);
             check = H5A.exists_by_name(m_v2_class_file, ".", "A");
+
             Assert.IsTrue(check >= 0);
         }
 
@@ -41,10 +44,9 @@ namespace UnitTests
         [TestMethod]
         public void H5Aexists_by_nameTest2()
         {
+            Assert.IsTrue(H5A.exists_by_name(Utilities.RandomInvalidHandle(), ".", "missing") < 0);
             Assert.IsFalse(
-                                                                H5A.exists(Utilities.RandomInvalidHandle(), ".") >= 0);
-            Assert.IsFalse(
-                H5A.exists(m_v2_class_file, "") >= 0);
+                H5A.exists_by_name(m_v2_class_file, ".", "") >= 0);
         }
     }
 }

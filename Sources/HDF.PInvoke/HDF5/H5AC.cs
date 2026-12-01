@@ -60,6 +60,19 @@ namespace HDF.PInvoke
         /// </summary>
         public struct cache_config_t
         {
+            /// <summary>Converts managed byte flags to valid C boolean representations.</summary>
+            internal void NormalizeBooleans()
+            {
+                rpt_fcn_enabled = rpt_fcn_enabled == 0 ? (byte)0 : (byte)1;
+                open_trace_file = open_trace_file == 0 ? (byte)0 : (byte)1;
+                close_trace_file = close_trace_file == 0 ? (byte)0 : (byte)1;
+                evictions_enabled = evictions_enabled == 0 ? (byte)0 : (byte)1;
+                set_initial_size = set_initial_size == 0 ? (byte)0 : (byte)1;
+                apply_max_increment = apply_max_increment == 0 ? (byte)0 : (byte)1;
+                apply_max_decrement = apply_max_decrement == 0 ? (byte)0 : (byte)1;
+                apply_empty_reserve = apply_empty_reserve == 0 ? (byte)0 : (byte)1;
+            }
+
             /* general configuration fields: */
             /// <summary>
             /// The native configuration structure version; use CURR_CACHE_CONFIG_VERSION.
@@ -292,6 +305,13 @@ namespace HDF.PInvoke
         /// </summary>
         public struct cache_image_config_t
         {
+            /// <summary>Converts managed byte flags to valid C boolean representations.</summary>
+            internal void NormalizeBooleans()
+            {
+                generate_image = generate_image == 0 ? (byte)0 : (byte)1;
+                save_resize_status = save_resize_status == 0 ? (byte)0 : (byte)1;
+            }
+
             /// <summary>
             /// The native cache-image configuration structure version.
             /// </summary>

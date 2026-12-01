@@ -31,6 +31,7 @@ namespace UnitTests
         public void H5Fget_mdc_log_optionsTestSWMR1()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
 
             hbool_t is_enabled = 1;
@@ -41,8 +42,18 @@ namespace UnitTests
                 H5P.set_mdc_log_options(fapl, is_enabled, location,
                 start_on_access) >= 0);
 
+            var query = new IntPtr(-1);
+            Assert.IsTrue(H5P.get_mdc_log_options(fapl, ref is_enabled, null, ref query, ref start_on_access) >= 0);
+            Assert.IsTrue(query.ToInt64() > 0);
+
             var sb = new StringBuilder(8);
+            var invalid = new IntPtr(-1);
+            is_enabled = start_on_access = 77;
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => H5P.get_mdc_log_options(fapl, ref is_enabled, sb, ref invalid, ref start_on_access));
+            Assert.AreEqual((byte)77, is_enabled);
+            Assert.AreEqual((byte)77, start_on_access);
             var size = new IntPtr();
+
             Assert.IsTrue(
                 H5P.get_mdc_log_options(fapl, ref is_enabled, sb, ref size,
                 ref start_on_access) >= 0);

@@ -27,6 +27,7 @@ namespace UnitTests
         public void H5Fget_intentTest1()
         {
             uint intent = 4711;
+
             Assert.IsTrue(H5F.get_intent(m_v0_class_file, ref intent) >= 0);
             Assert.IsTrue(H5F.get_intent(m_v2_class_file, ref intent) >= 0);
         }
@@ -38,6 +39,7 @@ namespace UnitTests
         public void H5Fget_intentTest2()
         {
             uint intent = 4711;
+
             Assert.IsFalse(
                 H5F.get_intent(Utilities.RandomInvalidHandle(),
                 ref intent) >= 0);

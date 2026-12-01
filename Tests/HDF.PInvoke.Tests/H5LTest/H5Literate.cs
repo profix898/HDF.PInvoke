@@ -42,10 +42,13 @@ namespace UnitTests
             var hnd = GCHandle.Alloc(al);
             var op_data = (IntPtr)hnd;
             hsize_t n = 0;
+
             // the callback is defined in H5LTest.cs
             H5L.iterate_t cb = DelegateMethod;
+
             Assert.IsTrue(H5L.iterate(m_v0_test_file, H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, ref n, cb, op_data) >= 0);
+
             // we should have 3 elements in the array list
             Assert.IsTrue(al.Count == 3);
 
@@ -57,8 +60,10 @@ namespace UnitTests
                 m_v2_test_file, "C", m_lcpl) >= 0);
 
             n = 0;
+
             Assert.IsTrue(H5L.iterate(m_v2_test_file, H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, ref n, cb, op_data) >= 0);
+
             // we should have 6 (3 + 3) elements in the array list
             Assert.IsTrue(al.Count == 6);
 
@@ -75,6 +80,7 @@ namespace UnitTests
             var hnd = GCHandle.Alloc(al);
             var op_data = (IntPtr)hnd;
             hsize_t n = 0;
+
             // the callback is defined in H5ATest.cs
             H5L.iterate_t cb = DelegateMethod;
 
@@ -109,13 +115,16 @@ namespace UnitTests
             var hnd = GCHandle.Alloc(al);
             var op_data = (IntPtr)hnd;
             hsize_t n = 0;
+
             // the callback is defined in H5LTest.cs
             H5L.iterate_t cb = DelegateMethod;
+
             Assert.IsTrue(H5L.iterate(m_v0_test_file, H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, ref n, cb, op_data) >= 0);
             Assert.IsTrue(al.Count == m_utf8strings.Length);
 
             n = 0;
+
             Assert.IsTrue(H5L.iterate(m_v2_test_file, H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, ref n, cb, op_data) >= 0);
             Assert.IsTrue(al.Count == 2 * m_utf8strings.Length);

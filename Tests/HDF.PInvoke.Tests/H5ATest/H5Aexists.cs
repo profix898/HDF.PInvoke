@@ -28,16 +28,21 @@ namespace UnitTests
         public void H5AexistsTest1()
         {
             var check = H5A.exists(m_v0_class_file, ".");
+
             Assert.IsTrue(check >= 0);
             check = H5A.exists(m_v0_class_file, "NAC");
+
             Assert.IsTrue(check >= 0);
             check = H5A.exists(m_v2_class_file, "A");
+
             Assert.IsTrue(check >= 0);
 
             var att = H5A.create(m_v2_test_file, "A", H5T.IEEE_F64LE,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             check = H5A.exists(m_v2_test_file, "A");
+
             Assert.IsTrue(check > 0);
             Assert.IsTrue(H5A.close(att) >= 0);
         }

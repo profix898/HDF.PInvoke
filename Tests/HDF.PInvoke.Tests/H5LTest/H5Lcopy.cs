@@ -28,6 +28,7 @@ namespace UnitTests
         public void H5LcopyTest1()
         {
             var gid = H5G.create(m_v0_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             Assert.IsTrue(H5L.copy(m_v0_test_file, "A", gid, "A_copy") >= 0);
@@ -36,6 +37,7 @@ namespace UnitTests
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create(m_v2_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             Assert.IsTrue(H5L.copy(m_v2_test_file, "A", gid, "A_copy") >= 0);
@@ -66,6 +68,7 @@ namespace UnitTests
         public void H5LcopyTest3()
         {
             var gid = H5G.create(m_v0_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             for (var i = 0; i < m_utf8strings.Length; ++i)
@@ -76,6 +79,7 @@ namespace UnitTests
                                                                                     m_lcpl_utf8) >= 0);
 
                 var path = "A/B/C/" + m_utf8strings[i] + "/B";
+
                 Assert.IsTrue(
                     H5L.exists(m_v0_test_file, Encoding.UTF8.GetBytes(path + "\0")) > 0);
             }
@@ -83,6 +87,7 @@ namespace UnitTests
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create(m_v2_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             for (var i = 0; i < m_utf8strings.Length; ++i)
@@ -93,6 +98,7 @@ namespace UnitTests
                                                                                     m_lcpl_utf8) >= 0);
 
                 var path = "A/B/C/" + m_utf8strings[i] + "/B";
+
                 Assert.IsTrue(
                     H5L.exists(m_v2_test_file, Encoding.UTF8.GetBytes(path + "\0")) > 0);
             }

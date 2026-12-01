@@ -31,8 +31,10 @@ namespace UnitTests
         {
             hsize_t[] dims = { 1, 2, 3 };
             var space = H5S.create_simple(dims.Length, dims, dims);
+
             Assert.IsTrue(space > 0);
             var space1 = H5S.create(H5S.class_t.NULL);
+
             Assert.IsTrue(space1 > 0);
             Assert.IsTrue(H5S.extent_equal(space1, space) == 0);
             Assert.IsTrue(H5S.extent_copy(space1, space) >= 0);

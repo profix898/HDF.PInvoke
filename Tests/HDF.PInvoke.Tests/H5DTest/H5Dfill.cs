@@ -34,6 +34,7 @@ namespace UnitTests
         {
             hsize_t[] dims = { 10 };
             var space = H5S.create_simple(1, dims, null);
+
             Assert.IsTrue(H5S.select_all(space) >= 0);
 
             var v = new double[10];
@@ -41,6 +42,7 @@ namespace UnitTests
 
             var v_hnd = GCHandle.Alloc(v, GCHandleType.Pinned);
             var fill_hnd = GCHandle.Alloc(fill, GCHandleType.Pinned);
+
             Assert.IsTrue(
                 H5D.fill(fill_hnd.AddrOfPinnedObject(), H5T.NATIVE_DOUBLE,
                 v_hnd.AddrOfPinnedObject(), H5T.NATIVE_DOUBLE, space) >= 0);
@@ -63,10 +65,12 @@ namespace UnitTests
         {
             hsize_t[] dims = { 5 };
             var space = H5S.create_simple(1, dims, null);
+
             Assert.IsTrue(H5S.select_all(space) >= 0);
 
             var v = new double[5] { 0.0, 1.0, 2.0, 3.0, 4.0 };
             var v_hnd = GCHandle.Alloc(v, GCHandleType.Pinned);
+
             Assert.IsTrue(
                 H5D.fill(IntPtr.Zero, H5T.NATIVE_DOUBLE,
                 v_hnd.AddrOfPinnedObject(), H5T.NATIVE_DOUBLE, space) >= 0);

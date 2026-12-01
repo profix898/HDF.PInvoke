@@ -29,15 +29,19 @@ namespace UnitTests
         public void H5Gget_create_plistTest1()
         {
             var gid = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(gid > 0);
 
             var gcpl = H5G.get_create_plist(gid);
+
             Assert.IsTrue(gcpl > 0);
 
             var gid1 = H5G.create_anon(gid);
+
             Assert.IsTrue(gid1 > 0);
 
             var gcpl1 = H5G.get_create_plist(gid1);
+
             Assert.IsTrue(gcpl1 > 0);
 
             Assert.IsTrue(H5P.close(gcpl1) >= 0);
@@ -46,15 +50,19 @@ namespace UnitTests
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(gid > 0);
 
             gcpl = H5G.get_create_plist(gid);
+
             Assert.IsTrue(gcpl > 0);
 
             gid1 = H5G.create_anon(gid);
+
             Assert.IsTrue(gid1 > 0);
 
             gcpl1 = H5G.get_create_plist(gid1);
+
             Assert.IsTrue(gcpl1 > 0);
 
             Assert.IsTrue(H5P.close(gcpl1) >= 0);
@@ -71,6 +79,7 @@ namespace UnitTests
         {
             var group = Utilities.RandomInvalidHandle();
             var gcpl = H5G.get_create_plist(group);
+
             Assert.IsTrue(gcpl < 0);
         }
     }

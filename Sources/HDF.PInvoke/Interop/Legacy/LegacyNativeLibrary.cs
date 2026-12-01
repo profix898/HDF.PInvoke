@@ -40,12 +40,19 @@ namespace HDF.PInvoke
             }
 
             // Inspect the running process, not installed loaders: glibc hosts may also have musl installed.
-            foreach (var mapping in System.IO.File.ReadLines("/proc/self/maps"))
+            try
             {
-                if (mapping.IndexOf("ld-musl-", StringComparison.Ordinal) >= 0 || mapping.IndexOf("libc.musl-", StringComparison.Ordinal) >= 0)
+                foreach (var mapping in System.IO.File.ReadLines("/proc/self/maps"))
                 {
-                    return true;
+                    if (mapping.IndexOf("ld-musl-", StringComparison.Ordinal) >= 0 || mapping.IndexOf("libc.musl-", StringComparison.Ordinal) >= 0)
+                    {
+                        return true;
+                    }
                 }
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                // Without a readable process map the glibc assets remain the default.
             }
 
             return false;
@@ -102,6 +109,7 @@ namespace HDF.PInvoke
         internal static bool TryGetExport(IntPtr handle, string name, out IntPtr address)
         {
             address = IsWindows ? GetProcAddress(handle, name) : IsMacOS ? MacSymbol(handle, name) : IsMusl ? MuslSymbol(handle, name) : LinuxSymbol(handle, name);
+
             return address != IntPtr.Zero;
         }
 
@@ -139,6 +147,7 @@ namespace HDF.PInvoke
             }
 
             var error = IsMacOS ? MacError() : IsMusl ? MuslError() : LinuxError();
+
             return error == IntPtr.Zero ? "unknown loader error" : Marshal.PtrToStringAnsi(error);
         }
 

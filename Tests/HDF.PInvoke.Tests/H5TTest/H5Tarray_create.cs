@@ -30,6 +30,7 @@ namespace UnitTests
             var dims = new hsize_t[] { 3, 3 };
             var dtype = H5T.array_create(H5T.IEEE_F64LE, (uint)dims.Length,
                 dims);
+
             Assert.IsTrue(dtype >= 0);
             Assert.IsTrue(H5T.close(dtype) >= 0);
         }
@@ -42,6 +43,7 @@ namespace UnitTests
         {
             var dims = new hsize_t[] { 3, 3 };
             var dtype = H5T.array_create(H5T.IEEE_F64LE, 0, dims);
+
             Assert.IsFalse(dtype >= 0);
         }
 
@@ -54,6 +56,7 @@ namespace UnitTests
             var dims = new hsize_t[] { 3, 3 };
             var dtype = H5T.array_create(Utilities.RandomInvalidHandle(),
                 (uint)dims.Length, dims);
+
             Assert.IsFalse(dtype >= 0);
         }
     }

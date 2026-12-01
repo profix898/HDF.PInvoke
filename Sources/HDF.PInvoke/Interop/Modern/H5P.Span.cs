@@ -131,9 +131,22 @@ namespace HDF.PInvoke
         /// <param name="size">Receives the encoded byte length.</param>
         /// <param name="access">File access property list controlling format bounds.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
+        /// <exception cref="ArgumentException">A non-empty buffer is smaller than the encoded property list.</exception>
         public static int encode2(long list, Span<byte> buffer, out UIntPtr size, long access = H5P.DEFAULT)
         {
-            size = (nuint)buffer.Length;
+            // The native encoder ignores the incoming capacity, so the required size is queried first.
+            size = UIntPtr.Zero;
+            var status = encode2(list, IntPtr.Zero, ref size, access);
+
+            if (status < 0 || buffer.IsEmpty)
+            {
+                return status;
+            }
+
+            if ((nuint)buffer.Length < size)
+            {
+                throw new ArgumentException("The buffer is smaller than the encoded property list.", nameof(buffer));
+            }
 
             fixed (byte* ptr = buffer)
             {

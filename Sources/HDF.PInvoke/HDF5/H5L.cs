@@ -249,22 +249,22 @@ namespace HDF.PInvoke
             /// <summary>
             /// Comment for debugging
             /// </summary>
-            public string comment;
+            public string? comment;
 
             /// <summary>
             /// Callback during link creation
             /// </summary>
-            public create_func_t create_func;
+            public create_func_t? create_func;
 
             /// <summary>
             /// Callback after moving link
             /// </summary>
-            public move_func_t move_func;
+            public move_func_t? move_func;
 
             /// <summary>
             /// Callback after copying link
             /// </summary>
-            public copy_func_t copy_func;
+            public copy_func_t? copy_func;
 
             /// <summary>
             /// Callback during link traversal
@@ -274,12 +274,12 @@ namespace HDF.PInvoke
             /// <summary>
             /// Callback for link deletion
             /// </summary>
-            public delete_func_t del_func;
+            public delete_func_t? del_func;
 
             /// <summary>
             /// Callback for queries
             /// </summary>
-            public query_func_t query_func;
+            public query_func_t? query_func;
         }
 
         /// <summary>
@@ -674,9 +674,19 @@ namespace HDF.PInvoke
         /// <param name="lapl_id">Link access property list</param>
         /// <returns>Returns the size of the link name if successful; otherwise
         /// returns a negative value.</returns>
+        public static ssize_t get_name_by_idx(hid_t loc_id, byte[] group_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, byte[]? name, size_t size, hid_t lapl_id = H5P.DEFAULT)
+        {
+            if (size.ToInt64() < 0 || name != null && size.ToInt64() > name.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size));
+            }
+
+            return get_name_by_idx_array_native(loc_id, group_name, idx_type, order, n, name, size, lapl_id);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Lget_name_by_idx"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial ssize_t get_name_by_idx
-            (hid_t loc_id, byte[] group_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, byte[] name, size_t size, hid_t lapl_id = H5P.DEFAULT);
+        private static partial ssize_t get_name_by_idx_array_native(hid_t loc_id, byte[] group_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, byte[]? name, size_t size, hid_t lapl_id);
 
         /// <summary>
         /// Retrieves name of the nth link in a group, according to the order
@@ -696,7 +706,7 @@ namespace HDF.PInvoke
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         public static ssize_t get_name_by_idx(hid_t loc_id, string group_name, H5.index_t idx_type,
-            H5.iter_order_t order, hsize_t n, StringBuilder name, size_t size,
+            H5.iter_order_t order, hsize_t n, StringBuilder? name, size_t size,
             hid_t lapl_id = H5P.DEFAULT)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))

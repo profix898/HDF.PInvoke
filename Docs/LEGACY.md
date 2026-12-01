@@ -1,10 +1,10 @@
 # Legacy .NET integration
 
-The `netstandard2.0` assembly provides the HDF.PInvoke API to runtimes that cannot use the `net8.0` assembly. NuGet selects the appropriate managed asset; both use the same HDF5 2.2.x native libraries. See [README.md](../README.md) for installation, supported native platforms and API examples, and [ADVANCED.md](ADVANCED.md) for native builds and packaging.
+The `netstandard2.0` assembly provides the HDF.PInvoke API to runtimes that cannot use the `net8.0` assembly. NuGet selects the appropriate managed asset; both use the same HDF5 2.3.x native libraries. See [README.md](../README.md) for installation, supported native platforms and API examples, and [ADVANCED.md](ADVANCED.md) for native builds and packaging.
 
 ## .NET Framework applications
 
-Use an SDK-style project with PackageReference. The validated Windows configuration targets .NET Framework 4.7.2 and runs on the installed .NET Framework 4.8 runtime. Select x64 and publish with the matching runtime identifier:
+Use an SDK-style project with PackageReference. The validated Windows configuration targets .NET Framework 4.7.2 and runs on the installed .NET Framework 4.8 family runtime on Windows x64 or ARM64. For native ARM64 execution, use an ARM64 platform target with the .NET Framework 4.8.1 runtime. An AnyCPU executable without an ARM64 preference in its application manifest normally runs under x64 emulation on Windows ARM64 and needs the x64 native libraries. For x64, select x64 and publish with the matching runtime identifier:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -14,7 +14,7 @@ Use an SDK-style project with PackageReference. The validated Windows configurat
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="HDF.PInvoke" Version="2.2.0" />
+    <PackageReference Include="HDF.PInvoke" Version="2.3.0" />
   </ItemGroup>
 </Project>
 ```
@@ -23,7 +23,13 @@ Use an SDK-style project with PackageReference. The validated Windows configurat
 dotnet publish -c Release -r win-x64
 ```
 
-Install the Microsoft Visual C++ v14 Redistributable for x64, as described in [README.md](../README.md#supported-platforms). Deploy the entire publish directory, including both native DLLs. A successful reference to a .NET Standard assembly does not by itself deploy its native dependencies.
+Projects that do not set a runtime identifier, such as AnyCPU applications, class libraries and test projects, are covered by the package's `build/net462` and `buildTransitive/net462` targets: they copy the native libraries for the specified Windows platform target (both Windows architectures for AnyCPU) to `runtimes/<rid>/native` in the output directory, where the loader probes for them. When cross-building without a RID, set `HdfPInvokeNativePlatform` to `Windows` or `Linux` to select the destination OS. Set `HdfPInvokeCopyNativeRuntimes` to `false` to deploy the libraries yourself. On Linux, a Framework build without a RID stages the packaged Linux runtimes for standalone Mono. An AnyCPU process must still run as 64-bit; disable `Prefer32Bit` in non-SDK projects.
+
+.NET 5–7 are outside the supported runtime matrix. NuGet selects the legacy assembly for these targets. On .NET 6 and 7, explicitly naming `CLong` or `CULong` can produce CS0433 because both the framework and this legacy assembly define them.
+
+Install the Microsoft Visual C++ v14 Redistributable for the process architecture, as described in [README.md](../README.md#supported-platforms). Deploy the entire publish directory, including both native DLLs. A successful reference to a .NET Standard assembly does not by itself deploy its native dependencies.
+
+After the last HDF5 operation, close open identifiers and call `H5.close()` explicitly if flushing data or running a close callback may take time. On .NET Framework the CLR normally gives all managed process-exit handlers about two seconds in total. An unfinished HDF5 close may be interrupted when that budget expires.
 
 Older Framework versions, packages.config and Unity are outside the validated configurations. Standalone Mono validation is described below. NativeAOT, trimming and single-file deployment are supported on .NET 8+ through the modern `net8.0` asset; IL2CPP and legacy AOT runtimes against the `netstandard2.0` asset are not supported configurations. The native package has no 32-bit or mobile assets.
 
@@ -32,10 +38,12 @@ Older Framework versions, packages.config and Unity are outside the validated co
 Configure an override before any HDF5 operation, using the first applicable setting:
 
 1. `NativeDependencies.Configure(absoluteDirectory)`.
-2. `AppContext.SetData(NativeDependencies.NativePathSetting, absoluteDirectory)`.
+2. `AppDomain.CurrentDomain.SetData(NativeDependencies.NativePathSetting, absoluteDirectory)`.
 3. The `HDF5_NATIVE_PATH` environment variable.
 
 Without an override, the loader probes `runtimes/<process-rid>/native` under the managed assembly's directory, then the assembly directory itself, followed by the equivalent locations under the application base directory. Explicit paths must be absolute. Missing, invalid or incompatible files produce an error without falling back to a system HDF5 installation. Configuration cannot change after loading.
+
+On Windows, all components using the high-level HDF5 library must share one core DLL in the process. Configure a common native directory before the first call, or isolate incompatible HDF5 installations in separate processes.
 
 Windows uses `LoadLibraryEx` with safe dependency-search flags and `GetProcAddress`. Unix uses `dlopen` and `dlsym`, with entry points for glibc, musl and macOS. Linux libc detection reads `/proc/self/maps`; installing musl alongside glibc does not switch the process's native asset selection. The process architecture determines the RID, including when x64 code runs under emulation on an ARM64 host.
 
@@ -49,7 +57,7 @@ Call `H5.dont_atexit()` before any other HDF5 operation to disable native automa
 
 | Problem | Why it matters | Implementation |
 | --- | --- | --- |
-| No modern `NativeLibrary.SetDllImportResolver` API in the target surface | Ordinary imports cannot be redirected through the modern assembly resolver | Replace HDF5 imports at build time with typed delegates resolved from an explicitly loaded handle |
+| No modern `NativeLibrary.SetDllImportResolver` API in the target surface | Ordinary imports cannot be redirected through the modern assembly resolver | Replace HDF5 imports at build time with function-pointer calls or typed delegates resolved from an explicitly loaded handle |
 | Functions and exported variables need the same HDF5 instance | A function can succeed while a predefined datatype or property-list identifier comes from a different library | Route function lookup and `H5DLLImporter` through the same cached core handle |
 | Old marshalling support differs from modern .NET | UTF-8 parameters, callback strings and string fields cannot all rely on the modern annotations | Use an ownership-aware custom marshaler and explicit native pointer structures |
 | Native C types have platform-dependent layouts | Windows C `long` is 32-bit even in a 64-bit process; supported Unix platforms use 64-bit C `long` | Use compatibility value types and a Windows-specific metadata-cache structure bridge |
@@ -108,7 +116,7 @@ A call such as `H5F.open(...)` follows this path in the legacy assembly:
 
 ```text
 Public forwarding method
-  -> cached typed delegate
+  -> cached export address (blittable signatures) or cached typed delegate
      -> first use: NativeDependencies.GetFunction<T>(library, entryPoint)
         -> load and validate the selected native library if necessary
         -> GetProcAddress or dlsym
@@ -116,9 +124,9 @@ Public forwarding method
      -> invoke the native function with the declared marshalling rules
 ```
 
-Each generated delegate carries `UnmanagedFunctionPointer` metadata, including the calling convention. The CLR supplies the unmanaged transition; the wrapper does not use reflection invocation or emit IL for each call. Once initialized, the forwarder reuses its typed delegate rather than looking up the symbol again.
+The generator calls exports directly through a cached function pointer when their parameters and result are integers, floating-point values, pointers or enums declared in the same class and source file. It pins supported `ref` and `out` arguments for the duration of the call. Enums declared elsewhere, structures, strings, arrays and callbacks use a typed delegate with `UnmanagedFunctionPointer` metadata. Each forwarder stores its resolved address or delegate in a static field of the binding class. A failed symbol lookup leaves the field empty so the caller can correct the native configuration and retry.
 
-The cache uses `LazyInitializer.EnsureInitialized`. A successful lookup is retained; an exception during lookup leaves the cache empty. This allows a failed direct initialization call such as `H5.open()` to be retried after correcting a missing native directory. The cache's explicit static constructor suppresses the CLR's `beforefieldinit` behavior without performing native loading in that constructor. `H5DLLImporter` also has an explicit static constructor to avoid eager global initialization.
+The cache uses `LazyInitializer.EnsureInitialized`. A successful lookup is retained; an exception during lookup leaves the cache empty. This allows a failed direct initialization call such as `H5.open()` to be retried after correcting a missing native directory. `H5DLLImporter` also has an explicit static constructor to avoid eager global initialization.
 
 This is not a general recovery guarantee after any failed HDF5 use. If loading fails inside another type's static initializer, the CLR can retain that type-initialization failure. Configure deployment before accessing HDF5 types or globals, and use a fresh process when testing initialization failures.
 
@@ -126,7 +134,7 @@ This is not a general recovery guarantee after any failed HDF5 use. If loading f
 
 [NativeDependencies](../Sources/HDF.PInvoke/Interop/Legacy/NativeDependencies.cs) owns configuration, probing, synchronization, release-family validation and the cached handles. [LegacyNativeLibrary](../Sources/HDF.PInvoke/Interop/Legacy/LegacyNativeLibrary.cs) provides the concrete operating-system calls. It uses `LoadLibraryExW` on Windows with DLL-directory/default-directory search flags, `libdl.so.2` on glibc Linux, `libc` on musl, and `/usr/lib/libSystem.B.dylib` on macOS. These are platform loader entry points, not hard-coded HDF5 installation paths.
 
-The loader first determines the process RID and applies the directory-selection rules above. It validates the core library with `H5get_libversion`, requiring the HDF5 2.2 release family before retaining the handle. The high-level library is loaded lazily from the same selected directory. Native dependencies still need to be compatible with the host: selecting the correct RID does not remove the VC++ runtime requirement or lower a Linux binary's glibc baseline.
+The loader first determines the process RID and applies the directory-selection rules above. It validates the core library with `H5get_libversion`, requiring the HDF5 2.3 release family before retaining the handle. The high-level library is loaded lazily from the same selected directory. Native dependencies still need to be compatible with the host: selecting the correct RID does not remove the VC++ runtime requirement or lower a Linux binary's glibc baseline.
 
 [H5DLLImporter](../Sources/HDF.PInvoke/HDF5/H5DLLImporter.cs) handles exported data symbols, not managed assembly resolution. Predefined HDF5 identifiers such as datatype IDs are native global variables. The helper gets the same core handle used by the forwarding methods, calls `H5.open()` to initialize predefined identifiers, resolves the global's address and reads its 64-bit value. Function calls and global lookup therefore use the same HDF5 instance, including when the application selects a custom native directory.
 
@@ -180,7 +188,7 @@ HDF5 copies user-defined link (`H5L.register`) and filter (`H5Z.register`) regis
 
 The shared [LinkClassRegistry](../Sources/HDF.PInvoke/HDF5/LinkClassRegistry.cs) and [FilterClassRegistry](../Sources/HDF.PInvoke/HDF5/FilterClassRegistry.cs), used by both targets, pass blittable `IntPtr`-based `ClassInfo` layouts to native HDF5 while owning native UTF-8 string copies and keeping strong references to the registered delegates. Storage is reserved before native code can retain a pointer. Successful replacement or unregistration releases the old registration; a failed registration releases only the new temporary allocation. Successful explicit `H5.close()` releases the retained link and filter registrations after native shutdown has completed.
 
-This is targeted ownership handling for user-defined links and filters. For other callback APIs (including `H5P.set_file_image_callbacks`), retain delegates and associated state for the full lifetime specified by the native API. Serializing loader initialization or storing a function delegate does not automatically retain every user callback passed through it.
+The wrapper also retains successfully registered error-stack and datatype conversion callbacks until successful `H5.close()`. Event-set callbacks remain rooted until replacement, final closure through H5ES, or library shutdown. Identifier-type release callbacks remain rooted until their type is destroyed or HDF5 shuts down. Property-list registrations also retain their delegates until successful library shutdown because HDF5 can copy property lists. Keep any pointed-to application data alive for the lifetime specified by the native API. Serializing loader initialization or storing a function delegate does not automatically retain every user callback passed through it.
 
 ## Implementation map and maintenance
 
@@ -227,7 +235,7 @@ CI tests the legacy assembly on every supported native RID. Unix CI legacy tests
 
 ## Standalone Mono validation
 
-The legacy assembly is locally validated on Ubuntu 24.04 x64 under WSL using the distribution's Mono 6.8 runtime. This exercises Mono's native marshaller, including UTF-8 strings, callbacks, ABI bridges and exported globals. It does not establish compatibility with Unity's Mono fork, Editor lifecycle, IL2CPP, mobile platforms or other Mono versions. The GitHub matrix uses modern .NET hosts for Unix legacy tests; Mono validation is a separate local check.
+The legacy assembly is validated on Linux x64 Mono, both locally under WSL and by the `mono` CI job, which uses the Ubuntu 24.04 distribution package. This exercises Mono's native marshaller, including UTF-8 strings, callbacks, ABI bridges and exported globals. It does not establish compatibility with Unity's Mono fork, Editor lifecycle, IL2CPP, mobile platforms or other Mono versions. The other GitHub jobs use modern .NET hosts for Unix legacy tests.
 
 Install `mono-devel` from the Linux distribution's package repository. Build or stage the Linux x64 native libraries, and extract the `Microsoft.TestPlatform` NuGet package (validated with version 18.10.1) into a local tools directory. The runner must be its `net462` version: running tests through `dotnet test` would exercise CoreCLR rather than Mono.
 

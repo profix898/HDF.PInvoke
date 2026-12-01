@@ -44,12 +44,14 @@ namespace UnitTests
                 Encoding.ASCII.GetBytes("/A/B/C/D2" + "\0"), m_lcpl) >= 0);
 
             var info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v0_test_file, "/A/B/C/D2", ref info) >= 0);
             Assert.IsTrue(info.type == H5L.type_t.SOFT);
             Assert.IsTrue(info.corder_valid == 0);
             Assert.IsTrue(info.cset == H5T.cset_t.ASCII);
             var size = info.u.val_size.ToInt32();
+
             Assert.IsTrue(size == 70);
 
             // the library appends a null terminator
@@ -81,12 +83,14 @@ namespace UnitTests
                 Encoding.ASCII.GetBytes("/A/B/C/D2" + "\0"), m_lcpl) >= 0);
 
             info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v0_test_file, "/A/B/C/D2", ref info) >= 0);
             Assert.IsTrue(info.type == H5L.type_t.SOFT);
             Assert.IsTrue(info.corder_valid == 0);
             Assert.IsTrue(info.cset == H5T.cset_t.ASCII);
             size = info.u.val_size.ToInt32();
+
             Assert.IsTrue(size == 70);
 
             // the library appends a null terminator

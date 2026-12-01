@@ -38,6 +38,7 @@ public sealed class LegacyBindingGenerator : IIncrementalGenerator
                             .Select((input, cancellation) =>
                             {
                                 input.Right.GetOptions(input.Left).TryGetValue("build_metadata.AdditionalFiles.HdfBindingPath", out var relativePath);
+
                                 return (File: input.Left, RelativePath: relativePath);
                             })
                             .Where(input => !string.IsNullOrEmpty(input.RelativePath))
@@ -79,6 +80,7 @@ public sealed class LegacyBindingGenerator : IIncrementalGenerator
     private static GeneratedBinding Generate(string path, string relativePath, string? text, CSharpParseOptions options, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
+
         var start = Location.Create(path, new TextSpan(0, 0), new LinePositionSpan(new LinePosition(0, 0), new LinePosition(0, 0)));
 
         if (text == null)
@@ -88,7 +90,8 @@ public sealed class LegacyBindingGenerator : IIncrementalGenerator
 
         try
         {
-            var source = BindingSource.Generate(text, out var count, parseOptions: options, cancellationToken: cancellation, path: path);
+            var source = BindingSource.Generate(text, out var count, parseOptions: options, cancellationToken: cancellation, path: path, relativePath: relativePath);
+
             return new GeneratedBinding(HintName(relativePath), source, count);
         }
         catch (BindingGenerationException error)
@@ -97,6 +100,7 @@ public sealed class LegacyBindingGenerator : IIncrementalGenerator
             var location = error.SourceLocation;
             var span = location.GetLineSpan();
             var external = span.Path == path ? Location.Create(path, location.SourceSpan, span.Span) : start;
+
             return new GeneratedBinding(Diagnostic.Create(InvalidSource, external, error.Message));
         }
     }
@@ -109,6 +113,7 @@ public sealed class LegacyBindingGenerator : IIncrementalGenerator
         using (var hash = SHA256.Create())
         {
             var digest = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(relativePath))).Replace("-", "");
+
             return Path.GetFileName(relativePath) + "." + digest + ".g.cs";
         }
     }
@@ -116,7 +121,7 @@ public sealed class LegacyBindingGenerator : IIncrementalGenerator
     /// <summary>
     /// Holds either one generated source or its diagnostic and the native-import count used for validation.
     /// </summary>
-    private sealed class GeneratedBinding
+    private sealed class GeneratedBinding : IEquatable<GeneratedBinding>
     {
         /// <summary>
         /// Creates a successful per-file transformation result.
@@ -136,6 +141,16 @@ public sealed class LegacyBindingGenerator : IIncrementalGenerator
             Diagnostic = diagnostic;
             HintName = string.Empty;
         }
+
+        /// <inheritdoc/>
+        public bool Equals(GeneratedBinding? other) => other != null && HintName == other.HintName &&
+            Source == other.Source && ImportCount == other.ImportCount && Equals(Diagnostic, other.Diagnostic);
+
+        /// <inheritdoc/>
+        public override bool Equals(object? other) => Equals(other as GeneratedBinding);
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => HintName.GetHashCode() ^ ImportCount;
 
         /// <summary>Gets the stable generated-file identity.</summary>
         internal string HintName

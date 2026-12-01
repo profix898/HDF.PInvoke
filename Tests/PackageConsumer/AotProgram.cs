@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -19,9 +19,29 @@ internal static unsafe class Program
     {
         try
         {
+#if !BUNDLED_JIT
             if (RuntimeFeature.IsDynamicCodeSupported)
             {
                 throw new InvalidOperationException("Expected NativeAOT execution without dynamic code generation.");
+            }
+
+#else
+#pragma warning disable IL3000 // Bundled assemblies deliberately have no file location.
+            if (typeof(H5).Assembly.Location.Length != 0)
+            {
+                throw new InvalidOperationException("Expected HDF.PInvoke to be loaded from the single-file bundle.");
+            }
+#pragma warning restore IL3000
+#endif
+            if (args.Length > 1 || (args.Length == 1 && Array.IndexOf(new[] { "--configure-first", "--missing-direct", "--dont-atexit", "--recover-loader", "--registered-close", "--implicit-close" }, args[0]) < 0))
+            {
+                throw new ArgumentException("Unknown package consumer scenario.");
+            }
+
+            if (args.Length == 1 && args[0] == "--implicit-close")
+            {
+                Check(H5.atclose(_ => Console.WriteLine("PASS: HDF5 closed during managed process exit"), IntPtr.Zero));
+                return 0;
             }
 
             if (args.Length == 1 && args[0] == "--configure-first")
@@ -47,7 +67,8 @@ internal static unsafe class Program
 
                     if (error is DllNotFoundException && error.Message.Contains(missing))
                     {
-                        Console.WriteLine("PASS: NativeAOT direct call obeys explicit path without fallback");
+                        Console.WriteLine("PASS: Published consumer direct call obeys explicit path without fallback");
+                        
                         return 0;
                     }
 
@@ -78,7 +99,8 @@ internal static unsafe class Program
 
                 NativeDependencies.Configure(AppContext.BaseDirectory);
                 Check(H5.open());
-                Console.WriteLine("PASS: NativeAOT corrected configuration recovers a failed direct initialization");
+                Console.WriteLine("PASS: Published consumer corrected configuration recovers a failed direct initialization");
+                
                 return 0;
             }
 
@@ -100,7 +122,8 @@ internal static unsafe class Program
                     throw new InvalidOperationException("NativeAOT H5.atclose callback did not run on H5.close.");
                 }
 
-                Console.WriteLine("PASS: NativeAOT library shutdown invokes close callbacks and clears registrations");
+                Console.WriteLine("PASS: Published consumer library shutdown invokes close callbacks and clears registrations");
+                
                 return 0;
             }
 
@@ -119,7 +142,7 @@ internal static unsafe class Program
             uint major = 0, minor = 0, patch = 0;
             Check(H5.get_libversion(ref major, ref minor, ref patch));
 
-            if (major != 2 || minor != 2)
+            if (major != 2 || minor != 3)
             {
                 throw new InvalidOperationException($"Unexpected native HDF5 version {major}.{minor}.{patch}.");
             }
@@ -131,12 +154,14 @@ internal static unsafe class Program
                 throw new InvalidOperationException("Late shutdown opt-out unexpectedly succeeded.");
             }
 
-            Console.WriteLine($"PASS: NativeAOT ({NativeDependencies.RuntimeIdentifier}) verified HDF5 {major}.{minor}.{patch}, type forwards, and callback bridges");
+            Console.WriteLine($"PASS: Published consumer ({NativeDependencies.RuntimeIdentifier}) verified HDF5 {major}.{minor}.{patch}, type forwards, and callback bridges");
+            
             return 0;
         }
         catch (Exception error)
         {
             Console.Error.WriteLine(error);
+            
             return 1;
         }
     }
@@ -224,6 +249,7 @@ internal static unsafe class Program
             var textType = H5T.copy(H5T.C_S1);
             var scalar = H5S.create(H5S.class_t.SCALAR);
             long strings = -1;
+
             try
             {
                 Check(H5T.set_size(textType, H5T.VARIABLE));
@@ -237,9 +263,11 @@ internal static unsafe class Program
             finally
             {
                 if (strings >= 0) H5D.close(strings);
+                
                 H5S.close(scalar);
                 H5T.close(textType);
             }
+            
             Check(group = H5G.create(file, "target"));
             Check(H5G.close(group));
             group = -1;
@@ -279,8 +307,10 @@ internal static unsafe class Program
             Check(H5P.set_filter(customDcpl, customFilter, 0, ReadOnlySpan<uint>.Empty));
             Check(customDataset = H5D.create(file, "xor_2d", H5T.NATIVE_INT, space, H5P.DEFAULT, customDcpl));
             Span<int> grid = [1, 2, 3, 4];
+            
             // A sliced span must be rejected before native code can read beyond its boundary.
             var shortBufferRejected = false;
+
             try
             {
                 H5D.write<int>(customDataset, H5T.NATIVE_INT, H5S.ALL, H5S.ALL, H5P.DEFAULT, grid.Slice(0, 1));
@@ -289,6 +319,7 @@ internal static unsafe class Program
             {
                 shortBufferRejected = true;
             }
+            
             if (!shortBufferRejected)
             {
                 throw new InvalidOperationException("NativeAOT span boundary check failed.");
@@ -300,6 +331,7 @@ internal static unsafe class Program
             {
                 coordinateSum += point[0] * 10 + point[1];
                 elem *= 10;
+                
                 return 0;
             }));
 
@@ -328,6 +360,7 @@ internal static unsafe class Program
             Check(H5L.iterate2(file, H5.index_t.NAME, H5.iter_order_t.INC, ref linkPos, (long grp, string name, ref H5L.info2_t info, IntPtr state) =>
             {
                 linkCount++;
+                
                 return 0;
             }, IntPtr.Zero));
 
@@ -335,6 +368,7 @@ internal static unsafe class Program
             Check(H5O.visit3(file, H5.index_t.NAME, H5.iter_order_t.INC, (long root, string name, ref H5O.info2_t info, IntPtr state) =>
             {
                 visitedObjects++;
+                
                 return 0;
             }, IntPtr.Zero));
 
@@ -343,6 +377,7 @@ internal static unsafe class Program
             Check(H5P.iterate(fapl, ref propIdx, (id, name, state) =>
             {
                 propSeen++;
+                
                 return 0;
             }, IntPtr.Zero));
 
@@ -351,7 +386,7 @@ internal static unsafe class Program
                 throw new InvalidOperationException("NativeAOT CallbackBridge traversal counts failed.");
             }
 
-            Span<int> values = stackalloc int[3];
+            var values = new int[3];
             Check(H5D.read(dataset, H5T.NATIVE_INT, H5S.BLOCK, H5S.ALL, H5P.DEFAULT, values));
 
             if (values[0] != 17 || values[1] != -42 || values[2] != 12345)
@@ -375,6 +410,7 @@ internal static unsafe class Program
             Check(H5E.walk(H5E.DEFAULT, H5E.direction_t.H5E_WALK_DOWNWARD, (uint n, ref H5E.error_t err, IntPtr data) =>
             {
                 walked = err.desc;
+                
                 return 0;
             }, IntPtr.Zero));
             Check(H5E.clear(H5E.DEFAULT));

@@ -28,10 +28,13 @@ namespace UnitTests
         public void H5TcommitTest1()
         {
             var dtype = H5T.copy(H5T.IEEE_F64LE);
+
             Assert.IsTrue(dtype >= 0);
             Assert.IsTrue(H5T.commit(m_v0_test_file, "foo", dtype) >= 0);
+
             // can't commit twice
             Assert.IsFalse(H5T.commit(m_v0_test_file, "bar", dtype) >= 0);
+
             // can't commit to different files
             Assert.IsFalse(H5T.commit(m_v2_test_file, "bar", dtype) >= 0);
             Assert.IsTrue(H5T.close(dtype) >= 0);

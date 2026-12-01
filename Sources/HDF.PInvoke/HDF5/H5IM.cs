@@ -47,10 +47,12 @@ namespace HDF.PInvoke
         public static partial int get_npalettes(long loc_id, string image_name, out long npals);
 
         /// <summary>Gets the two unsigned 64-bit dimensions of an attached palette.</summary>
+        /// <remarks>Implemented in managed code with stricter checks than native H5IMget_palette_info: an image without a PALETTE attribute, an out-of-range palette number or a palette that is not two-dimensional returns a negative value, where the native function returns zero for a missing attribute.</remarks>
         public static int get_palette_info(long loc_id, string image_name, int pal_number, IntPtr pal_dims) =>
             pal_dims == IntPtr.Zero ? -1 : ReadPalette(loc_id, image_name, pal_number, pal_dims, IntPtr.Zero, -1);
 
         /// <summary>Reads a two-dimensional palette into caller-owned storage sized from its dimensions.</summary>
+        /// <remarks>Implemented in managed code with stricter checks than native H5IMget_palette. The palette is always converted to unsigned 8-bit values, one byte per element, where the native function reads with the palette's stored datatype. A missing PALETTE attribute returns a negative value instead of zero.</remarks>
         public static int get_palette(long loc_id, string image_name, int pal_number, IntPtr pal_data) =>
             pal_data == IntPtr.Zero ? -1 : ReadPalette(loc_id, image_name, pal_number, IntPtr.Zero, pal_data, -1);
 
@@ -63,6 +65,7 @@ namespace HDF.PInvoke
             }
 
             long image = -1, attribute = -1, refsSpace = -1, palette = -1, paletteSpace = -1;
+
             try
             {
                 image = H5D.open(location, name);

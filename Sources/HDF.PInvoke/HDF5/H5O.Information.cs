@@ -72,15 +72,23 @@ namespace HDF.PInvoke
             public ulong num_attrs;
         }
 
+        /// <summary>Identifies the native object information layout used by the process.</summary>
+#if NETSTANDARD2_0
+        private static readonly bool UsesWindowsLayout = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+#else
+        private static bool UsesWindowsLayout => OperatingSystem.IsWindows();
+#endif
+
         /// <summary>Copies native information while widening the Windows file number.</summary>
         internal static info2_t ReadInfo2(IntPtr pointer)
         {
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            if (!UsesWindowsLayout)
             {
                 return *(info2_t*)pointer;
             }
 
             var value = *(WindowsInfo2*)pointer;
+
             return new info2_t { fileno = value.fileno, token = value.token, type = value.type, rc = value.rc, atime = value.atime, mtime = value.mtime, ctime = value.ctime, btime = value.btime, num_attrs = value.num_attrs };
         }
 
@@ -103,10 +111,15 @@ namespace HDF.PInvoke
         public static int get_info3(long location, out info2_t information, uint fields = INFO_ALL)
         {
             // Zero unrequested fields and reserve enough aligned storage for both native layouts.
-            info2_t storage = default;
-            var result = get_info3_native(location, (IntPtr)(&storage), fields);
-            information = result >= 0 ? ReadInfo2((IntPtr)(&storage)) : default;
-            return result;
+            information = default;
+            fixed (info2_t* storage = &information)
+            {
+                var result = get_info3_native(location, (IntPtr)storage, fields);
+                if (result < 0) information = default;
+                else if (UsesWindowsLayout) information = ReadInfo2((IntPtr)storage);
+
+                return result;
+            }
         }
 
         /// <summary>Imports the native information getter using opaque output storage.</summary>
@@ -117,10 +130,15 @@ namespace HDF.PInvoke
         public static int get_info_by_name3(long location, string name, out info2_t information, uint fields = INFO_ALL, long access = H5P.DEFAULT)
         {
             // Zero unrequested fields and reserve enough aligned storage for both native layouts.
-            info2_t storage = default;
-            var result = get_info_by_name3_native(location, name, (IntPtr)(&storage), fields, access);
-            information = result >= 0 ? ReadInfo2((IntPtr)(&storage)) : default;
-            return result;
+            information = default;
+            fixed (info2_t* storage = &information)
+            {
+                var result = get_info_by_name3_native(location, name, (IntPtr)storage, fields, access);
+                if (result < 0) information = default;
+                else if (UsesWindowsLayout) information = ReadInfo2((IntPtr)storage);
+
+                return result;
+            }
         }
 
         /// <summary>Imports the native information getter using opaque output storage.</summary>
@@ -131,10 +149,15 @@ namespace HDF.PInvoke
         public static int get_info_by_idx3(long location, string group, H5.index_t index, H5.iter_order_t order, ulong position, out info2_t information, uint fields = INFO_ALL, long access = H5P.DEFAULT)
         {
             // Zero unrequested fields and reserve enough aligned storage for both native layouts.
-            info2_t storage = default;
-            var result = get_info_by_idx3_native(location, group, index, order, position, (IntPtr)(&storage), fields, access);
-            information = result >= 0 ? ReadInfo2((IntPtr)(&storage)) : default;
-            return result;
+            information = default;
+            fixed (info2_t* storage = &information)
+            {
+                var result = get_info_by_idx3_native(location, group, index, order, position, (IntPtr)storage, fields, access);
+                if (result < 0) information = default;
+                else if (UsesWindowsLayout) information = ReadInfo2((IntPtr)storage);
+
+                return result;
+            }
         }
 
         /// <summary>Imports the native information getter using opaque output storage.</summary>

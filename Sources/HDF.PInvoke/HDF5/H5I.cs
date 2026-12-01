@@ -178,8 +178,14 @@ namespace HDF.PInvoke
         /// <param name="force">Whether or not to force deletion of all
         /// identifiers</param>
         /// <returns>Returns non-negative on success, negative on failure.</returns>
+        public static herr_t clear_type(type_t type, hbool_t force)
+        {
+            return clear_type_native(type, force == 0 ? (byte)0 : (byte)1);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Iclear_type"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t clear_type(type_t type, hbool_t force);
+        private static partial herr_t clear_type_native(type_t type, hbool_t force);
 
         /// <summary>
         /// Decrements the reference count for an object.
@@ -201,8 +207,22 @@ namespace HDF.PInvoke
         /// is to be decremented</param>
         /// <returns>Returns the current reference count on success, negative
         /// on failure.</returns>
+        /// <remarks>Releases the managed root of the type's release callback when the count reaches zero.</remarks>
+        public static int dec_type_ref(type_t type)
+        {
+            var registration = CallbackRoots.IdentifierRegistration((long)type);
+            var result = dec_type_ref_native(type);
+            if (result == 0 && registration != null && type_exists(type) == 0)
+            {
+                CallbackRoots.ReleaseIdentifierRegistration((long)type, registration);
+            }
+
+            return result;
+        }
+
+        /// <summary>Invokes the native <c>H5Idec_type_ref</c> entry point using its explicit ABI declaration.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Idec_type_ref"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial int dec_type_ref(type_t type);
+        private static partial int dec_type_ref_native(type_t type);
 
         /// <summary>
         /// Removes the type type and all identifiers within that type.
@@ -211,8 +231,22 @@ namespace HDF.PInvoke
         /// <param name="type">Identifier of identifier type which is to be
         /// destroyed</param>
         /// <returns>Returns non-negative on success, negative on failure.</returns>
+        /// <remarks>Releases the managed root of the type's release callback on success.</remarks>
+        public static herr_t destroy_type(type_t type)
+        {
+            var registration = CallbackRoots.IdentifierRegistration((long)type);
+            var result = destroy_type_native(type);
+            if (result >= 0)
+            {
+                CallbackRoots.ReleaseIdentifierRegistration((long)type, registration);
+            }
+
+            return result;
+        }
+
+        /// <summary>Invokes the native <c>H5Idestroy_type</c> entry point using its explicit ABI declaration.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Idestroy_type"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t destroy_type(type_t type);
+        private static partial herr_t destroy_type_native(type_t type);
 
         /// <summary>
         /// Retrieves an identifier for the file containing the specified object.
@@ -237,7 +271,7 @@ namespace HDF.PInvoke
         /// (zero) if no name is associated with the identifier. Otherwise
         /// returns a negative value.</returns>
         /// <remarks>Managed strings are marshalled as UTF-8.</remarks>
-        public static ssize_t get_name(hid_t obj_id, StringBuilder name, size_t size)
+        public static ssize_t get_name(hid_t obj_id, StringBuilder? name, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))
             {
@@ -377,9 +411,26 @@ namespace HDF.PInvoke
         /// single ID</param>
         /// <returns>Returns the type identifier on success, negative on
         /// failure.</returns>
+        /// <remarks>The release callback stays rooted until the type is destroyed through this class or H5.close succeeds. It must not throw through native code.</remarks>
+        public static type_t register_type(size_t hash_size, uint reserved, free_t? free_func)
+        {
+            CallbackRoots.ValidateLifetime(free_func);
+            var type = register_type_native(hash_size, reserved, free_func);
+
+            if (type >= 0)
+            {
+                CallbackRoots.SetIdentifierType((long)type, free_func);
+            }
+
+            GC.KeepAlive(free_func);
+
+            return type;
+        }
+
+        /// <summary>Registers the release callback address; the public forwarder owns its managed lifetime.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Iregister_type1"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial type_t register_type
-            (size_t hash_size, uint reserved, free_t free_func);
+        private static partial type_t register_type_native
+            (size_t hash_size, uint reserved, free_t? free_func);
 
         /// <summary>
         /// Removes an ID from internal storage.
@@ -404,9 +455,24 @@ namespace HDF.PInvoke
         /// <param name="key">A key for the search function</param>
         /// <returns>Returns a pointer to the object which satisfies the search
         /// function on success, NULL on failure.</returns>
+        /// <remarks>An exception thrown by <paramref name="func"/> stops the search and is rethrown after the native call returns.</remarks>
+        /// <exception cref="ArgumentNullException">The search function is null.</exception>
+        public static IntPtr search(type_t type, search_func_t func, IntPtr key)
+        {
+            // Native HDF5 invokes the search function without checking it.
+            if (func == null)
+            {
+                throw new ArgumentNullException(nameof(func));
+            }
+
+            return CallbackBridge.Execute(func, key, type, CallbackBridge.SearchAddress,
+                static (s, address, context) => search_native(s, address, context));
+        }
+
+        /// <summary>Invokes the native <c>H5Isearch</c> entry point using its explicit ABI declaration.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Isearch"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial IntPtr search
-            (type_t type, search_func_t func, IntPtr key);
+        private static partial IntPtr search_native
+            (type_t type, IntPtr func, IntPtr key);
 
         /// <summary>
         /// Determines whether an identifier type is registered.

@@ -30,6 +30,7 @@ namespace UnitTests
             (hid_t dataset_id, IntPtr cur_dims, IntPtr op_data)
         {
             Assert.IsTrue(op_data.ToInt32() == 99);
+
             return 0;
         }
 
@@ -45,22 +46,27 @@ namespace UnitTests
             var cbuf = new int[6];
 
             var dsp = H5S.create_simple(2, dims, maxdims);
+
             Assert.IsTrue(dsp >= 0);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             Assert.IsTrue(H5P.set_chunk(dcpl, 2, chunk_dims) >= 0);
 
             hsize_t[] boundary = { 0, 1 };
 
             var dapl = H5P.create(H5P.DATASET_ACCESS);
+
             Assert.IsTrue(dapl >= 0);
             H5D.append_cb_t cb = DOappend_func;
+
             Assert.IsTrue(
                 H5P.set_append_flush(dapl, 2, boundary, cb, new IntPtr(99)) >= 0);
 
             var dst = H5D.create(m_v3_test_file_swmr, "dset",
                 H5T.NATIVE_INT, dsp, H5P.DEFAULT, dcpl, dapl);
+
             Assert.IsTrue(dst >= 0);
 
             var hnd = GCHandle.Alloc(cbuf, GCHandleType.Pinned);
@@ -97,14 +103,17 @@ namespace UnitTests
             uint[] cbuf = { 123, 456, 789 };
 
             var dsp = H5S.create_simple(1, dims, maxdims);
+
             Assert.IsTrue(dsp >= 0);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             Assert.IsTrue(H5P.set_chunk(dcpl, 1, chunk_dims) >= 0);
 
             var dst = H5D.create(m_v3_test_file_no_swmr, "dset1",
                 H5T.NATIVE_UINT, dsp, H5P.DEFAULT, dcpl, H5P.DEFAULT);
+
             Assert.IsTrue(dst >= 0);
 
             var hnd = GCHandle.Alloc(cbuf, GCHandleType.Pinned);

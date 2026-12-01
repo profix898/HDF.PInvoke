@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace HDF.PInvoke
 {
-    /// <summary>Provides additional HDF5 2.2 H5D operations.</summary>
+    /// <summary>Provides additional HDF5 2.3 H5D operations.</summary>
     public unsafe sealed partial class H5D
     {
         /// <summary>Controls selection I/O for dataset transfers.</summary>
@@ -89,8 +89,16 @@ namespace HDF.PInvoke
         internal static partial int write_multi_native(UIntPtr count, long* datasets, long* memoryTypes, long* memorySpaces, long* fileSpaces, long transfer, IntPtr* buffers);
 
         /// <summary>Reads an encoded chunk with an explicit byte capacity and returns its filter mask and required size.</summary>
-        /// <remarks>Offset points to one unsigned 64-bit coordinate per dimension. Buffer size is an input capacity and output size; a null buffer queries size. The caller owns both buffers.</remarks>
+        /// <remarks>Offset points to one unsigned 64-bit coordinate per dimension. Buffer size is an input capacity and output size; a null or undersized buffer returns the required size without copying data, even on success. The caller owns both buffers.</remarks>
+        public static int read_chunk2(long dataset, long transfer, IntPtr offset, out uint filters, IntPtr buffer, ref UIntPtr bufferSize)
+        {
+            filters = default;
+
+            return read_chunk2_native(dataset, transfer, offset, ref filters, buffer, ref bufferSize);
+        }
+
+        /// <summary>Passes initialized output storage to the native operation.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dread_chunk2"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial int read_chunk2(long dataset, long transfer, IntPtr offset, out uint filters, IntPtr buffer, ref UIntPtr bufferSize);
+        private static partial int read_chunk2_native(long dataset, long transfer, IntPtr offset, ref uint filters, IntPtr buffer, ref UIntPtr bufferSize);
     }
 }

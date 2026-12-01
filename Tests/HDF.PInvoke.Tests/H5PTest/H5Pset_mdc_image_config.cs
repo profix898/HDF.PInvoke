@@ -30,6 +30,7 @@ namespace UnitTests
         public void H5Pset_mdc_image_configTest1()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
 
             Assert.IsTrue(H5P.set_libver_bounds(fapl, H5F.libver_t.LATEST, H5F.libver_t.LATEST) >= 0);
@@ -44,6 +45,7 @@ namespace UnitTests
 
             Assert.IsTrue(H5P.set_mdc_image_config(fapl, ref conf) >= 0);
             var roundTrip = new H5AC.cache_image_config_t { version = H5AC.CURR_CACHE_IMAGE_CONFIG_VERSION };
+
             Assert.IsTrue(H5P.get_mdc_image_config(fapl, ref roundTrip) >= 0);
             Assert.AreEqual((byte)1, roundTrip.generate_image);
             Assert.AreEqual(H5AC.CACHE_IMAGE__ENTRY_AGEOUT__NONE, roundTrip.entry_ageout);

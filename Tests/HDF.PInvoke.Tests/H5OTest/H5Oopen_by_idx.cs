@@ -38,11 +38,13 @@ namespace UnitTests
 
             var obj = H5O.open_by_idx(m_v0_test_file, ".", H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, 0);
+
             Assert.IsTrue(obj >= 0);
             Assert.IsTrue(H5O.close(obj) >= 0);
 
             obj = H5O.open_by_idx(m_v0_test_file, ".", H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, 2);
+
             Assert.IsTrue(obj >= 0);
             Assert.IsTrue(H5O.close(obj) >= 0);
 
@@ -57,11 +59,13 @@ namespace UnitTests
 
             obj = H5O.open_by_idx(m_v2_test_file, ".", H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, 0);
+
             Assert.IsTrue(obj >= 0);
             Assert.IsTrue(H5O.close(obj) >= 0);
 
             obj = H5O.open_by_idx(m_v2_test_file, ".", H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, 2);
+
             Assert.IsTrue(obj >= 0);
             Assert.IsTrue(H5O.close(obj) >= 0);
         }

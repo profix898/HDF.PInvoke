@@ -46,6 +46,7 @@ namespace UnitTests
         public void H5Fget_obj_idsTest2()
         {
             var buf = H5.allocate_memory(new IntPtr(10 * sizeof(hid_t)), 0);
+
             Assert.IsFalse(
                 H5F.get_obj_ids(Utilities.RandomInvalidHandle(),
                 H5F.OBJ_ALL, new IntPtr(10), buf).ToInt32() > 0);

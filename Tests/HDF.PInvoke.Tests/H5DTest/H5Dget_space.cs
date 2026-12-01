@@ -33,12 +33,14 @@ namespace UnitTests
         public void H5Dget_spaceTest1()
         {
             hsize_t[] dims = { 1024, 2048 };
-            var space = H5S.create_simple(3, dims, null);
+            var space = H5S.create_simple(dims.Length, dims, null);
 
             var dset = H5D.create(m_v0_test_file, "dset", H5T.STD_I16LE,
                 space);
+
             Assert.IsTrue(dset >= 0);
             var space1 = H5D.get_space(dset);
+
             Assert.IsTrue(space1 >= 0);
             Assert.IsTrue(H5S.extent_equal(space, space1) > 0);
             Assert.IsTrue(H5S.close(space1) >= 0);
@@ -46,8 +48,10 @@ namespace UnitTests
 
             dset = H5D.create(m_v2_test_file, "dset", H5T.STD_I16LE,
                 space);
+
             Assert.IsTrue(dset >= 0);
             space1 = H5D.get_space(dset);
+
             Assert.IsTrue(space1 >= 0);
             Assert.IsTrue(H5S.extent_equal(space, space1) > 0);
             Assert.IsTrue(H5S.close(space1) >= 0);

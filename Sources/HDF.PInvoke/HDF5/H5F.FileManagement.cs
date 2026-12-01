@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace HDF.PInvoke
 {
-    /// <summary>Provides additional HDF5 2.2 H5F operations.</summary>
+    /// <summary>Provides additional HDF5 2.3 H5F operations.</summary>
     public unsafe sealed partial class H5F
     {
         /// <summary>Gets the file number, widening the native Windows unsigned long to 64 bits.</summary>
@@ -14,6 +14,7 @@ namespace HDF.PInvoke
             ulong value = 0;
             var result = get_fileno_native(file, (IntPtr)(&value));
             number = result >= 0 ? value : 0;
+
             return result;
         }
 
@@ -31,8 +32,16 @@ namespace HDF.PInvoke
         public static partial int delete(string filename, long access = H5P.DEFAULT);
 
         /// <summary>Retrieves the file's end-of-allocation address.</summary>
+        public static int get_eoa(long file, out ulong address)
+        {
+            address = default;
+
+            return get_eoa_native(file, ref address);
+        }
+
+        /// <summary>Passes initialized output storage to the native operation.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fget_eoa"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial int get_eoa(long file, out ulong address);
+        private static partial int get_eoa_native(long file, ref ulong address);
 
         /// <summary>Sets the end-of-allocation address to max(EOA, EOF) plus the requested byte increment.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fincrement_filesize"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

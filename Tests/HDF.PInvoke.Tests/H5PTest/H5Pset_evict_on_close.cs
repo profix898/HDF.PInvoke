@@ -29,6 +29,7 @@ namespace UnitTests
         public void H5Pset_evict_on_closeTest1()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
             Assert.IsTrue(H5P.set_evict_on_close(fapl, 1) >= 0);
             Assert.IsTrue(H5P.close(fapl) >= 0);
@@ -41,6 +42,7 @@ namespace UnitTests
         public void H5Pset_evict_on_closeTest2()
         {
             var fcpl = H5P.create(H5P.FILE_CREATE);
+
             Assert.IsTrue(fcpl >= 0);
             Assert.IsFalse(H5P.set_evict_on_close(fcpl, 1) >= 0);
             Assert.IsTrue(H5P.close(fcpl) >= 0);

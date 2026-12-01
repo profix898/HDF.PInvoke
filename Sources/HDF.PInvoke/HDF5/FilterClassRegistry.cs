@@ -5,14 +5,14 @@ using System.Runtime.InteropServices;
 
 namespace HDF.PInvoke
 {
-    // HDF5 copies H5Z_class2_t by value, borrowing its name and callback pointers until unregistration or shutdown.
+    // HDF5 copies H5Z_class3_t by value, borrowing its name and callback pointers until unregistration or shutdown.
     /// <summary>
     /// Keeps registered filter callbacks and their native UTF-8 names alive until HDF5 releases them.
     /// </summary>
     internal static partial class FilterClassRegistry
     {
         /// <summary>
-        /// Matches the native <c>H5Z_class2_t</c> layout using blittable pointer fields.
+        /// Matches the native <c>H5Z_class3_t</c> layout using blittable pointer fields.
         /// </summary>
         [StructLayout(LayoutKind.Sequential)]
         internal struct ClassInfo
@@ -56,6 +56,9 @@ namespace HDF.PInvoke
             /// Points to the filter transformation callback.
             /// </summary>
             internal IntPtr filter;
+
+            /// <summary>Declares capabilities of the version-three filter callback.</summary>
+            internal ulong feature_flags;
         }
 
         /// <summary>
@@ -96,10 +99,25 @@ namespace HDF.PInvoke
         /// </summary>
         internal static int Register(ref H5Z.class_t source)
         {
+            if (source.version != H5Z.CLASS_T_VERS && source.version != H5Z.CLASS_T_VERS_2 && source.version != H5Z.CLASS_T_VERS_3)
+            {
+                throw new ArgumentException("Unsupported filter class version.", nameof(source));
+            }
+
+            if (source.feature_flags != 0 && source.version != H5Z.CLASS_T_VERS_3)
+            {
+                throw new ArgumentException("Filter feature flags require a version-three filter class.", nameof(source));
+            }
+
+            CallbackRoots.ValidateLifetime(source.can_apply);
+            CallbackRoots.ValidateLifetime(source.set_local);
+            CallbackRoots.ValidateLifetime(source.filter);
+
             var native = new ClassInfo
             {
                 version = source.version,
                 id = source.id,
+                feature_flags = source.feature_flags,
                 encoder_present = source.encoder_present,
                 decoder_present = source.decoder_present,
                 can_apply = source.can_apply == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5Z.can_apply_func_t>(source.can_apply),
@@ -125,12 +143,14 @@ namespace HDF.PInvoke
                     try
                     {
                         var status = RegisterNative(ref native);
+
                         GC.KeepAlive(source);
 
                         if (status >= 0)
                         {
                             Marshal.FreeHGlobal(previous.Name);
                             Registrations[source.id] = new Registration { Name = native.name, Callbacks = source };
+                            CallbackRoots.ArmShutdown();
                             retained = true;
                         }
 

@@ -9,7 +9,6 @@
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 using System;
-using hid_t = System.Int32;
 
 namespace HDF.PInvoke
 {

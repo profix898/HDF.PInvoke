@@ -31,6 +31,7 @@ namespace UnitTests
         {
             hsize_t[] dims = { 1, 2, 3 };
             var space = H5S.create_simple(dims.Length, dims, dims);
+
             Assert.IsTrue(space >= 0);
             Assert.IsTrue(
                 H5S.get_simple_extent_type(space) == H5S.class_t.SIMPLE);
@@ -44,6 +45,7 @@ namespace UnitTests
         public void H5Sget_simple_extent_typeTest2()
         {
             var space = H5S.create(H5S.class_t.NULL);
+
             Assert.IsTrue(space >= 0);
             Assert.IsTrue(
                 H5S.get_simple_extent_type(space) == H5S.class_t.NULL);
@@ -57,6 +59,7 @@ namespace UnitTests
         public void H5Sget_simple_extent_typeTest3()
         {
             var space = H5S.create(H5S.class_t.SCALAR);
+
             Assert.IsTrue(space >= 0);
             Assert.IsTrue(
                 H5S.get_simple_extent_type(space) == H5S.class_t.SCALAR);

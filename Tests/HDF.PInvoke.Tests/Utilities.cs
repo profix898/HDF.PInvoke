@@ -54,7 +54,7 @@ namespace UnitTests
                 throw new ApplicationException("H5P.set_fapl_core failed.");
             }
 
-            var fname = Path.GetTempFileName();
+            var fname = TempPath();
             var file = H5F.create(fname, H5F.ACC_TRUNC, H5P.DEFAULT, fapl);
 
             if (file < 0)
@@ -97,7 +97,7 @@ namespace UnitTests
                 throw new ApplicationException("H5P.set_fapl_core failed.");
             }
 
-            fileName = Path.GetTempFileName();
+            fileName = TempPath();
             var file = H5F.create(fileName, H5F.ACC_TRUNC, H5P.DEFAULT, fapl);
 
             if (file < 0)
@@ -136,7 +136,7 @@ namespace UnitTests
                 throw new ApplicationException("H5P.set_fclose_degree failed.");
             }
 
-            fileName = Path.GetTempFileName();
+            fileName = TempPath();
             var file = H5F.create(fileName, H5F.ACC_TRUNC, H5P.DEFAULT, fapl);
 
             if (file < 0)
@@ -175,7 +175,7 @@ namespace UnitTests
                 throw new ApplicationException("H5P.set_fclose_degree failed.");
             }
 
-            fileName = Path.GetTempFileName();
+            fileName = TempPath();
             var file = H5F.create(fileName, H5F.ACC_TRUNC | H5F.ACC_SWMR_WRITE,
                 H5P.DEFAULT, fapl);
 
@@ -193,11 +193,20 @@ namespace UnitTests
         }
 
         /// <summary>
+        /// Returns a unique path without creating the file, so in-memory fixtures leave nothing behind.
+        /// </summary>
+        private static string TempPath()
+        {
+            return Path.Combine(Path.GetTempPath(), "hdf-test-" + Guid.NewGuid().ToString("N") + ".h5");
+        }
+
+        /// <summary>
         /// Return a random INVALID handle.
         /// </summary>
         public static hid_t RandomInvalidHandle()
         {
             var r = new Random();
+
             return (hid_t)r.Next(Int32.MinValue, -44);
         }
     }

@@ -26,6 +26,13 @@ static class Program
                 throw new Exception("The consumer selected the wrong managed target.");
             }
 
+            var expectedRuntime = Environment.GetEnvironmentVariable("HDF5_EXPECTED_RUNTIME_MAJOR");
+
+            if (expectedRuntime != null && expectedRuntime != Environment.Version.Major.ToString())
+            {
+                throw new Exception($"Expected .NET {expectedRuntime}, running on {Environment.Version}.");
+            }
+
             if (LoaderScenarios.Run(args))
             {
                 return 0;
@@ -136,19 +143,25 @@ static class Program
                 }
             }
 
-            foreach (var type in new[] { typeof(H5P), typeof(H5T), typeof(H5E) })
+            foreach (var type in new[] { typeof(H5P), typeof(H5T), typeof(H5E), typeof(H5FD) })
             {
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(type.TypeHandle);
 
-                foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => !f.IsLiteral))
+                foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(p => p.PropertyType == typeof(long)))
                 {
-                    _ = field.GetValue(null);
+                    // Native half and complex types depend on the HDF5 C compiler configuration.
+                    var optional = type == typeof(H5T) && (property.Name == "NATIVE_FLOAT16" ||
+                        property.Name.StartsWith("NATIVE_", StringComparison.Ordinal) && property.Name.EndsWith("_COMPLEX", StringComparison.Ordinal));
+                    if ((long)property.GetValue(null) < 0 && !optional)
+                    {
+                        throw new Exception($"Invalid predefined identifier: {type.Name}.{property.Name}");
+                    }
                 }
             }
 
-            if (imports != 853)
+            if (imports != 845)
             {
-                throw new Exception($"Expected 853 shared imports; found {imports}");
+                throw new Exception($"Expected 845 shared imports; found {imports}");
             }
 
             if (missing != 0)
@@ -192,6 +205,7 @@ static class Program
         catch (Exception e)
         {
             Console.Error.WriteLine(e);
+
             return 1;
         }
     }

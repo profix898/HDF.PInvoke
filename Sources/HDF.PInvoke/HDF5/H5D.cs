@@ -39,12 +39,12 @@ namespace HDF.PInvoke
         /// <summary>
         /// Requests the default number of slots in the raw-data chunk cache.
         /// </summary>
-        public readonly size_t CACHE_NSLOTS_DEFAULT = new IntPtr(-1);
+        public static readonly size_t CACHE_NSLOTS_DEFAULT = new IntPtr(-1);
 
         /// <summary>
         /// Requests the default raw-data chunk-cache capacity in bytes.
         /// </summary>
-        public readonly size_t CACHE_NBYTES_DEFAULT = new IntPtr(-1);
+        public static readonly size_t CACHE_NBYTES_DEFAULT = new IntPtr(-1);
 
         /// <summary>
         /// Requests the default raw-data chunk-cache preemption policy.
@@ -460,10 +460,9 @@ namespace HDF.PInvoke
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dflush"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t flush(hid_t dset_id);
 
-        /// <summary>
-        ///
-        /// </summary>
-        /// <param name="dset_id">Identifier of the dataset to be flushed.</param>
+        /// <summary>Converts a chunked dataset to version-one B-tree indexing or downgrades a compact or contiguous layout to version three when necessary.</summary>
+        /// <remarks>Virtual datasets are unchanged. HDF5 exposes this operation for its format conversion tools.</remarks>
+        /// <param name="dset_id">Identifier of the dataset to convert.</param>
         /// <returns>A nonnegative value on success, or a negative value on failure.</returns>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dformat_convert"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t format_convert(hid_t dset_id);
@@ -491,9 +490,23 @@ namespace HDF.PInvoke
         /// <paramref name="op"/>.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>An exception thrown by <paramref name="op"/> stops the operation and is rethrown after the native call returns.</remarks>
+        public static herr_t gather
+            (hid_t src_space_id, IntPtr src_buf, hid_t type_id, size_t dst_buf_size, IntPtr dst_buf, gather_func_t? op, IntPtr op_data)
+        {
+            if (op == null)
+            {
+                return gather_native(src_space_id, src_buf, type_id, dst_buf_size, dst_buf, IntPtr.Zero, op_data);
+            }
+
+            return CallbackBridge.Execute(op, op_data, (src_space_id, src_buf, type_id, dst_buf_size, dst_buf), CallbackBridge.GatherAddress,
+                static (s, address, context) => gather_native(s.src_space_id, s.src_buf, s.type_id, s.dst_buf_size, s.dst_buf, address, context));
+        }
+
+        /// <summary>Invokes the native <c>H5Dgather</c> entry point using its explicit ABI declaration.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dgather"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t gather
-            (hid_t src_space_id, IntPtr src_buf, hid_t type_id, size_t dst_buf_size, IntPtr dst_buf, gather_func_t op, IntPtr op_data);
+        private static partial herr_t gather_native
+            (hid_t src_space_id, IntPtr src_buf, hid_t type_id, size_t dst_buf_size, IntPtr dst_buf, IntPtr op, IntPtr op_data);
 
         /// <summary>
         /// Returns the dataset access property list associated with a dataset.
@@ -506,9 +519,7 @@ namespace HDF.PInvoke
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dget_access_plist"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t get_access_plist(hid_t dset_id);
 
-        /// <summary>
-        ///
-        /// </summary>
+        /// <summary>Gets the index implementation used to locate chunks in a chunked dataset.</summary>
         /// <param name="did">The dataset identifier.</param>
         /// <param name="idx_type">Receives the native chunk-index implementation type.</param>
         /// <returns>A nonnegative value on success, or a negative value on failure.</returns>
@@ -548,9 +559,18 @@ namespace HDF.PInvoke
         /// <param name="size">Chunk size in bytes.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dget_chunk_info"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t get_chunk_info
-            (hid_t dset_id, hid_t fspace_id, hsize_t index, hsize_t[] offset, ref uint32_t filter_mask, ref haddr_t addr, ref hsize_t size);
+        public static herr_t get_chunk_info(hid_t dset_id, hid_t fspace_id, hsize_t index, hsize_t[]? offset, ref uint32_t filter_mask, ref haddr_t addr, ref hsize_t size)
+        {
+            if (offset != null && !ValidateDimensions(dset_id, offset, nameof(offset), allowScalar: false))
+            {
+                return -1;
+            }
+
+            fixed (hsize_t* pointer = offset)
+            {
+                return get_chunk_info(dset_id, fspace_id, index, pointer, ref filter_mask, ref addr, ref size);
+            }
+        }
 
         /// <summary>
         /// Retrieves information about a chunk specified by its coordinates
@@ -580,9 +600,18 @@ namespace HDF.PInvoke
         /// <param name="size">Chunk size in bytes.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dget_chunk_info_by_coord"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t get_chunk_info_by_coord
-            (hid_t dset_id, hsize_t[] offset, ref uint32_t filter_mask, ref haddr_t addr, ref hsize_t size);
+        public static herr_t get_chunk_info_by_coord(hid_t dset_id, hsize_t[] offset, ref uint32_t filter_mask, ref haddr_t addr, ref hsize_t size)
+        {
+            if (!ValidateDimensions(dset_id, offset, nameof(offset), allowScalar: false))
+            {
+                return -1;
+            }
+
+            fixed (hsize_t* pointer = offset)
+            {
+                return get_chunk_info_by_coord(dset_id, pointer, ref filter_mask, ref addr, ref size);
+            }
+        }
 
         /// <summary>
         /// Determines the storage size (in bytes) of a chunk.
@@ -606,9 +635,18 @@ namespace HDF.PInvoke
         /// <param name="chunk_bytes">The chunk size in bytes.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dget_chunk_storage_size"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t get_chunk_storage_size
-            (hid_t dset_id, hsize_t[] offset, ref hsize_t chunk_bytes);
+        public static herr_t get_chunk_storage_size(hid_t dset_id, hsize_t[] offset, ref hsize_t chunk_bytes)
+        {
+            if (!ValidateDimensions(dset_id, offset, nameof(offset), allowScalar: false))
+            {
+                return -1;
+            }
+
+            fixed (hsize_t* pointer = offset)
+            {
+                return get_chunk_storage_size(dset_id, pointer, ref chunk_bytes);
+            }
+        }
 
         /// <summary>
         /// Returns an identifier for a copy of the dataset creation property
@@ -712,7 +750,7 @@ namespace HDF.PInvoke
             }
 
 #if NETSTANDARD2_0
-            System.Exception failure = null;
+            System.Exception? failure = null;
             IterateNativeCallback bridge = (elem, elemType, ndim, point, state) =>
             {
                 try
@@ -730,10 +768,12 @@ namespace HDF.PInvoke
                 catch (System.Exception error)
                 {
                     failure = error;
+                    
                     return -1;
                 }
             };
             var result = iterate_native(buf, type_id, space_id, Marshal.GetFunctionPointerForDelegate<IterateNativeCallback>(bridge), op_data);
+            
             GC.KeepAlive(bridge);
 
             if (failure != null)
@@ -750,17 +790,18 @@ namespace HDF.PInvoke
             {
                 var callbackPtr = (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, hid_t, uint, hsize_t*, IntPtr, herr_t>)&IterateCallback;
                 result = iterate_native(buf, type_id, space_id, callbackPtr, (IntPtr)(&context));
+                if (context.FailureHandle.IsAllocated)
+                {
+                    CallbackBridge.Rethrow(context.FailureHandle.Target as Exception);
+                }
             }
             finally
             {
                 context.CallbackHandle.Free();
-            }
-
-            if (context.FailureHandle.IsAllocated)
-            {
-                var failure = (System.Exception)context.FailureHandle.Target;
-                context.FailureHandle.Free();
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+                if (context.FailureHandle.IsAllocated)
+                {
+                    context.FailureHandle.Free();
+                }
             }
 
             return result;
@@ -795,7 +836,8 @@ namespace HDF.PInvoke
             try
             {
                 var coordinates = ndim == 0 ? Array.Empty<hsize_t>() : new ReadOnlySpan<hsize_t>(point, checked((int)ndim)).ToArray();
-                return ((operator_t)context->CallbackHandle.Target)(elem, type_id, ndim, coordinates, context->OpData);
+
+                return CallbackBridge.Target<operator_t>(context->CallbackHandle)(elem, type_id, ndim, coordinates, context->OpData);
             }
             catch (System.Exception error)
             {
@@ -871,13 +913,80 @@ namespace HDF.PInvoke
         /// <param name="filter_mask">Mask for identifying the filters used
         /// with the chunk</param>
         /// <param name="offset">Logical position of the chunk’s first element
-        /// in the dataspace</param>
+        /// in the dataspace. This must reference the first element of storage
+        /// holding one coordinate per dataset dimension; prefer the array overload.</param>
         /// <param name="buf">Buffer containing the chunk read from the dataset</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dread_chunk1"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t read_chunk
             (hid_t dset_id, hid_t dxpl_id, ref hsize_t offset, ref uint32_t filter_mask, IntPtr buf);
+
+        /// <summary>
+        /// Reads a raw data chunk directly from a dataset in a file into a buffer.
+        /// </summary>
+        /// <param name="dset_id">Identifier for the dataset to be read</param>
+        /// <param name="dxpl_id">Transfer property list identifier for this
+        /// I/O operation</param>
+        /// <param name="offset">Logical position of the chunk’s first element
+        /// in the dataspace, one coordinate per dataset dimension.</param>
+        /// <param name="filter_mask">Mask for identifying the filters used
+        /// with the chunk</param>
+        /// <param name="buf">Buffer containing the chunk read from the dataset</param>
+        /// <returns>Returns a non-negative value if successful; otherwise
+        /// returns a negative value.</returns>
+        /// <exception cref="ArgumentNullException">The offset array is null.</exception>
+        /// <exception cref="ArgumentException">The offset array has fewer elements than the dataset has dimensions.</exception>
+        public static herr_t read_chunk
+            (hid_t dset_id, hid_t dxpl_id, hsize_t[] offset, ref uint32_t filter_mask, IntPtr buf)
+        {
+            if (!ValidateDimensions(dset_id, offset, nameof(offset), allowScalar: false))
+            {
+                return -1;
+            }
+
+            fixed (hsize_t* offsetPtr = offset)
+            {
+                return read_chunk(dset_id, dxpl_id, ref *offsetPtr, ref filter_mask, buf);
+            }
+        }
+
+        /// <summary>
+        /// Rejects coordinate arrays shorter than the dataset rank before native code reads them.
+        /// </summary>
+        private static bool ValidateDimensions(hid_t dset_id, hsize_t[] offset, string parameter, bool allowScalar)
+        {
+            if (offset == null)
+            {
+                throw new ArgumentNullException(parameter);
+            }
+
+            var space = get_space(dset_id);
+            if (space < 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                var rank = H5S.get_simple_extent_ndims(space);
+                if (rank < 0 || (rank == 0 && !allowScalar))
+                {
+                    return false;
+                }
+
+                if (offset.Length < rank)
+                {
+                    throw new ArgumentException("The array must contain one value per dataset dimension.", parameter);
+                }
+
+                return true;
+            }
+            finally
+            {
+                H5S.close(space);
+            }
+        }
 
         /// <summary>
         /// Refreshes all buffers associated with a dataset.
@@ -924,8 +1033,18 @@ namespace HDF.PInvoke
         /// dimension of the dataset.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dset_extent"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_extent(hid_t dset_id, hsize_t[] size);
+        public static herr_t set_extent(hid_t dset_id, hsize_t[] size)
+        {
+            if (size != null && !ValidateDimensions(dset_id, size, nameof(size), allowScalar: true))
+            {
+                return -1;
+            }
+
+            fixed (hsize_t* pointer = size)
+            {
+                return set_extent(dset_id, pointer);
+            }
+        }
 
         /// <summary>
         /// Changes the sizes of a dataset’s dimensions.
@@ -996,7 +1115,8 @@ namespace HDF.PInvoke
         /// <param name="dxpl_id">UNUSED</param>
         /// <param name="filter_mask">Mask for identifying the filters in use</param>
         /// <param name="offset">Logical position of the chunk’s first element
-        /// in the dataspace</param>
+        /// in the dataspace. This must reference the first element of storage
+        /// holding one coordinate per dataset dimension; prefer the array overload.</param>
         /// <param name="data_size">Size of the actual data to be written in
         /// bytes</param>
         /// <param name="buf">Buffer containing data to be written to the file</param>
@@ -1005,6 +1125,35 @@ namespace HDF.PInvoke
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dwrite_chunk"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t write_chunk
             (hid_t dset_id, hid_t dxpl_id, uint32_t filter_mask, ref hsize_t offset, size_t data_size, IntPtr buf);
+
+        /// <summary>
+        /// Writes a raw data chunk from a buffer directly to a dataset.
+        /// </summary>
+        /// <param name="dset_id">Identifier for the dataset to write to</param>
+        /// <param name="dxpl_id">Transfer property list identifier for this I/O operation</param>
+        /// <param name="filter_mask">Mask for identifying the filters in use</param>
+        /// <param name="offset">Logical position of the chunk’s first element
+        /// in the dataspace, one coordinate per dataset dimension.</param>
+        /// <param name="data_size">Size of the actual data to be written in
+        /// bytes</param>
+        /// <param name="buf">Buffer containing data to be written to the file</param>
+        /// <returns>Returns a non-negative value if successful; otherwise
+        /// returns a negative value.</returns>
+        /// <exception cref="ArgumentNullException">The offset array is null.</exception>
+        /// <exception cref="ArgumentException">The offset array has fewer elements than the dataset has dimensions.</exception>
+        public static herr_t write_chunk
+            (hid_t dset_id, hid_t dxpl_id, uint32_t filter_mask, hsize_t[] offset, size_t data_size, IntPtr buf)
+        {
+            if (!ValidateDimensions(dset_id, offset, nameof(offset), allowScalar: false))
+            {
+                return -1;
+            }
+
+            fixed (hsize_t* offsetPtr = offset)
+            {
+                return write_chunk(dset_id, dxpl_id, filter_mask, ref *offsetPtr, data_size, buf);
+            }
+        }
 
     }
 }

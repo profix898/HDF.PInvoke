@@ -76,7 +76,8 @@ namespace HDF.PInvoke
                     file_name = Marshal.PtrToStringUTF8(raw->file_name),
                     desc = Marshal.PtrToStringUTF8(raw->desc)
                 };
-                return ((H5E.walk_t)context->CallbackHandle.Target)(number, ref info, context->Data);
+
+                return CallbackBridge.Target<H5E.walk_t>(context->CallbackHandle)(number, ref info, context->Data);
             }
             catch (Exception error)
             {
@@ -94,7 +95,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Decodes borrowed error strings and rethrows callback exceptions only after native traversal returns.
         /// </summary>
-        internal static int Invoke(long stack, H5E.direction_t direction, H5E.walk_t callback, IntPtr data)
+        internal static int Invoke(long stack, H5E.direction_t direction, H5E.walk_t? callback, IntPtr data)
         {
             if (callback == null)
             {
@@ -102,7 +103,7 @@ namespace HDF.PInvoke
             }
 
 #if NETSTANDARD2_0
-            Exception failure = null;
+            Exception? failure = null;
             Callback bridge = (number, pointer, state) =>
             {
                 try
@@ -115,20 +116,23 @@ namespace HDF.PInvoke
                         maj_num = raw.maj_num,
                         min_num = raw.min_num,
                         line = raw.line,
-                        func_name = (string)decoder.MarshalNativeToManaged(raw.func_name),
-                        file_name = (string)decoder.MarshalNativeToManaged(raw.file_name),
-                        desc = (string)decoder.MarshalNativeToManaged(raw.desc)
+                        func_name = decoder.MarshalNativeToManaged(raw.func_name) as string,
+                        file_name = decoder.MarshalNativeToManaged(raw.file_name) as string,
+                        desc = decoder.MarshalNativeToManaged(raw.desc) as string
                     };
+                    
                     return callback(number, ref info, state);
                 }
                 catch (Exception error)
                 {
                     // Never unwind a managed exception through HDF5's native callback stack.
                     failure = error;
+                    
                     return -1;
                 }
             };
             var result = WalkNative(stack, direction, Marshal.GetFunctionPointerForDelegate<Callback>(bridge), data);
+            
             GC.KeepAlive(bridge);
 
             if (failure != null)
@@ -145,17 +149,18 @@ namespace HDF.PInvoke
             {
                 var callbackPtr = (IntPtr)(delegate* unmanaged[Cdecl]<uint, ErrorInfo*, IntPtr, int>)&WalkCallback;
                 result = WalkNative(stack, direction, callbackPtr, (IntPtr)(&context));
+                if (context.FailureHandle.IsAllocated)
+                {
+                    CallbackBridge.Rethrow(context.FailureHandle.Target as Exception);
+                }
             }
             finally
             {
                 context.CallbackHandle.Free();
-            }
-
-            if (context.FailureHandle.IsAllocated)
-            {
-                var failure = (Exception)context.FailureHandle.Target;
-                context.FailureHandle.Free();
-                ExceptionDispatchInfo.Capture(failure).Throw();
+                if (context.FailureHandle.IsAllocated)
+                {
+                    context.FailureHandle.Free();
+                }
             }
 
             return result;

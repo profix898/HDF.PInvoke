@@ -28,8 +28,10 @@ namespace UnitTests
         public void H5Eget_numTest1()
         {
             var est = H5E.get_current_stack();
+
             Assert.IsTrue(est >= 0);
             var size = H5E.get_num(est);
+
             Assert.IsTrue(size.ToInt32() >= 0);
             Assert.IsTrue(H5E.close_stack(est) >= 0);
         }

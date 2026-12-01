@@ -27,10 +27,12 @@ namespace UnitTests
         public void H5GcloseTest1()
         {
             var gid = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(gid >= 0);
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(gid >= 0);
             Assert.IsTrue(H5G.close(gid) >= 0);
         }
@@ -42,11 +44,13 @@ namespace UnitTests
         public void H5GcloseTest2()
         {
             var gid = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(gid >= 0);
             Assert.IsTrue(H5G.close(gid) >= 0);
             Assert.IsTrue(H5G.close(gid) < 0);
 
             gid = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(gid >= 0);
             Assert.IsTrue(H5G.close(gid) >= 0);
             Assert.IsTrue(H5G.close(gid) < 0);
@@ -59,6 +63,7 @@ namespace UnitTests
         public void H5GcloseTest3()
         {
             var gid = Utilities.RandomInvalidHandle();
+
             Assert.IsTrue(H5G.close(gid) < 0);
         }
     }

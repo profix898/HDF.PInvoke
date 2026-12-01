@@ -29,14 +29,17 @@ namespace UnitTests
         {
             var fname = Path.GetTempFileName();
             var file = H5F.create(fname, H5F.ACC_TRUNC);
+
             Assert.IsTrue(file >= 0);
             Assert.IsTrue(H5F.close(file) >= 0);
 
             file = H5F.open(fname, H5F.ACC_RDONLY);
+
             Assert.IsTrue(file >= 0);
             Assert.IsTrue(H5F.close(file) >= 0);
 
             file = H5F.open(fname, H5F.ACC_RDWR);
+
             Assert.IsTrue(file >= 0);
             Assert.IsTrue(H5F.close(file) >= 0);
             File.Delete(fname);

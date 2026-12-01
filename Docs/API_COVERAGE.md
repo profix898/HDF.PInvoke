@@ -1,6 +1,6 @@
-# HDF5 2.2 API coverage
+# HDF5 2.3 API coverage
 
-This inventory compares the pinned HDF5 2.2.0 core and high-level `*public.h` function declarations with the shared C# bindings used by both managed targets. Regenerate it with `Build/apiCoverage.ps1`. Each native symbol is counted once; managed overloads do not increase coverage. A binding means a declaration exists, not that every combination of arguments has been tested.
+This inventory compares the pinned HDF5 2.3.0 core and high-level `*public.h` function declarations with the shared C# bindings used by both managed targets. Regenerate it with `Build/writeApiCoverage.ps1`. Each native symbol is counted once; managed overloads do not increase coverage. A binding means a declaration exists, not that every combination of arguments has been tested.
 
 Macros, exported datatype/property globals, VFD-specific headers and VOL connector-author interfaces are outside these function counts. Conditional and deprecated declarations are included, even when the packaged serial native build does not export them.
 
@@ -29,13 +29,14 @@ Every unbound function is classified below as superseded or unavailable in the p
 | H5M | 20 | 0 | 20 |
 | H5O | 47 | 42 | 5 |
 | H5PL | 9 | 9 | 0 |
-| H5P | 225 | 207 | 18 |
+| H5P | 227 | 209 | 18 |
 | H5PT | 16 | 16 | 0 |
 | H5 | 14 | 14 | 0 |
 | H5R | 24 | 22 | 2 |
 | H5S | 43 | 43 | 0 |
 | H5TB | 19 | 19 | 0 |
 | H5T | 73 | 69 | 4 |
+| H5TS | 1 | 1 | 0 |
 | H5VL | 12 | 12 | 0 |
 | H5Z | 2 | 2 | 0 |
 
@@ -96,8 +97,8 @@ Native header: `H5DOpublic.h`.
 | Native function | C# coverage |
 |---|---|
 | `H5DOappend` | Bound |
-| `H5DOread_chunk` | Bound |
-| `H5DOwrite_chunk` | Bound |
+| `H5DOread_chunk` | Managed forwarder to H5Dread_chunk1 |
+| `H5DOwrite_chunk` | Managed forwarder to H5Dwrite_chunk |
 
 ## H5D
 
@@ -661,6 +662,7 @@ Native header: `H5Ppublic.h`.
 | `H5Pget_filter2` | Bound |
 | `H5Pget_gc_references` | Bound |
 | `H5Pget_hyper_vector_size` | Bound |
+| `H5Pget_io_threads` | Bound |
 | `H5Pget_istore_k` | Bound |
 | `H5Pget_layout` | Bound |
 | `H5Pget_libver_bounds` | Bound |
@@ -773,6 +775,7 @@ Native header: `H5Ppublic.h`.
 | `H5Pset_fletcher32` | Bound |
 | `H5Pset_gc_references` | Bound |
 | `H5Pset_hyper_vector_size` | Bound |
+| `H5Pset_io_threads` | Bound |
 | `H5Pset_istore_k` | Bound |
 | `H5Pset_layout` | Bound |
 | `H5Pset_libver_bounds` | Bound |
@@ -988,7 +991,7 @@ Native header: `H5Tpublic.h`.
 | `H5Tconvert` | Bound |
 | `H5Tcopy` | Bound |
 | `H5Tcreate` | Bound |
-| `H5Tdecode1` | Bound |
+| `H5Tdecode1` | Managed forwarder to H5Tdecode2 |
 | `H5Tdecode2` | Bound |
 | `H5Tdetect_class` | Bound |
 | `H5Tencode` | Bound |
@@ -1048,6 +1051,14 @@ Native header: `H5Tpublic.h`.
 | `H5Tset_strpad` | Bound |
 | `H5Tset_tag` | Bound |
 | `H5Tvlen_create` | Bound |
+
+## H5TS
+
+Native header: `H5TSpublic.h`.
+
+| Native function | C# coverage |
+|---|---|
+| `H5TSset_internal_threads` | Bound |
 
 ## H5VL
 

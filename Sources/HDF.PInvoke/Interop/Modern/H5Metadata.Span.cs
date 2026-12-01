@@ -24,7 +24,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="obj_id">Object or file identifier.</param>
         /// <returns>The filename, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_name(long obj_id) => Utf8String.Read(obj_id, static (id, buf) => get_name(id, buf));
+        public static string? get_name(long obj_id) => Utf8String.Read(obj_id, static (id, buf) => get_name(id, buf));
 
         /// <summary>
         /// Copies an open file's image into a byte span, or queries the required byte size when <paramref name="buf"/> is empty.
@@ -77,7 +77,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="obj_id">Object identifier.</param>
         /// <returns>The object path name, <see cref="string.Empty"/> if unnamed, or <see langword="null"/> on failure.</returns>
-        public static string get_name(long obj_id) => Utf8String.Read(obj_id, static (id, buf) => get_name(id, buf));
+        public static string? get_name(long obj_id) => Utf8String.Read(obj_id, static (id, buf) => get_name(id, buf));
     }
 
     public unsafe sealed partial class H5L
@@ -111,7 +111,7 @@ namespace HDF.PInvoke
         /// <param name="n">Link index position.</param>
         /// <param name="lapl_id">Link access property list identifier.</param>
         /// <returns>The link name, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_name_by_idx(long loc_id, string group_name, H5.index_t idx_type, H5.iter_order_t order, ulong n, long lapl_id = H5P.DEFAULT) =>
+        public static string? get_name_by_idx(long loc_id, string group_name, H5.index_t idx_type, H5.iter_order_t order, ulong n, long lapl_id = H5P.DEFAULT) =>
             Utf8String.Read((loc_id, group_name, idx_type, order, n, lapl_id), static (s, buf) => get_name_by_idx(s.loc_id, s.group_name, s.idx_type, s.order, s.n, buf, s.lapl_id));
 
         /// <summary>
@@ -152,7 +152,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="obj_id">Object identifier.</param>
         /// <returns>The comment text, <see cref="string.Empty"/> if unset, or <see langword="null"/> on failure.</returns>
-        public static string get_comment(long obj_id) => Utf8String.Read(obj_id, static (id, buf) => get_comment(id, buf));
+        public static string? get_comment(long obj_id) => Utf8String.Read(obj_id, static (id, buf) => get_comment(id, buf));
 
         /// <summary>
         /// Retrieves a named object's UTF-8 comment into a byte span, or queries its byte length when empty.
@@ -177,7 +177,7 @@ namespace HDF.PInvoke
         /// <param name="name">Relative object path.</param>
         /// <param name="lapl_id">Link access property list identifier.</param>
         /// <returns>The comment text, <see cref="string.Empty"/> if unset, or <see langword="null"/> on failure.</returns>
-        public static string get_comment_by_name(long loc_id, string name, long lapl_id = H5P.DEFAULT) =>
+        public static string? get_comment_by_name(long loc_id, string name, long lapl_id = H5P.DEFAULT) =>
             Utf8String.Read((loc_id, name, lapl_id), static (s, buf) => get_comment_by_name(s.loc_id, s.name, buf, s.lapl_id));
     }
 
@@ -202,7 +202,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="class_id">Error class identifier.</param>
         /// <returns>The error class name, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_class_name(long class_id) => Utf8String.Read(class_id, static (id, buf) => get_class_name(id, buf));
+        public static string? get_class_name(long class_id) => Utf8String.Read(class_id, static (id, buf) => get_class_name(id, buf));
 
         /// <summary>
         /// Retrieves an error message's UTF-8 text into a byte span, or queries its byte length when empty.
@@ -225,11 +225,12 @@ namespace HDF.PInvoke
         /// <param name="msg_id">Error message identifier.</param>
         /// <param name="msg_type">Receives the error message category.</param>
         /// <returns>The error message text, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_msg(long msg_id, out type_t msg_type)
+        public static string? get_msg(long msg_id, out type_t msg_type)
         {
             var observedType = default(type_t);
             var text = Utf8String.Read((msg_id, TypePtr: (IntPtr)(&observedType)), static (s, buf) => get_msg(s.msg_id, ref *(type_t*)s.TypePtr, buf));
             msg_type = observedType;
+
             return text;
         }
     }
@@ -255,7 +256,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="index">Plugin search-path table index.</param>
         /// <returns>The plugin directory path, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get(uint index) => Utf8String.Read(index, static (idx, buf) => get(idx, buf));
+        public static string? get(uint index) => Utf8String.Read(index, static (idx, buf) => get(idx, buf));
     }
 
     public unsafe sealed partial class H5R
@@ -295,7 +296,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="reference">Reference instance.</param>
         /// <returns>The target filename, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_file_name(ref ref_t reference)
+        public static string? get_file_name(ref ref_t reference)
         {
             fixed (ref_t* refPtr = &reference)
             {
@@ -324,7 +325,7 @@ namespace HDF.PInvoke
         /// <param name="reference">Reference instance.</param>
         /// <param name="referenceAccess">Reference access property list identifier.</param>
         /// <returns>The target object path, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_obj_name(ref ref_t reference, long referenceAccess = H5P.DEFAULT)
+        public static string? get_obj_name(ref ref_t reference, long referenceAccess = H5P.DEFAULT)
         {
             fixed (ref_t* refPtr = &reference)
             {
@@ -351,7 +352,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="reference">Attribute reference instance.</param>
         /// <returns>The target attribute name, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_attr_name(ref ref_t reference)
+        public static string? get_attr_name(ref ref_t reference)
         {
             fixed (ref_t* refPtr = &reference)
             {
@@ -390,6 +391,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(dims.Length, (ulong)rank, nameof(dims));
 
             fixed (ulong* dimsPtr = dims)
@@ -544,6 +546,6 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="objectId">Object identifier.</param>
         /// <returns>The connector name, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_connector_name(long objectId) => Utf8String.Read(objectId, static (id, buf) => get_connector_name(id, buf));
+        public static string? get_connector_name(long objectId) => Utf8String.Read(objectId, static (id, buf) => get_connector_name(id, buf));
     }
 }

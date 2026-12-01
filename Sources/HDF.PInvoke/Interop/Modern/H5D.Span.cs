@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
@@ -43,6 +43,10 @@ namespace HDF.PInvoke
             }
         }
 
+        /// <summary>Reads into a managed array using the checked span overload.</summary>
+        public static int read<T>(long dset_id, long mem_type_id, long mem_space_id, long file_space_id, long plist_id, T[] buf) where T : unmanaged =>
+            read<T>(dset_id, mem_type_id, mem_space_id, file_space_id, plist_id, buf.AsSpan());
+
         /// <summary>
         /// Writes raw data from a typed read-only span to a dataset without requiring manual pinning.
         /// </summary>
@@ -67,6 +71,10 @@ namespace HDF.PInvoke
                 return write(dset_id, mem_type_id, mem_space_id, file_space_id, plist_id, (IntPtr)ptr);
             }
         }
+
+        /// <summary>Writes from a managed array using the checked span overload.</summary>
+        public static int write<T>(long dset_id, long mem_type_id, long mem_space_id, long file_space_id, long plist_id, T[] buf) where T : unmanaged =>
+            write<T>(dset_id, mem_type_id, mem_space_id, file_space_id, plist_id, buf.AsSpan());
 
         /// <summary>
         /// Fills selected dataspace elements in a typed span with the specified fill value.
@@ -156,17 +164,18 @@ namespace HDF.PInvoke
                 {
                     var callbackPtr = (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, long, uint, ulong*, IntPtr, int>)&SpanIterateCallback;
                     result = iterate_native((IntPtr)bufPtr, type_id, space_id, callbackPtr, (IntPtr)(&context));
+                    if (context.FailureHandle.IsAllocated)
+                    {
+                        CallbackBridge.Rethrow(context.FailureHandle.Target as Exception);
+                    }
                 }
                 finally
                 {
                     context.CallbackHandle.Free();
-                }
-
-                if (context.FailureHandle.IsAllocated)
-                {
-                    var failure = (Exception)context.FailureHandle.Target;
-                    context.FailureHandle.Free();
-                    ExceptionDispatchInfo.Capture(failure).Throw();
+                    if (context.FailureHandle.IsAllocated)
+                    {
+                        context.FailureHandle.Free();
+                    }
                 }
 
                 return result;
@@ -235,10 +244,15 @@ namespace HDF.PInvoke
                 throw new ArgumentException("Chunk offset coordinates must not be empty.", nameof(offset));
             }
 
-            var status = read_chunk2(dset_id, dxpl_id, offset, out filter_mask, buf, out var required);
+            var status = read_chunk2(dset_id, dxpl_id, offset, out var filters, buf, out var required);
             if (status >= 0 && required.ToUInt64() > (ulong)buf.Length)
             {
                 throw new ArgumentException("The destination is too small for the encoded chunk.", nameof(buf));
+            }
+
+            if (status >= 0)
+            {
+                filter_mask = filters;
             }
 
             return status;
@@ -252,7 +266,7 @@ namespace HDF.PInvoke
         /// <param name="offset">Logical position of the chunk's first element in the dataspace.</param>
         /// <param name="filters">Receives the filter mask for the chunk.</param>
         /// <param name="buffer">Destination buffer span, or empty to query required byte capacity.</param>
-        /// <param name="bufferSize">Receives the chunk's byte size.</param>
+        /// <param name="bufferSize">Receives the required byte size. If it exceeds the capacity, no data was copied, even on success.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
         public static int read_chunk2(long dataset, long transfer, ReadOnlySpan<ulong> offset, out uint filters, Span<byte> buffer, out UIntPtr bufferSize)
         {
@@ -263,6 +277,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(offset.Length, (ulong)rank, nameof(offset));
 
             bufferSize = (nuint)buffer.Length;
@@ -290,6 +305,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(offset.Length, (ulong)rank, nameof(offset));
 
             if (offset.IsEmpty)
@@ -314,7 +330,6 @@ namespace HDF.PInvoke
         /// <param name="addr">Chunk address in the file.</param>
         /// <param name="size">Chunk size in bytes.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
-        [OverloadResolutionPriority(1)]
         public static int get_chunk_info(long dset_id, long fspace_id, ulong index, Span<ulong> offset, ref uint filter_mask, ref ulong addr, ref ulong size)
         {
             var rank = SpanValidation.DatasetRank(dset_id);
@@ -322,6 +337,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(offset.Length, (ulong)rank, nameof(offset), true);
 
             fixed (ulong* offsetPtr = offset)
@@ -339,7 +355,6 @@ namespace HDF.PInvoke
         /// <param name="addr">Chunk address in the file.</param>
         /// <param name="size">Chunk size in bytes.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
-        [OverloadResolutionPriority(1)]
         public static int get_chunk_info_by_coord(long dset_id, ReadOnlySpan<ulong> offset, ref uint filter_mask, ref ulong addr, ref ulong size)
         {
             var rank = SpanValidation.DatasetRank(dset_id);
@@ -347,6 +362,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(offset.Length, (ulong)rank, nameof(offset));
 
             fixed (ulong* offsetPtr = offset)
@@ -362,7 +378,6 @@ namespace HDF.PInvoke
         /// <param name="offset">Logical coordinates of the chunk's first element.</param>
         /// <param name="chunk_bytes">Receives the chunk storage size in bytes.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
-        [OverloadResolutionPriority(1)]
         public static int get_chunk_storage_size(long dset_id, ReadOnlySpan<ulong> offset, ref ulong chunk_bytes)
         {
             var rank = SpanValidation.DatasetRank(dset_id);
@@ -370,6 +385,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(offset.Length, (ulong)rank, nameof(offset));
 
             fixed (ulong* offsetPtr = offset)
@@ -384,7 +400,6 @@ namespace HDF.PInvoke
         /// <param name="dset_id">Dataset identifier.</param>
         /// <param name="size">New extent for each dataset dimension.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
-        [OverloadResolutionPriority(1)]
         public static int set_extent(long dset_id, ReadOnlySpan<ulong> size)
         {
             var rank = SpanValidation.DatasetRank(dset_id);
@@ -392,6 +407,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             // Empty input remains a null pointer so native error handling is preserved.
             SpanValidation.Capacity(size.Length, (ulong)rank, nameof(size), true);
 
@@ -435,7 +451,8 @@ namespace HDF.PInvoke
             try
             {
                 var coordinates = ndim == 0 ? ReadOnlySpan<ulong>.Empty : new ReadOnlySpan<ulong>(point, checked((int)ndim));
-                return context->Invoker(context->CallbackHandle.Target, elem, typeId, coordinates);
+
+                return context->Invoker(CallbackBridge.Target<object>(context->CallbackHandle), elem, typeId, coordinates);
             }
             catch (Exception error)
             {

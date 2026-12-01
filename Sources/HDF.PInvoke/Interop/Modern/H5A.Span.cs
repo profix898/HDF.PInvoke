@@ -67,7 +67,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="attr_id">Attribute identifier.</param>
         /// <returns>The attribute name, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_name(long attr_id) => Utf8String.Read(attr_id, static (id, buf) => get_name(id, buf));
+        public static string? get_name(long attr_id) => Utf8String.Read(attr_id, static (id, buf) => get_name(id, buf));
 
         /// <summary>
         /// Retrieves an indexed attribute's UTF-8 name into a byte span, or queries its byte length when <paramref name="utf8Name"/> is empty.
@@ -98,7 +98,7 @@ namespace HDF.PInvoke
         /// <param name="n">Attribute position within the index.</param>
         /// <param name="lapl_id">Link access property list identifier.</param>
         /// <returns>The attribute name, <see cref="string.Empty"/> when empty, or <see langword="null"/> on failure.</returns>
-        public static string get_name_by_idx(long loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, ulong n, long lapl_id = H5P.DEFAULT) =>
+        public static string? get_name_by_idx(long loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, ulong n, long lapl_id = H5P.DEFAULT) =>
             Utf8String.Read((loc_id, obj_name, idx_type, order, n, lapl_id), static (s, buf) => get_name_by_idx(s.loc_id, s.obj_name, s.idx_type, s.order, s.n, buf, s.lapl_id));
     }
 }

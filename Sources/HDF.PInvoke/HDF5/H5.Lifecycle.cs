@@ -11,12 +11,12 @@ namespace HDF.PInvoke
         /// <summary>Retains callback delegates while native HDF5 stores their function pointers.</summary>
         private static readonly List<atclose_t> CloseCallbacks = new List<atclose_t>();
 
-        /// <summary>Receives caller state during explicit native shutdown; do not throw through native code.</summary>
+        /// <summary>Receives caller state when HDF5 closes; do not throw through native code.</summary>
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         public delegate void atclose_t(IntPtr state);
 
         /// <summary>Registers a callback retained until a successful H5.close; native callbacks run in reverse registration order.</summary>
-        /// <remarks>Coordinate explicit H5.close before managed runtime teardown. Call H5.dont_atexit before any initialization when automatic native shutdown must be disabled. State remains caller-owned; do not recursively close or register callbacks during shutdown.</remarks>
+        /// <remarks>Explicit H5.close is recommended. With automatic shutdown enabled, registration installs a managed process-exit handler. On .NET Framework, close explicitly if flushing data or running callbacks may exhaust the shared process-exit timeout. Call H5.dont_atexit before any initialization when automatic native shutdown must be disabled. State remains caller-owned; do not recursively close or register callbacks during shutdown.</remarks>
         public static int atclose(atclose_t callback, IntPtr state)
         {
             if (callback == null)
@@ -24,18 +24,7 @@ namespace HDF.PInvoke
                 throw new ArgumentNullException(nameof(callback));
             }
 
-#if !NETSTANDARD2_0
-            // Multicast delegates expose only their last target through Target and Method.
-            foreach (var target in callback.GetInvocationList())
-            {
-                if (typeof(H5).Assembly.IsCollectible ||
-                    (target.Target != null && target.Target.GetType().Assembly.IsCollectible) ||
-                    (RuntimeFeature.IsDynamicCodeSupported && target.Method.IsCollectible))
-                {
-                    throw new InvalidOperationException("H5.atclose callbacks cannot be registered from a collectible AssemblyLoadContext because native HDF5 cannot unregister them before unload.");
-                }
-            }
-#endif
+            CallbackRoots.ValidateLifetime(callback);
 
             lock (CloseCallbacks)
             {
@@ -46,6 +35,8 @@ namespace HDF.PInvoke
                 {
                     var result = atclose_native(callback, state);
                     accepted = result >= 0;
+                    if (accepted) CallbackRoots.ArmShutdown();
+
                     return result;
                 }
                 finally
@@ -53,7 +44,7 @@ namespace HDF.PInvoke
                     // Failed registration must not leave an otherwise unreferenced delegate rooted.
                     if (!accepted)
                     {
-                        CloseCallbacks.Remove(callback);
+                        CloseCallbacks.RemoveAt(CloseCallbacks.Count - 1);
                     }
                 }
             }

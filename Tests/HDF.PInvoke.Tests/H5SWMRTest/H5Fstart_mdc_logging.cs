@@ -31,12 +31,13 @@ namespace UnitTests
         public void H5Fstart_mdc_loggingTestSWMR1()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
             Assert.IsTrue(
                 H5P.set_libver_bounds(fapl, H5F.libver_t.LATEST) >= 0);
 
             hbool_t is_enabled = 1;
-            var location = "mdc.log";
+            var location = Path.GetTempFileName();
             hbool_t start_on_access = 0;
 
             Assert.IsTrue(
@@ -45,11 +46,13 @@ namespace UnitTests
 
             var fileName = Path.GetTempFileName();
             var file = H5F.create(fileName, H5F.ACC_TRUNC, H5P.DEFAULT, fapl);
+
             Assert.IsTrue(file >= 0);
 
             Assert.IsTrue(H5F.start_mdc_logging(file) >= 0);
 
             var group = H5G.create(file, "/A/B/C", m_lcpl);
+
             Assert.IsTrue(group >= 0);
             Assert.IsTrue(H5G.close(group) >= 0);
 
@@ -59,7 +62,8 @@ namespace UnitTests
 
             Assert.IsTrue(H5P.close(fapl) >= 0);
 
-            File.Delete("mdc.log");
+            File.Delete(fileName);
+            File.Delete(location);
         }
     }
 }

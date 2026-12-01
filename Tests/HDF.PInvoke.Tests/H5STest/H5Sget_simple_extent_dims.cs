@@ -34,6 +34,7 @@ namespace UnitTests
             var dims_out = new hsize_t[3];
 
             space = H5S.create_simple(dims.Length, dims, dims);
+
             Assert.IsTrue(
                 H5S.get_simple_extent_dims(space, (ulong[])null, null) == 3);
 
@@ -63,6 +64,7 @@ namespace UnitTests
             var dims_out = new hsize_t[3];
 
             space = H5S.create_simple(dims.Length, dims, max_dims);
+
             Assert.IsTrue(
             H5S.get_simple_extent_dims(space, (ulong[])null, null) == 3);
 

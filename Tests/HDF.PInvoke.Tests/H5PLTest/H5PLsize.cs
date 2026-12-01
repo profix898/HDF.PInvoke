@@ -28,6 +28,7 @@ namespace UnitTests
         public void H5PLsizeTest1()
         {
             uint32_t listsize = 0;
+
             Assert.IsTrue(H5PL.size(ref listsize) >= 0);
             Assert.IsTrue(listsize >= 0);
         }

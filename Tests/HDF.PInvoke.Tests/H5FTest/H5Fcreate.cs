@@ -29,11 +29,13 @@ namespace UnitTests
         {
             var fname = Path.GetTempFileName();
             var file = H5F.create(fname, H5F.ACC_EXCL);
+
             // this is expected, because Path.GetTempFileName() creates
             // an empty file
             Assert.IsFalse(file >= 0);
 
             file = H5F.create(fname, H5F.ACC_TRUNC);
+
             Assert.IsTrue(file >= 0);
             Assert.IsTrue(H5F.close(file) >= 0);
             File.Delete(fname);

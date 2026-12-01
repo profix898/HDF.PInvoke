@@ -23,6 +23,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             try
             {
                 var rank = H5S.get_simple_extent_ndims(space);
@@ -30,11 +31,13 @@ namespace HDF.PInvoke
                 {
                     return -1;
                 }
+
                 Span<ulong> dimensions = stackalloc ulong[rank];
                 if (H5S.get_simple_extent_dims(space, dimensions) < 0)
                 {
                     return -1;
                 }
+
                 var required = checked((ulong)num_elem.ToInt64());
                 for (var dimension = 0; dimension < rank; dimension++)
                 {
@@ -43,6 +46,7 @@ namespace HDF.PInvoke
                         required = checked(required * dimensions[dimension]);
                     }
                 }
+
                 if (!SpanValidation.Packed<T>(memtype, required, buffer.Length, nameof(buffer)))
                 {
                     return -1;
@@ -52,6 +56,7 @@ namespace HDF.PInvoke
             {
                 H5S.close(space);
             }
+
             fixed (T* ptr = buffer)
             {
                 return append(dset_id, dxpl_id, axis, num_elem, memtype, (IntPtr)ptr);
@@ -110,6 +115,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             try
             {
                 return H5D.read(dataset, type, H5S.ALL, H5S.ALL, H5P.DEFAULT, buffer);
@@ -137,6 +143,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(dimensions.Length, (ulong)rank, nameof(dimensions), true);
 
             fixed (ulong* dimsPtr = dimensions)
@@ -163,6 +170,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             try
             {
                 return H5A.read(attribute, type, buffer);
@@ -191,6 +199,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(dimensions.Length, (ulong)rank, nameof(dimensions), true);
 
             fixed (ulong* dimsPtr = dimensions)
@@ -226,6 +235,7 @@ namespace HDF.PInvoke
         /// <param name="language">Output language format.</param>
         /// <param name="size">Receives required storage including the NUL terminator.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
+        /// <exception cref="ArgumentException">A nonempty destination is too short for the complete description and terminator.</exception>
         public static int dtype_to_text(long type, Span<byte> utf8Buffer, lang_t language, out UIntPtr size)
         {
             size = (nuint)utf8Buffer.Length;
@@ -298,22 +308,20 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
+            int result;
+            int closeResult;
+
             try
             {
-                if (!SpanValidation.Dataset<byte>(dataset, H5T.NATIVE_UCHAR, H5S.ALL, H5S.ALL, buffer.Length, nameof(buffer)))
-                {
-                    return -1;
-                }
+                result = H5D.read(dataset, H5T.NATIVE_UCHAR, H5S.ALL, H5S.ALL, H5P.DEFAULT, buffer);
             }
             finally
             {
-                H5D.close(dataset);
+                closeResult = H5D.close(dataset);
             }
 
-            fixed (byte* ptr = buffer)
-            {
-                return read_image(loc_id, dset_name, (IntPtr)ptr);
-            }
+            return closeResult < 0 ? closeResult : result;
         }
 
         /// <summary>
@@ -378,6 +386,50 @@ namespace HDF.PInvoke
 
     public unsafe sealed partial class H5PT
     {
+        /// <summary>Checks that each span element represents exactly one fixed-size native packet.</summary>
+        private static bool ValidatePacketType<T>(long table) where T : unmanaged
+        {
+            var type = get_type(table);
+            if (type < 0)
+            {
+                return false;
+            }
+
+            if (H5T.get_size(type).ToInt64() != sizeof(T) || !IsFixedPacket(type))
+            {
+                throw new ArgumentException("Packet spans require a matching fixed-size record type.");
+            }
+
+            return true;
+        }
+
+        /// <summary>Rejects variable-length strings and sequences, including nested array and compound members.</summary>
+        private static bool IsFixedPacket(long type)
+        {
+            var kind = H5T.get_class(type);
+            if ((int)kind < 0 || kind == H5T.class_t.VLEN) return false;
+            if (kind == H5T.class_t.STRING) return H5T.is_variable_str(type) == 0;
+            if (kind != H5T.class_t.ARRAY && kind != H5T.class_t.COMPOUND) return true;
+
+            var members = kind == H5T.class_t.ARRAY ? 1 : H5T.get_nmembers(type);
+            for (var index = 0; index < members; index++)
+            {
+                var child = kind == H5T.class_t.ARRAY ? H5T.get_super(type) : H5T.get_member_type(type, (uint)index);
+                if (child < 0) return false;
+
+                try
+                {
+                    if (!IsFixedPacket(child)) return false;
+                }
+                finally
+                {
+                    H5T.close(child);
+                }
+            }
+
+            return members >= 0;
+        }
+
         /// <summary>
         /// Appends fixed-length packets from a typed read-only span to a packet table.
         /// </summary>
@@ -388,9 +440,7 @@ namespace HDF.PInvoke
         public static int append<T>(long table_id, ReadOnlySpan<T> data)
             where T : unmanaged
         {
-            // H5PTget_type returns a borrowed identifier owned by the packet table.
-            var type = get_type(table_id);
-            if (type < 0 || !SpanValidation.Packed<T>(type, (ulong)data.Length, data.Length, nameof(data)))
+            if (!ValidatePacketType<T>(table_id))
             {
                 return -1;
             }
@@ -411,9 +461,7 @@ namespace HDF.PInvoke
         public static int get_next<T>(long table_id, Span<T> data)
             where T : unmanaged
         {
-            // H5PTget_type returns a borrowed identifier owned by the packet table.
-            var type = get_type(table_id);
-            if (type < 0 || !SpanValidation.Packed<T>(type, (ulong)data.Length, data.Length, nameof(data)))
+            if (!ValidatePacketType<T>(table_id))
             {
                 return -1;
             }
@@ -435,9 +483,7 @@ namespace HDF.PInvoke
         public static int read_packets<T>(long table_id, ulong start, Span<T> data)
             where T : unmanaged
         {
-            // H5PTget_type returns a borrowed identifier owned by the packet table.
-            var type = get_type(table_id);
-            if (type < 0 || !SpanValidation.Packed<T>(type, (ulong)data.Length, data.Length, nameof(data)))
+            if (!ValidatePacketType<T>(table_id))
             {
                 return -1;
             }
@@ -472,7 +518,7 @@ namespace HDF.PInvoke
         /// <param name="dataset">Dataset identifier.</param>
         /// <param name="dimension">Zero-based dimension index.</param>
         /// <returns>The dimension label, <see cref="string.Empty"/> if unset, or <see langword="null"/> on failure.</returns>
-        public static string get_label(long dataset, uint dimension) =>
+        public static string? get_label(long dataset, uint dimension) =>
             Utf8String.Read((dataset, dimension), static (s, buf) => get_label(s.dataset, s.dimension, buf));
 
         /// <summary>
@@ -494,7 +540,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="scale">Dimension scale dataset identifier.</param>
         /// <returns>The scale name, <see cref="string.Empty"/> if unset, or <see langword="null"/> on failure.</returns>
-        public static string get_scale_name(long scale) => Utf8String.Read(scale, static (id, buf) => get_scale_name(id, buf));
+        public static string? get_scale_name(long scale) => Utf8String.Read(scale, static (id, buf) => get_scale_name(id, buf));
     }
 
     public unsafe sealed partial class H5LD
@@ -512,6 +558,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(cur_dims.Length, (ulong)rank, nameof(cur_dims));
 
             fixed (ulong* ptr = cur_dims)
@@ -530,7 +577,7 @@ namespace HDF.PInvoke
         /// <param name="fields">Comma-separated compound field names, or <see langword="null"/> for whole elements.</param>
         /// <param name="buf">Destination span sized to hold all newly selected elements.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
-        public static int get_dset_elmts<T>(long did, ReadOnlySpan<ulong> prev_dims, ReadOnlySpan<ulong> cur_dims, string fields, Span<T> buf)
+        public static int get_dset_elmts<T>(long did, ReadOnlySpan<ulong> prev_dims, ReadOnlySpan<ulong> cur_dims, string? fields, Span<T> buf)
             where T : unmanaged
         {
             var rank = SpanValidation.DatasetRank(did);
@@ -538,6 +585,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(prev_dims.Length, (ulong)rank, nameof(prev_dims));
             SpanValidation.Capacity(cur_dims.Length, (ulong)rank, nameof(cur_dims));
             ulong currentElements = 1, intersectionElements = 1;
@@ -546,6 +594,7 @@ namespace HDF.PInvoke
                 currentElements = checked(currentElements * cur_dims[dimension]);
                 intersectionElements = checked(intersectionElements * Math.Min(prev_dims[dimension], cur_dims[dimension]));
             }
+
             var typeSize = get_dset_type_size(did, fields).ToUInt64();
             if (typeSize == 0)
             {

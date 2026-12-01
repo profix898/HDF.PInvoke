@@ -28,16 +28,20 @@ namespace UnitTests
         {
             var att = H5A.create(m_v2_test_file, "A", H5T.IEEE_F64LE,
                                                                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             var space = H5A.get_space(att);
+
             Assert.IsTrue(space >= 0);
             Assert.IsTrue(H5S.close(space) >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v0_test_file, "A", H5T.IEEE_F64LE,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             space = H5A.get_space(att);
+
             Assert.IsTrue(space >= 0);
             Assert.IsTrue(H5S.close(space) >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);

@@ -20,14 +20,6 @@ namespace UnitTests
     public partial class H5ZTest
     {
         /// <summary>
-        /// Creates the native resources shared by this test fixture.
-        /// </summary>
-        [ClassInitialize()]
-        public static void ClassInit(TestContext testContext)
-        {
-        }
-
-        /// <summary>
         /// Creates fresh native resources for the current test.
         /// </summary>
         [TestInitialize()]

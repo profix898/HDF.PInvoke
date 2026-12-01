@@ -28,6 +28,7 @@ namespace UnitTests
         public void H5OlinkTest1()
         {
             var gid = H5G.create_anon(m_v0_test_file);
+
             Assert.IsTrue(gid >= 0);
 
             Assert.IsTrue(H5O.link(gid, m_v0_test_file, "A/B/C", m_lcpl) >= 0);
@@ -35,6 +36,7 @@ namespace UnitTests
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create_anon(m_v2_test_file);
+
             Assert.IsTrue(gid >= 0);
 
             Assert.IsTrue(H5O.link(gid, m_v2_test_file, "A/B/C", m_lcpl) >= 0);

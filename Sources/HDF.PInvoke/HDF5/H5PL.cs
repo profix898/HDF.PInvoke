@@ -48,15 +48,35 @@ namespace HDF.PInvoke
             TYPE_FILTER = 0,
 
             /// <summary>
+            /// VOL connector.
+            /// </summary>
+            TYPE_VOL = 1,
+
+            /// <summary>
+            /// Virtual file driver.
+            /// </summary>
+            TYPE_VFD = 2,
+
+            /// <summary>
             /// Sentinel: This must be last!.
             /// </summary>
-            TYPE_NONE = 1
+            TYPE_NONE = 3
         };
 
         /// <summary>
         /// The plugin-loading mask bit that permits filter plugins.
         /// </summary>
         public const int FILTER_PLUGIN = 0x0001;
+
+        /// <summary>
+        /// The plugin-loading mask bit that permits VOL connector plugins.
+        /// </summary>
+        public const int VOL_PLUGIN = 0x0002;
+
+        /// <summary>
+        /// The plugin-loading mask bit that permits virtual file driver plugins.
+        /// </summary>
+        public const int VFD_PLUGIN = 0x0004;
 
         /// <summary>
         /// The plugin-loading mask that permits all plugin categories.
@@ -83,7 +103,7 @@ namespace HDF.PInvoke
         /// <returns>Returns the length of the path, a non-negative value if
         /// successful; otherwise returns a negative value.</returns>
         public static ssize_t get(uint32_t index,
-            StringBuilder pathname, IntPtr size)
+            StringBuilder? pathname, IntPtr size)
         {
             using (var scratch = Utf8Buffer.Rent(pathname, size))
             {

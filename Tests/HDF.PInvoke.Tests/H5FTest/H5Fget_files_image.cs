@@ -33,17 +33,19 @@ namespace UnitTests
         {
             var fname = Path.GetTempFileName();
             var file = H5F.create(fname, H5F.ACC_TRUNC);
+
             Assert.IsTrue(file >= 0);
 
             var buf_len = new IntPtr();
             var size = H5F.get_file_image(file, IntPtr.Zero, buf_len);
+
             Assert.IsTrue(size.ToInt32() > 0);
 
             var buf = H5.allocate_memory(new IntPtr(size.ToInt32()), 1);
+
             Assert.IsTrue(buf != IntPtr.Zero);
 
-            Assert.IsTrue(H5F.get_file_image(file, IntPtr.Zero,
-                buf_len).ToInt32() > 0);
+            Assert.AreEqual(size, H5F.get_file_image(file, buf, size));
 
             Assert.IsTrue(H5.free_memory(buf) >= 0);
 
@@ -59,17 +61,19 @@ namespace UnitTests
         {
             var fname = Path.GetTempFileName();
             var file = H5F.create(fname, H5F.ACC_TRUNC);
+
             Assert.IsTrue(file >= 0);
 
             var buf_len = new IntPtr();
             var size = H5F.get_file_image(file, IntPtr.Zero, buf_len);
+
             Assert.IsTrue(size.ToInt32() > 0);
 
             var buf = Marshal.AllocHGlobal((int)size);
+
             Assert.IsTrue(buf != IntPtr.Zero);
 
-            Assert.IsTrue(H5F.get_file_image(file, IntPtr.Zero,
-                buf_len).ToInt32() > 0);
+            Assert.AreEqual(size, H5F.get_file_image(file, buf, size));
 
             Marshal.FreeHGlobal(buf);
 

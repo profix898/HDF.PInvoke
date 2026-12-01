@@ -34,21 +34,27 @@ namespace UnitTests
 
             var att = H5A.create(m_v2_test_file, "A", H5T.IEEE_F64LE,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.write(att, H5T.NATIVE_DOUBLE, buf) >= 0);
             x[0] = 0.0;
+
             Assert.IsTrue(H5A.read(att, H5T.NATIVE_DOUBLE, buf) >= 0);
             Marshal.Copy(buf, x, 0, 1);
+
             Assert.IsTrue(x[0] == Math.PI);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v0_test_file, "A", H5T.IEEE_F64LE,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.write(att, H5T.NATIVE_DOUBLE, buf) >= 0);
             x[0] = 0.0;
+
             Assert.IsTrue(H5A.read(att, H5T.NATIVE_DOUBLE, buf) >= 0);
             Marshal.Copy(buf, x, 0, 1);
+
             Assert.IsTrue(x[0] == Math.PI);
             Assert.IsTrue(H5A.close(att) >= 0);
 

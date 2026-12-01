@@ -30,14 +30,17 @@ namespace UnitTests
         public void H5ScreateTest1()
         {
             var space = H5S.create(H5S.class_t.NULL);
+
             Assert.IsTrue(space > 0);
             Assert.IsTrue(H5S.close(space) >= 0);
 
             space = H5S.create(H5S.class_t.SCALAR);
+
             Assert.IsTrue(space > 0);
             Assert.IsTrue(H5S.close(space) >= 0);
 
             space = H5S.create(H5S.class_t.SIMPLE);
+
             Assert.IsTrue(space > 0);
             Assert.IsTrue(H5S.close(space) >= 0);
         }

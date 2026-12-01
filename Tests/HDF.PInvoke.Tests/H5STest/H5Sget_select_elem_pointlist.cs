@@ -33,12 +33,15 @@ namespace UnitTests
         {
             hsize_t[] dims = { 1, 2, 3 };
             var space = H5S.create_simple(dims.Length, dims, dims);
+
             Assert.IsTrue(space > 0);
             hsize_t[] sel = { 0, 1, 2, 0, 2, 2 };
+
             Assert.IsTrue(
                 H5S.select_elements(space, H5S.seloper_t.SET, new IntPtr(2),
                 sel) >= 0);
             var buf = new hsize_t[sel.Length];
+
             Assert.IsTrue(H5S.get_select_elem_pointlist(space, 0, 2, buf) >= 0);
 
             for (var i = 0; i < buf.Length; ++i)

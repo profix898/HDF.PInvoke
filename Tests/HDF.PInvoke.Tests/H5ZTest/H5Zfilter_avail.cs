@@ -26,7 +26,7 @@ namespace UnitTests
         [TestMethod]
         public void H5Zfilter_availTest1()
         {
-            Assert.IsTrue(H5Z.filter_avail(H5Z.filter_t.DEFLATE) >= 0);
+            Assert.IsTrue(H5Z.filter_avail(H5Z.filter_t.DEFLATE) > 0);
             Assert.IsFalse(H5Z.filter_avail(H5Z.filter_t.ERROR) >= 0);
         }
     }

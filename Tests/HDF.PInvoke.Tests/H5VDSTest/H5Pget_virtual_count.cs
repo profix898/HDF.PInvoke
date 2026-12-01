@@ -29,12 +29,15 @@ namespace UnitTests
         public void H5Pget_virtual_countTestVDS1()
         {
             var vds = H5D.open(m_vds_class_file, "VDS");
+
             Assert.IsTrue(vds >= 0);
 
             var dcpl = H5D.get_create_plist(vds);
+
             Assert.IsTrue(dcpl >= 0);
 
             var count = IntPtr.Zero;
+
             Assert.IsTrue(H5P.get_virtual_count(dcpl, ref count) >= 0);
             Assert.IsTrue(3 == count.ToInt32());
 

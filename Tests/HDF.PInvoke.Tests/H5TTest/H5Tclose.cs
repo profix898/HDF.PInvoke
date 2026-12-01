@@ -28,6 +28,7 @@ namespace UnitTests
         public void H5TcloseTest1()
         {
             var dtype = H5T.copy(H5T.IEEE_F64LE);
+
             Assert.IsTrue(dtype >= 0);
             Assert.IsTrue(H5T.close(dtype) >= 0);
         }

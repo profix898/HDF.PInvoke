@@ -35,9 +35,11 @@ namespace UnitTests
             var rdata = new byte[512];
 
             var mem_type = H5T.copy(H5T.C_S1);
+
             Assert.IsTrue(H5T.set_size(mem_type, new IntPtr(2)) >= 0);
 
             var hnd = GCHandle.Alloc(rdata, GCHandleType.Pinned);
+
             Assert.IsTrue(H5D.read(m_v0_ascii_dset, mem_type, H5S.ALL,
                 H5S.ALL, H5P.DEFAULT, hnd.AddrOfPinnedObject()) >= 0);
 
@@ -68,18 +70,22 @@ namespace UnitTests
         public void H5DreadTest2()
         {
             var mem_type = H5T.create(H5T.class_t.STRING, H5T.VARIABLE);
+
             Assert.IsTrue(H5T.set_cset(mem_type, H5T.cset_t.UTF8) >= 0);
             Assert.IsTrue(H5T.set_strpad(mem_type, H5T.str_t.NULLTERM) >= 0);
 
             var fspace = H5D.get_space(m_v0_utf8_dset);
+
             Assert.IsTrue(fspace >= 0);
 
             var count = H5S.get_simple_extent_npoints(fspace);
+
             Assert.IsTrue(count > 0);
             Assert.IsTrue(H5S.close(fspace) >= 0);
 
             var rdata = new IntPtr[count];
             var hnd = GCHandle.Alloc(rdata, GCHandleType.Pinned);
+
             Assert.IsTrue(H5D.read(m_v0_utf8_dset, mem_type, H5S.ALL, H5S.ALL,
                 H5P.DEFAULT, hnd.AddrOfPinnedObject()) >= 0);
 

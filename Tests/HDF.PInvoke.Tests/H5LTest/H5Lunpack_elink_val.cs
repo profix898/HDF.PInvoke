@@ -37,14 +37,17 @@ namespace UnitTests
                 "A/B/C", m_lcpl) >= 0);
 
             var info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v0_test_file, "A/B/C", ref info) >= 0);
 
             Assert.IsTrue(info.type == H5L.type_t.EXTERNAL);
             var size = new IntPtr(info.u.val_size.ToInt32());
+
             Assert.IsTrue(size.ToInt32() > 0);
 
             var buf = Marshal.AllocHGlobal(size.ToInt32());
+
             Assert.IsTrue(buf != IntPtr.Zero);
             Assert.IsTrue(
                 H5L.get_val(m_v0_test_file, "A/B/C", buf, size) >= 0);
@@ -52,6 +55,7 @@ namespace UnitTests
             uint flags = 0;
             var filename = new IntPtr();
             var obj_path = new IntPtr();
+
             Assert.IsTrue(
                 H5L.unpack_elink_val(buf, size, ref flags, ref filename,
                 ref obj_path) >= 0);
@@ -69,14 +73,17 @@ namespace UnitTests
                 "A/B/C", m_lcpl) >= 0);
 
             info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v2_test_file, "A/B/C", ref info) >= 0);
 
             Assert.IsTrue(info.type == H5L.type_t.EXTERNAL);
             size = new IntPtr(info.u.val_size.ToInt32());
+
             Assert.IsTrue(size.ToInt32() > 0);
 
             buf = Marshal.AllocHGlobal(size.ToInt32());
+
             Assert.IsTrue(buf != IntPtr.Zero);
             Assert.IsTrue(
                 H5L.get_val(m_v2_test_file, "A/B/C", buf, size) >= 0);
@@ -84,6 +91,7 @@ namespace UnitTests
             flags = 0;
             filename = new IntPtr();
             obj_path = new IntPtr();
+
             Assert.IsTrue(
                 H5L.unpack_elink_val(buf, size, ref flags, ref filename,
                 ref obj_path) >= 0);
@@ -111,14 +119,17 @@ namespace UnitTests
                 bytes, m_lcpl_utf8) >= 0);
 
             var info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v0_test_file, bytes, ref info) >= 0);
 
             Assert.IsTrue(info.type == H5L.type_t.EXTERNAL);
             var size = new IntPtr(info.u.val_size.ToInt32());
+
             Assert.IsTrue(size.ToInt32() > 0);
 
             var buf = Marshal.AllocHGlobal(size.ToInt32());
+
             Assert.IsTrue(buf != IntPtr.Zero);
             Assert.IsTrue(
                 H5L.get_val(m_v0_test_file, bytes, buf, size) >= 0);
@@ -126,6 +137,7 @@ namespace UnitTests
             uint flags = 0;
             var filename = new IntPtr();
             var obj_path = new IntPtr();
+
             Assert.IsTrue(
                 H5L.unpack_elink_val(buf, size, ref flags, ref filename,
                 ref obj_path) >= 0);
@@ -144,14 +156,17 @@ namespace UnitTests
                 bytes, m_lcpl_utf8) >= 0);
 
             info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v2_test_file, bytes, ref info) >= 0);
 
             Assert.IsTrue(info.type == H5L.type_t.EXTERNAL);
             size = new IntPtr(info.u.val_size.ToInt32());
+
             Assert.IsTrue(size.ToInt32() > 0);
 
             buf = Marshal.AllocHGlobal(size.ToInt32());
+
             Assert.IsTrue(buf != IntPtr.Zero);
             Assert.IsTrue(
                 H5L.get_val(m_v2_test_file, bytes, buf, size) >= 0);
@@ -159,6 +174,7 @@ namespace UnitTests
             flags = 0;
             filename = new IntPtr();
             obj_path = new IntPtr();
+
             Assert.IsTrue(
                 H5L.unpack_elink_val(buf, size, ref flags, ref filename,
                 ref obj_path) >= 0);
@@ -188,14 +204,17 @@ namespace UnitTests
                 bytes, m_v0_test_file, bytes, m_lcpl_utf8) >= 0);
 
             var info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v0_test_file, bytes, ref info) >= 0);
 
             Assert.IsTrue(info.type == H5L.type_t.EXTERNAL);
             var size = new IntPtr(info.u.val_size.ToInt32());
+
             Assert.IsTrue(size.ToInt32() > 0);
 
             var buf = Marshal.AllocHGlobal(size.ToInt32());
+
             Assert.IsTrue(buf != IntPtr.Zero);
             Assert.IsTrue(
                 H5L.get_val(m_v0_test_file, bytes, buf, size) >= 0);
@@ -203,6 +222,7 @@ namespace UnitTests
             uint flags = 0;
             var filename = new IntPtr();
             var obj_path = new IntPtr();
+
             Assert.IsTrue(
                 H5L.unpack_elink_val(buf, size, ref flags, ref filename,
                 ref obj_path) >= 0);
@@ -235,14 +255,17 @@ namespace UnitTests
                 bytes, m_v2_test_file, bytes, m_lcpl_utf8) >= 0);
 
             info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v2_test_file, bytes, ref info) >= 0);
 
             Assert.IsTrue(info.type == H5L.type_t.EXTERNAL);
             size = new IntPtr(info.u.val_size.ToInt32());
+
             Assert.IsTrue(size.ToInt32() > 0);
 
             buf = Marshal.AllocHGlobal(size.ToInt32());
+
             Assert.IsTrue(buf != IntPtr.Zero);
             Assert.IsTrue(
                 H5L.get_val(m_v2_test_file, bytes, buf, size) >= 0);
@@ -250,6 +273,7 @@ namespace UnitTests
             flags = 0;
             filename = new IntPtr();
             obj_path = new IntPtr();
+
             Assert.IsTrue(
                 H5L.unpack_elink_val(buf, size, ref flags, ref filename,
                 ref obj_path) >= 0);

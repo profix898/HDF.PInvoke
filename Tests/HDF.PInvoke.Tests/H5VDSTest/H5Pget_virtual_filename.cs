@@ -32,12 +32,15 @@ namespace UnitTests
         public void H5Pget_virtual_filenameTestVDS1()
         {
             var vds = H5D.open(m_vds_class_file, "VDS");
+
             Assert.IsTrue(vds >= 0);
 
             var dcpl = H5D.get_create_plist(vds);
+
             Assert.IsTrue(dcpl >= 0);
 
             var count = IntPtr.Zero;
+
             Assert.IsTrue(H5P.get_virtual_count(dcpl, ref count) >= 0);
             Assert.IsTrue(3 == count.ToInt32());
 
@@ -49,9 +52,11 @@ namespace UnitTests
                 var index = new ssize_t(i);
                 var len = H5P.get_virtual_filename(dcpl, index, null,
                     IntPtr.Zero);
+
                 Assert.IsTrue(len.ToInt32() > 0);
                 var name = new StringBuilder(len.ToInt32() + 1);
                 len = H5P.get_virtual_filename(dcpl, index, name, len + 1);
+
                 Assert.IsTrue(len.ToInt32() > 0);
                 Assert.IsTrue(name.ToString() == names[i]);
             }

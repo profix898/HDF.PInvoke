@@ -32,17 +32,20 @@ namespace UnitTests
         {
             // a fixed-length string type
             var fls = H5T.create(H5T.class_t.STRING, new IntPtr(16));
+
             Assert.IsTrue(fls >= 0);
             Assert.IsTrue(H5T.is_variable_str(fls) == 0);
 
             // a variable-length string type
             var vls = H5T.create(H5T.class_t.STRING, H5T.VARIABLE);
+
             Assert.IsTrue(vls >= 0);
             Assert.IsTrue(H5T.is_variable_str(vls) > 0);
 
             // a key-value compound
             var size = new IntPtr(16 + IntPtr.Size);
             var kvt = H5T.create(H5T.class_t.COMPOUND, size);
+
             Assert.IsTrue(H5T.insert(kvt, "key", IntPtr.Zero, fls) >= 0);
             Assert.IsTrue(H5T.insert(kvt, "value", new IntPtr(16), vls) >= 0);
             Assert.IsTrue(H5T.close(vls) >= 0);
@@ -51,9 +54,11 @@ namespace UnitTests
             // create a key-value dataset (3 elements)
 
             var fsp = H5S.create_simple(1, new hsize_t[] { 3 }, null);
+
             Assert.IsTrue(fsp >= 0);
 
             var dset = H5D.create(m_v2_class_file, "KeyVal", kvt, fsp);
+
             Assert.IsTrue(dset >= 0);
             Assert.IsTrue(H5S.close(fsp) >= 0);
 
@@ -110,6 +115,7 @@ namespace UnitTests
             for (var i = 0; i < 3; ++i)
             {
                 var k = Encoding.ASCII.GetString(reader.ReadBytes(16));
+
                 Assert.IsTrue(k == keys[i]);
                 var ptr = IntPtr.Zero;
 
@@ -123,8 +129,9 @@ namespace UnitTests
                 }
 
                 var v = Marshal.PtrToStringAnsi(ptr);
+
                 Assert.IsTrue(v == Marshal.PtrToStringAnsi(values[i]));
-                Marshal.FreeHGlobal(ptr);
+                Assert.IsTrue(H5.free_memory(ptr) >= 0);
                 Marshal.FreeHGlobal(values[i]);
             }
 

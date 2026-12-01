@@ -83,17 +83,17 @@ namespace HDF.PInvoke
             /// <summary>
             /// function in which error occurred
             /// </summary>
-            public string func_name;
+            public string? func_name;
 
             /// <summary>
             /// file in which error occurred
             /// </summary>
-            public string file_name;
+            public string? file_name;
 
             /// <summary>
             /// optional supplied description
             /// </summary>
-            public string desc;
+            public string? desc;
         };
 
         /// <summary>
@@ -223,14 +223,14 @@ namespace HDF.PInvoke
         /// <param name="client_data">Data currently set to be passed to the
         /// error function.</param>
         /// <returns>A nonnegative value on success, or a negative value on failure.</returns>
-        public static herr_t get_auto(hid_t estack_id, ref auto_t func, ref IntPtr client_data)
+        public static herr_t get_auto(hid_t estack_id, ref auto_t? func, ref IntPtr client_data)
         {
             // Callback outputs are borrowed; convert them only after native success.
             var result = get_auto_native(estack_id, out var funcPointer, ref client_data);
 
             if (result >= 0)
             {
-                func = funcPointer == IntPtr.Zero ? null : Marshal.GetDelegateForFunctionPointer<auto_t>(funcPointer);
+                func = funcPointer == IntPtr.Zero ? null : CallbackRoots.GetErrorHandler(funcPointer);
             }
 
             return result;
@@ -252,7 +252,7 @@ namespace HDF.PInvoke
         /// returns negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         public static ssize_t get_class_name(
-            hid_t class_id, StringBuilder name, size_t size)
+            hid_t class_id, StringBuilder? name, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))
             {
@@ -298,7 +298,7 @@ namespace HDF.PInvoke
         /// <returns>Returns the size of the error message in bytes on success;
         /// otherwise returns a negative value.</returns>
         public static ssize_t get_msg(
-            hid_t msg_id, ref type_t msg_type, StringBuilder msg, size_t size)
+            hid_t msg_id, ref type_t msg_type, StringBuilder? msg, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(msg, size))
             {
@@ -393,9 +393,11 @@ namespace HDF.PInvoke
         /// <param name="minor_id">The minor error-message identifier.</param>
         /// <param name="msg">The literal error message, marshalled as UTF-8; percent signs are not format placeholders.</param>
         /// <returns>A nonnegative value on success, or a negative value on failure.</returns>
-        public static herr_t push(hid_t estack_id, string file, string func, uint line,
-            hid_t class_id, hid_t major_id, hid_t minor_id, string msg) =>
-            push_native(estack_id, file, func, line, class_id, major_id, minor_id, msg?.Replace("%", "%%"));
+        /// <remarks>Native HDF5 copies the strings without checking for null, so null arguments are passed as empty strings.</remarks>
+        public static herr_t push(hid_t estack_id, string? file, string? func, uint line,
+            hid_t class_id, hid_t major_id, hid_t minor_id, string? msg) =>
+            push_native(estack_id, file ?? string.Empty, func ?? string.Empty, line, class_id, major_id, minor_id,
+                (msg ?? string.Empty).Replace("%", "%%"));
 
         /// <summary>
         /// Registers a client library or application program to the HDF5 error
@@ -406,7 +408,7 @@ namespace HDF.PInvoke
         /// <param name="lib_name">Name of the client library or application to
         /// which the error class belongs.</param>
         /// <param name="version">Version of the client library or application
-        /// to which the error class belongs. A NULL can be passed in.</param>
+        /// to which the error class belongs. Must not be null.</param>
         /// <returns>Returns a class identifier on success; otherwise returns a
         /// negative value.</returns>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Eregister_class", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -422,9 +424,26 @@ namespace HDF.PInvoke
         /// <param name="client_data">Data passed to the error function.</param>
         /// <returns>Returns a non-negative value on success; otherwise returns
         /// a negative value.</returns>
+        /// <remarks>The handler stays rooted until successful H5.close because stacks can copy the handler. It must not throw through native code.</remarks>
+        public static herr_t set_auto(hid_t estack_id, auto_t? func, IntPtr client_data)
+        {
+            CallbackRoots.ValidateLifetime(func);
+            var result = set_auto_native(estack_id, func, client_data);
+
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(func);
+            }
+
+            GC.KeepAlive(func);
+
+            return result;
+        }
+
+        /// <summary>Registers the handler address; the public forwarder owns its managed lifetime.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Eset_auto2"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_auto
-            (hid_t estack_id, auto_t func, IntPtr client_data);
+        private static partial herr_t set_auto_native
+            (hid_t estack_id, auto_t? func, IntPtr client_data);
 
         /// <summary>
         /// Replaces the current error stack.
@@ -458,7 +477,7 @@ namespace HDF.PInvoke
         /// <paramref name="func"/>.</param>
         /// <returns>A nonnegative value on success, or a negative value on failure.</returns>
         public static herr_t walk
-            (hid_t estack_id, direction_t direction, walk_t func,
+            (hid_t estack_id, direction_t direction, walk_t? func,
             IntPtr client_data) => ErrorWalk.Invoke(estack_id, direction, func, client_data);
     }
 }

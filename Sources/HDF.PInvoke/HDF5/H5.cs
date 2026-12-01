@@ -154,9 +154,14 @@ namespace HDF.PInvoke
         /// On success, returns pointer to newly allocated buffer or returns
         /// NULL if size is 0 (zero). Returns NULL on failure.
         /// </returns>
+        public static IntPtr allocate_memory(IntPtr size, hbool_t clear)
+        {
+            return allocate_memory_native(size, clear == 0 ? (byte)0 : (byte)1);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5allocate_memory"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial IntPtr allocate_memory
-            (IntPtr size, hbool_t clear);
+        private static partial IntPtr allocate_memory_native(IntPtr size, hbool_t clear);
 
         /// <summary>
         /// Flushes all data to disk, closes all open identifiers, and cleans
@@ -167,7 +172,7 @@ namespace HDF.PInvoke
         /// Returns a non-negative value if successful; otherwise returns a
         /// negative value.
         /// </returns>
-        /// <remarks>Also releases managed roots for user-defined link and filter registrations after native shutdown succeeds. Coordinate shutdown with every user of HDF5 in the process.</remarks>
+        /// <remarks>Also releases managed roots for user-defined link and filter registrations, error handlers, event-set callbacks, identifier-type release callbacks and datatype conversion functions after native shutdown succeeds. Coordinate shutdown with every user of HDF5 in the process.</remarks>
         public static herr_t close()
         {
             var status = CloseNative();
@@ -176,6 +181,7 @@ namespace HDF.PInvoke
             {
                 LinkClassRegistry.Clear();
                 FilterClassRegistry.Clear();
+                CallbackRoots.Clear();
 
                 lock (CloseCallbacks)
                 {
@@ -200,7 +206,10 @@ namespace HDF.PInvoke
         /// Returns a non-negative value if successful; otherwise returns a
         /// negative value.
         /// </returns>
-        public static herr_t dont_atexit() => NativeDependencies.DisableAutomaticShutdown();
+        public static herr_t dont_atexit()
+        {
+            return NativeDependencies.DisableAutomaticShutdown();
+        }
 
         /// <summary>
         /// Frees memory allocated by the HDF5 Library.

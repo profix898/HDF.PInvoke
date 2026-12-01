@@ -42,6 +42,7 @@ namespace UnitTests
             var path = Path.GetTempFileName();
             var file = H5F.create(path, H5F.ACC_TRUNC);
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(file >= 0 && fapl >= 0);
 
             try
@@ -49,6 +50,7 @@ namespace UnitTests
                 var config = new H5AC.cache_config_t(H5AC.CURR_CACHE_CONFIG_VERSION);
                 config.min_clean_fraction = double.NaN;
                 config.epoch_length = new CLong(12345);
+
                 Assert.IsTrue(H5F.get_mdc_config(-1, ref config) < 0);
                 Assert.IsTrue(H5P.get_mdc_config(-1, ref config) < 0);
                 Assert.IsTrue(double.IsNaN(config.min_clean_fraction));
@@ -57,8 +59,10 @@ namespace UnitTests
                 Assert.IsFalse(double.IsNaN(config.min_clean_fraction));
                 Assert.IsTrue((long)config.epoch_length.Value > 0);
                 config.min_clean_fraction = 0.25;
+
                 Assert.IsTrue(H5P.set_mdc_config(fapl, ref config) >= 0);
                 var roundTrip = new H5AC.cache_config_t(H5AC.CURR_CACHE_CONFIG_VERSION);
+
                 Assert.IsTrue(H5P.get_mdc_config(fapl, ref roundTrip) >= 0);
                 Assert.AreEqual(0.25, roundTrip.min_clean_fraction);
                 Assert.AreEqual(config.epoch_length, roundTrip.epoch_length);
@@ -79,6 +83,7 @@ namespace UnitTests
         {
             var signed = new CLong(-42);
             var signedFromPtr = new CLong(new IntPtr(-42));
+
             Assert.AreEqual(signed, signedFromPtr);
             Assert.IsTrue(signed.Equals((object)signedFromPtr));
             Assert.IsFalse(signed.Equals((object)42));
@@ -87,6 +92,7 @@ namespace UnitTests
 
             var unsigned = new CULong(42u);
             var unsignedFromPtr = new CULong(new UIntPtr(42u));
+
             Assert.AreEqual(unsigned, unsignedFromPtr);
             Assert.IsTrue(unsigned.Equals((object)unsignedFromPtr));
             Assert.IsFalse(unsigned.Equals((object)42u));
@@ -101,6 +107,7 @@ namespace UnitTests
 
             var path = Path.GetTempFileName();
             var file = H5F.create(path, H5F.ACC_TRUNC);
+
             Assert.IsTrue(file >= 0);
 
             try
@@ -134,6 +141,7 @@ namespace UnitTests
         public void DatasetIterateBridgesMultidimensionalCoordinatesAndExceptions()
         {
             var space = H5S.create_simple(2, new ulong[] { 2, 3 }, null);
+
             Assert.IsTrue(space >= 0);
             var elements = new[] { 10, 20, 30, 40, 50, 60 };
             var handle = GCHandle.Alloc(elements, GCHandleType.Pinned);
@@ -148,6 +156,7 @@ namespace UnitTests
                     Assert.AreEqual(new IntPtr(0x1234), opData);
                     coordinates.Add((point[0], point[1]));
                     *(int*)elem *= 2;
+
                     return 0;
                 };
 
@@ -156,16 +165,19 @@ namespace UnitTests
                 CollectionAssert.AreEqual(new[] { (0ul, 0ul), (0ul, 1ul), (0ul, 2ul), (1ul, 0ul), (1ul, 1ul), (1ul, 2ul) }, coordinates);
 
                 var seenBeforeStop = 0;
+
                 Assert.AreEqual(7, H5D.iterate(handle.AddrOfPinnedObject(), H5T.NATIVE_INT, space, (elem, typeId, ndim, point, opData) => ++seenBeforeStop == 2 ? 7 : 0, IntPtr.Zero));
                 Assert.AreEqual(2, seenBeforeStop);
 
                 var thrown = Assert.ThrowsExactly<InvalidOperationException>(() =>
                     H5D.iterate(handle.AddrOfPinnedObject(), H5T.NATIVE_INT, space, (elem, typeId, ndim, point, opData) => throw new InvalidOperationException("iterate-boom"), IntPtr.Zero));
+
                 Assert.AreEqual("iterate-boom", thrown.Message);
             }
             finally
             {
                 handle.Free();
+
                 H5S.close(space);
             }
         }
@@ -183,6 +195,7 @@ namespace UnitTests
                 Assert.IsTrue(H5E.push(H5E.DEFAULT, "test.c", "check", 42, H5E.ERR_CLS, H5E.NONE_MAJOR, H5E.NONE_MINOR, "boom") >= 0);
                 var thrown = Assert.ThrowsExactly<InvalidOperationException>(() =>
                     H5E.walk(H5E.DEFAULT, H5E.direction_t.H5E_WALK_DOWNWARD, (uint n, ref H5E.error_t err, IntPtr data) => throw new InvalidOperationException("walk-boom"), IntPtr.Zero));
+
                 Assert.AreEqual("walk-boom", thrown.Message);
             }
             finally
@@ -211,11 +224,13 @@ namespace UnitTests
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
+
                 Assert.IsTrue(callbackRef.IsAlive, "Native HDF5 still owns the filter registration's callback pointer.");
 
                 file = H5F.create(path, H5F.ACC_TRUNC);
                 space = H5S.create_simple(1, new ulong[] { 4 }, null);
                 dcpl = H5P.create(H5P.DATASET_CREATE);
+
                 Assert.IsTrue(file >= 0 && space >= 0 && dcpl >= 0);
                 Assert.IsTrue(H5P.set_chunk(dcpl, 1, new ulong[] { 4 }) >= 0);
                 Assert.IsTrue(H5P.set_filter(dcpl, filterId, 0, (IntPtr)1, new[] { 0x5Au }) >= 0);
@@ -224,11 +239,14 @@ namespace UnitTests
                 var cdCount = (IntPtr)1;
                 var cdValues = new uint[1];
                 var nameBytes = new byte[64];
+
                 Assert.IsTrue(H5P.get_filter_by_id(dcpl, filterId, ref flags, ref cdCount, cdValues, (IntPtr)nameBytes.Length, nameBytes, ref config) >= 0);
                 var terminator = Array.IndexOf<byte>(nameBytes, 0);
+
                 Assert.AreEqual("xor_过滤器", Encoding.UTF8.GetString(nameBytes, 0, terminator));
 
                 dataset = H5D.create(file, "filtered", H5T.NATIVE_INT, space, H5P.DEFAULT, dcpl);
+
                 Assert.IsTrue(dataset >= 0);
 
                 var expected = new[] { 11, -22, 333, -444 };
@@ -239,10 +257,12 @@ namespace UnitTests
 
                 Assert.IsTrue(H5D.close(dataset) >= 0);
                 dataset = -1;
+
                 Assert.IsTrue(H5F.close(file) >= 0);
 
                 file = H5F.open(path, H5F.ACC_RDONLY);
                 dataset = H5D.open(file, "filtered");
+
                 Assert.IsTrue(file >= 0 && dataset >= 0);
 
                 var actual = new int[4];
@@ -254,6 +274,7 @@ namespace UnitTests
                 CollectionAssert.AreEqual(expected, actual);
                 Assert.IsTrue(H5D.close(dataset) >= 0);
                 dataset = -1;
+
                 Assert.IsTrue(H5F.close(file) >= 0);
                 file = -1;
 
@@ -263,6 +284,7 @@ namespace UnitTests
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
+
                 Assert.IsFalse(callbackRef.IsAlive, "Unregistering a filter must release its managed callback roots.");
             }
             finally
@@ -303,6 +325,7 @@ namespace UnitTests
         public void FileImageCallbacksRoundTripThroughPropertyList()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
             var copyCalls = 0;
             var freeCalls = 0;
@@ -311,11 +334,13 @@ namespace UnitTests
             H5FD.image_malloc_t imageMalloc = (size, op, udata) =>
             {
                 mallocCalls++;
+
                 return H5.allocate_memory(size, 0);
             };
             H5FD.image_memcpy_t imageMemcpy = (dest, src, size, op, udata) =>
             {
                 Buffer.MemoryCopy((void*)src, (void*)dest, size.ToInt64(), size.ToInt64());
+
                 return dest;
             };
             H5FD.image_realloc_t imageRealloc = (ptr, size, op, udata) => H5.resize_memory(ptr, size);
@@ -323,17 +348,20 @@ namespace UnitTests
             H5FD.udata_copy_t udataCopy = udata =>
             {
                 copyCalls++;
+
                 return new IntPtr(udata.ToInt64() + 1);
             };
             H5FD.udata_free_t udataFree = udata =>
             {
                 freeCalls++;
+
                 return 0;
             };
 
             try
             {
                 var untouched = new H5FD.file_image_callbacks_t { udata = new IntPtr(999) };
+
                 Assert.IsTrue(H5P.get_file_image_callbacks(-1, ref untouched) < 0);
                 Assert.AreEqual(new IntPtr(999), untouched.udata);
 
@@ -347,10 +375,12 @@ namespace UnitTests
                     udata_free = udataFree,
                     udata = new IntPtr(100)
                 };
+
                 Assert.IsTrue(H5P.set_file_image_callbacks(fapl, ref input) >= 0);
                 Assert.AreEqual(1, copyCalls);
 
                 var output = default(H5FD.file_image_callbacks_t);
+
                 Assert.IsTrue(H5P.get_file_image_callbacks(fapl, ref output) >= 0);
                 Assert.AreEqual(2, copyCalls);
                 Assert.AreEqual(new IntPtr(102), output.udata);
@@ -362,6 +392,7 @@ namespace UnitTests
                 Assert.IsNotNull(output.udata_free);
 
                 var block = output.image_malloc((IntPtr)16, H5FD.file_image_op_t.PROPERTY_LIST_GET, output.udata);
+
                 Assert.AreNotEqual(IntPtr.Zero, block);
                 Assert.AreEqual(1, mallocCalls);
                 Assert.AreEqual(0, output.image_free(block, H5FD.file_image_op_t.PROPERTY_LIST_GET, output.udata));
@@ -370,6 +401,7 @@ namespace UnitTests
             {
                 Assert.IsTrue(H5P.close(fapl) >= 0);
                 Assert.AreEqual(1, freeCalls);
+
                 GC.KeepAlive(imageMalloc);
                 GC.KeepAlive(imageMemcpy);
                 GC.KeepAlive(imageRealloc);
@@ -393,10 +425,12 @@ namespace UnitTests
                 var plugin = context.LoadFromAssemblyPath(typeof(H5).Assembly.Location);
                 var h5 = plugin.GetType("HDF.PInvoke.H5", throwOnError: true);
                 var delegateType = h5.GetNestedType("atclose_t", BindingFlags.Public);
+
                 Assert.IsNotNull(delegateType);
                 var noop = Delegate.CreateDelegate(delegateType, typeof(BindingRegressionTests).GetMethod(nameof(IgnoreAtClose), BindingFlags.NonPublic | BindingFlags.Static));
                 var error = Assert.ThrowsExactly<TargetInvocationException>(() =>
                     h5.GetMethod("atclose", new[] { delegateType, typeof(IntPtr) }).Invoke(null, new object[] { noop, IntPtr.Zero }));
+
                 Assert.IsInstanceOfType<InvalidOperationException>(error.InnerException);
             }
             finally
@@ -416,7 +450,9 @@ namespace UnitTests
             method.GetILGenerator().Emit(System.Reflection.Emit.OpCodes.Ret);
             var callback = (H5.atclose_t)type.CreateType().GetMethod("Close").CreateDelegate(typeof(H5.atclose_t));
             callback += IgnoreAtClose;
+
             Assert.ThrowsExactly<InvalidOperationException>(() => H5.atclose(callback, IntPtr.Zero));
+
             GC.KeepAlive(assembly);
         }
 
@@ -434,6 +470,7 @@ namespace UnitTests
         {
             var path = Path.GetTempFileName();
             var file = H5F.create(path, H5F.ACC_TRUNC);
+
             Assert.IsTrue(file >= 0);
             var registered = false;
             var id = (H5L.type_t)202;
@@ -441,6 +478,7 @@ namespace UnitTests
             try
             {
                 var group = H5G.create(file, "target");
+
                 Assert.IsTrue(group >= 0);
                 Assert.IsTrue(H5G.close(group) >= 0);
                 var callback = RegisterTemporaryCallback(id);
@@ -449,10 +487,12 @@ namespace UnitTests
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
+
                 Assert.IsTrue(callback.IsAlive, "Native HDF5 still owns the registration's callback pointer.");
 
                 Assert.IsTrue(H5L.create_ud(file, "custom", id, IntPtr.Zero, IntPtr.Zero) >= 0);
                 var target = H5O.open(file, "custom");
+
                 Assert.IsTrue(target >= 0);
                 Assert.IsTrue(H5O.close(target) >= 0);
                 Assert.IsTrue(H5L.delete(file, "custom") >= 0);
@@ -477,6 +517,7 @@ namespace UnitTests
         {
 #if NET8_0_OR_GREATER && !HDF_LEGACY
             var assembly = typeof(H5).Assembly;
+
             Assert.AreEqual(1, assembly.GetCustomAttributes(typeof(DisableRuntimeMarshallingAttribute), false).Length);
 
             foreach (var type in assembly.GetTypes())
@@ -491,6 +532,7 @@ namespace UnitTests
                 foreach (var parameter in invoke.GetParameters())
                 {
                     var pt = parameter.ParameterType;
+
                     Assert.IsFalse(pt.IsByRef, $"{type.FullName}.{parameter.Name} must not use ref/out/in under DisableRuntimeMarshalling.");
                     Assert.IsTrue(pt.IsValueType || pt.IsPointer, $"{type.FullName}.{parameter.Name} must be blittable under DisableRuntimeMarshalling.");
                 }
@@ -506,16 +548,19 @@ namespace UnitTests
                 space = H5S.create_simple(1, new ulong[] { 3 }, null);
                 attr = H5A.create(file, "attr_属性", H5T.NATIVE_INT, space);
                 fapl = H5P.create(H5P.FILE_ACCESS);
+
                 Assert.IsTrue(file >= 0 && space >= 0 && attr >= 0 && fapl >= 0);
                 Assert.IsTrue(H5G.close(H5G.create(file, "grp_组")) >= 0);
 
                 // H5P.iterate round-trip and exception capture.
                 var propCount = 0;
                 var propIdx = 0;
+
                 Assert.AreEqual(0, H5P.iterate(fapl, ref propIdx, (id, name, state) =>
                 {
                     Assert.IsFalse(string.IsNullOrEmpty(name));
                     propCount++;
+
                     return 0;
                 }, IntPtr.Zero));
                 Assert.IsTrue(propCount > 0);
@@ -523,6 +568,7 @@ namespace UnitTests
                 propIdx = 0;
                 var propEx = Assert.ThrowsExactly<InvalidOperationException>(() =>
                     H5P.iterate(fapl, ref propIdx, (id, name, state) => throw new InvalidOperationException("prop-boom"), IntPtr.Zero));
+
                 Assert.AreEqual("prop-boom", propEx.Message);
 
                 // H5D.scatter round-trip and exception capture.
@@ -532,17 +578,20 @@ namespace UnitTests
                 {
                     var sent = false;
                     var srcAddr = (IntPtr)srcPtr;
+
                     Assert.IsTrue(H5D.scatter((ref IntPtr buf, ref IntPtr bytesUsed, IntPtr state) =>
                     {
                         if (sent)
                         {
                             bytesUsed = IntPtr.Zero;
+
                             return 0;
                         }
 
                         sent = true;
                         buf = srcAddr;
                         bytesUsed = (IntPtr)(3 * sizeof(int));
+
                         return 0;
                     }, IntPtr.Zero, H5T.NATIVE_INT, space, (IntPtr)dstPtr) >= 0);
                     CollectionAssert.AreEqual(source, dest);
@@ -551,6 +600,7 @@ namespace UnitTests
                     var scatterEx = Assert.ThrowsExactly<InvalidOperationException>(() =>
                         H5D.scatter((ref IntPtr buf, ref IntPtr bytesUsed, IntPtr state) => throw new InvalidOperationException("scatter-boom"),
                             IntPtr.Zero, H5T.NATIVE_INT, space, dstAddr));
+
                     Assert.AreEqual("scatter-boom", scatterEx.Message);
                 }
 
@@ -559,17 +609,20 @@ namespace UnitTests
                 var attrEx = Assert.ThrowsExactly<InvalidOperationException>(() =>
                     H5A.iterate(file, H5.index_t.NAME, H5.iter_order_t.INC, ref attrIdx,
                         (long loc, IntPtr name, ref H5A.info_t info, IntPtr state) => throw new InvalidOperationException("attr-boom"), IntPtr.Zero));
+
                 Assert.AreEqual("attr-boom", attrEx.Message);
 
                 ulong linkIdx = 0;
                 var linkEx = Assert.ThrowsExactly<InvalidOperationException>(() =>
                     H5L.iterate2(file, H5.index_t.NAME, H5.iter_order_t.INC, ref linkIdx,
                         (long grp, string name, ref H5L.info2_t info, IntPtr state) => throw new InvalidOperationException("link-boom"), IntPtr.Zero));
+
                 Assert.AreEqual("link-boom", linkEx.Message);
 
                 var objEx = Assert.ThrowsExactly<InvalidOperationException>(() =>
                     H5O.visit3(file, H5.index_t.NAME, H5.iter_order_t.INC,
                         (long root, string name, ref H5O.info2_t info, IntPtr state) => throw new InvalidOperationException("obj-boom"), IntPtr.Zero));
+
                 Assert.AreEqual("obj-boom", objEx.Message);
             }
             finally
@@ -624,7 +677,8 @@ namespace UnitTests
 
             var info = new H5Z.class_t
             {
-                version = H5Z.CLASS_T_VERS,
+                version = H5Z.CLASS_T_VERS_3,
+                feature_flags = H5Z.FEAT_FILTER_NO_H5_CALLS,
                 id = id,
                 encoder_present = 1,
                 decoder_present = 1,
@@ -633,7 +687,9 @@ namespace UnitTests
                 set_local = setLocal,
                 filter = filter
             };
+
             Assert.IsTrue(H5Z.register(ref info) >= 0);
+
             return new WeakReference(filter);
         }
 
@@ -647,7 +703,9 @@ namespace UnitTests
             var target = new string("target".ToCharArray());
             H5L.traverse_func_t callback = (name, group, data, size, lapl, dxpl) => H5G.open(group, target);
             var info = new H5L.class_t { version = H5L.LINK_CLASS_T_VERS, id = id, comment = "Verknüpfung 数据", trav_func = callback };
+
             Assert.IsTrue(H5L.register(ref info) >= 0);
+
             return new WeakReference(callback);
         }
     }

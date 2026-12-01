@@ -35,6 +35,27 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5P
     {
+        /// <summary>Caches the optional H5Pget_fapl_direct export after successful resolution.</summary>
+#if NETSTANDARD2_0
+        private static get_fapl_direct_delegate? H5Pget_fapl_directCache;
+#else
+        private static IntPtr H5Pget_fapl_directCache;
+#endif
+
+        /// <summary>Caches the optional H5Pset_fapl_direct export after successful resolution.</summary>
+#if NETSTANDARD2_0
+        private static set_fapl_direct_delegate? H5Pset_fapl_directCache;
+#else
+        private static IntPtr H5Pset_fapl_directCache;
+#endif
+
+        /// <summary>Caches the optional H5Pset_fapl_windows export after successful resolution.</summary>
+#if NETSTANDARD2_0
+        private static set_fapl_windows_delegate? H5Pset_fapl_windowsCache;
+#else
+        private static IntPtr H5Pset_fapl_windowsCache;
+#endif
+
         /// <summary>
         /// Initializes HDF5 before this API is first used.
         /// </summary>
@@ -256,10 +277,27 @@ namespace HDF.PInvoke
         /// to be passed along to class close callback</param>
         /// <returns>On success, returns a valid property list class identifier;
         /// otherwise returns a negative value.</returns>
-        /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
+        /// <remarks>String inputs use UTF-8. Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static hid_t create_class(hid_t parent_class, string name, cls_create_func_t? create, IntPtr create_data, cls_copy_func_t? copy, IntPtr copy_data, cls_close_func_t? close, IntPtr close_data)
+        {
+            CallbackRoots.ValidateLifetime(create);
+            CallbackRoots.ValidateLifetime(copy);
+            CallbackRoots.ValidateLifetime(close);
+            var result = create_class_native(parent_class, name, create, create_data, copy, copy_data, close, close_data);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(create);
+                CallbackRoots.Retain(copy);
+                CallbackRoots.Retain(close);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pcreate_class", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial hid_t create_class
-            (hid_t parent_class, string name, cls_create_func_t create, IntPtr create_data, cls_copy_func_t copy, IntPtr copy_data, cls_close_func_t close, IntPtr close_data);
+        private static partial hid_t create_class_native(hid_t parent_class, string name, cls_create_func_t? create, IntPtr create_data, cls_copy_func_t? copy, IntPtr copy_data, cls_close_func_t? close, IntPtr close_data);
 
         /// <summary>
         /// Compares two property lists or classes for equality.
@@ -366,7 +404,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <exception cref="ArgumentException">A non-null boundary buffer has fewer than ndims elements.</exception>
-        public static herr_t get_append_flush(hid_t dapl_id, uint ndims, [In][Out] hsize_t[] boundary, ref H5D.append_cb_t func, ref IntPtr udata)
+        public static herr_t get_append_flush(hid_t dapl_id, uint ndims, [In][Out] hsize_t[]? boundary, ref H5D.append_cb_t? func, ref IntPtr udata)
         {
             // Native HDF5 writes ndims entries whenever a boundary buffer is supplied.
             if (boundary != null && boundary.LongLength < ndims)
@@ -387,7 +425,7 @@ namespace HDF.PInvoke
 
         /// <summary>Reads native callback addresses without by-reference delegate marshalling.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pget_append_flush"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        private static partial herr_t get_append_flush_native(hid_t dapl_id, uint ndims, hsize_t[] boundary, out IntPtr func, ref IntPtr udata);
+        private static partial herr_t get_append_flush_native(hid_t dapl_id, uint ndims, hsize_t[]? boundary, out IntPtr func, ref IntPtr udata);
 
         /// <summary>
         /// Retrieves tracking and indexing settings for attribute creation order.
@@ -491,9 +529,21 @@ namespace HDF.PInvoke
         /// <param name="dims">Array to store the chunk dimensions.</param>
         /// <returns>Returns chunk dimensionality if successful; otherwise
         /// returns a negative value.</returns>
+        /// <exception cref="ArgumentException">A non-null array has fewer than <paramref name="max_ndims"/> elements.</exception>
         public static int get_chunk
-            (hid_t plist_id, int max_ndims, hsize_t[] dims)
+            (hid_t plist_id, int max_ndims, hsize_t[]? dims)
         {
+            // Native HDF5 writes up to max_ndims entries whenever an array is supplied.
+            if (max_ndims < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(max_ndims));
+            }
+
+            if (dims != null && dims.Length < max_ndims)
+            {
+                throw new ArgumentException("The dims array must contain at least max_ndims elements.", nameof(dims));
+            }
+
             fixed (hsize_t* dimsPtr = dims)
             {
                 return get_chunk_native(plist_id, max_ndims, dimsPtr);
@@ -616,7 +666,7 @@ namespace HDF.PInvoke
         /// copy to</param>
         /// <returns>If successful, returns the size of the transform expression.
         /// Otherwise returns a negative value.</returns>
-        public static ssize_t get_data_transform(hid_t plist_id, StringBuilder expression, size_t size)
+        public static ssize_t get_data_transform(hid_t plist_id, StringBuilder? expression, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(expression, size))
             {
@@ -700,9 +750,19 @@ namespace HDF.PInvoke
         /// prefix string will be stored in <paramref name="prefix"/> if
         /// successful. Otherwise returns a negative value and the contents of
         /// <paramref name="prefix"/> will be undefined.</returns>
+        public static ssize_t get_efile_prefix(hid_t dapl, byte[]? prefix, size_t size)
+        {
+            if (size.ToInt64() < 0 || prefix != null && size.ToInt64() > prefix.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size));
+            }
+
+            return get_efile_prefix_array_native(dapl, size == IntPtr.Zero ? null : prefix, size);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pget_efile_prefix"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial ssize_t get_efile_prefix
-            (hid_t dapl, byte[] prefix, size_t size);
+        private static partial ssize_t get_efile_prefix_array_native(hid_t dapl, byte[]? prefix, size_t size);
 
         /// <summary>
         /// Retrieves the external link traversal file access flag from the
@@ -729,7 +789,7 @@ namespace HDF.PInvoke
         /// function.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        public static herr_t get_elink_cb(hid_t lapl_id, ref H5L.elink_traverse_t func, ref IntPtr op_data)
+        public static herr_t get_elink_cb(hid_t lapl_id, ref H5L.elink_traverse_t? func, ref IntPtr op_data)
         {
             // Callback outputs are borrowed; convert them only after native success.
             var result = get_elink_cb_native(lapl_id, out var funcPointer, ref op_data);
@@ -780,9 +840,19 @@ namespace HDF.PInvoke
         /// <returns>If successful, returns a non-negative value specifying the
         /// size in bytes of the prefix without the <code>NULL</code>
         /// terminator; otherwise returns a negative value.</returns>
+        public static ssize_t get_elink_prefix(hid_t lapl_id, byte[]? prefix, size_t size)
+        {
+            if (size.ToInt64() < 0 || prefix != null && size.ToInt64() > prefix.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size));
+            }
+
+            return get_elink_prefix_array_native(lapl_id, size == IntPtr.Zero ? null : prefix, size);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pget_elink_prefix"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial ssize_t get_elink_prefix
-            (hid_t lapl_id, byte[] prefix, size_t size);
+        private static partial ssize_t get_elink_prefix_array_native(hid_t lapl_id, byte[]? prefix, size_t size);
 
         /// <summary>
         /// Queries data required to estimate required local heap or object
@@ -814,9 +884,19 @@ namespace HDF.PInvoke
         /// external file data.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t get_external(hid_t plist, uint idx, size_t name_size, byte[]? name, ref off_t offset, ref hsize_t size)
+        {
+            if (name_size.ToInt64() < 0 || name != null && name_size.ToInt64() > name.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(name_size));
+            }
+
+            return get_external_array_native(plist, idx, name_size, name, ref offset, ref size);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pget_external"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t get_external
-            (hid_t plist, uint idx, size_t name_size, byte[] name, ref off_t offset, ref hsize_t size);
+        private static partial herr_t get_external_array_native(hid_t plist, uint idx, size_t name_size, byte[]? name, ref off_t offset, ref hsize_t size);
 
         /// <summary>
         /// Returns the number of external files for a dataset.
@@ -874,9 +954,9 @@ namespace HDF.PInvoke
         public static herr_t get_fapl_direct(hid_t fapl_id, ref size_t alignment, ref size_t block_size, ref size_t cbuf_size)
         {
 #if NETSTANDARD2_0
-            return NativeDependencies.GetOptionalFunction<get_fapl_direct_delegate>("H5Pget_fapl_direct")(fapl_id, ref alignment, ref block_size, ref cbuf_size);
+            return NativeDependencies.GetOptionalFunction<get_fapl_direct_delegate>("H5Pget_fapl_direct", ref H5Pget_fapl_directCache)(fapl_id, ref alignment, ref block_size, ref cbuf_size);
 #else
-            var function = (delegate* unmanaged[Cdecl]<hid_t, size_t*, size_t*, size_t*, herr_t>)NativeDependencies.GetOptionalExport("H5Pget_fapl_direct");
+            var function = (delegate* unmanaged[Cdecl]<hid_t, size_t*, size_t*, size_t*, herr_t>)NativeDependencies.GetOptionalExport("H5Pget_fapl_direct", ref H5Pget_fapl_directCache);
 
             fixed (size_t* alignmentPtr = &alignment, blockSizePtr = &block_size, cbufSizePtr = &cbuf_size)
             {
@@ -1058,15 +1138,26 @@ namespace HDF.PInvoke
         /// <param name="cd_nelmts">Number of elements in
         /// <paramref name="cd_values"/>.</param>
         /// <param name="cd_values">Auxiliary data for the filter.</param>
-        /// <param name="namelen">Anticipated number of characters in
+        /// <param name="namelen">Capacity in UTF-8 bytes of
         /// <paramref name="name"/>.</param>
         /// <param name="name">Name of the filter.</param>
         /// <param name="filter_config">Bit field.</param>
         /// <returns>Returns the filter identifier if successful. Otherwise
         /// returns a negative value.</returns>
+        /// <exception cref="ArgumentException">A supplied buffer is smaller than its stated capacity.</exception>
+        public static H5Z.filter_t get_filter
+            (hid_t plist_id, uint idx, ref uint flags, ref size_t cd_nelmts, uint[]? cd_values, size_t namelen, byte[]? name, ref uint filter_config)
+        {
+            ValidateFilterCapacity(name, namelen, nameof(name));
+            ValidateFilterCapacity(cd_values, cd_nelmts, nameof(cd_values));
+
+            return get_filter_native(plist_id, idx, ref flags, ref cd_nelmts, cd_values, namelen, name, ref filter_config);
+        }
+
+        /// <summary>Queries the native filter after validating managed output buffers.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pget_filter2"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial H5Z.filter_t get_filter
-            (hid_t plist_id, uint idx, ref uint flags, ref size_t cd_nelmts, uint[] cd_values, size_t namelen, byte[] name, ref uint filter_config);
+        private static partial H5Z.filter_t get_filter_native
+            (hid_t plist_id, uint idx, ref uint flags, ref size_t cd_nelmts, uint[]? cd_values, size_t namelen, byte[]? name, ref uint filter_config);
 
         /// <summary>
         /// Returns information about a filter in a pipeline.
@@ -1081,14 +1172,23 @@ namespace HDF.PInvoke
         /// <param name="cd_nelmts">Number of elements in
         /// <paramref name="cd_values"/>.</param>
         /// <param name="cd_values">Auxiliary data for the filter.</param>
-        /// <param name="namelen">Anticipated number of characters in
+        /// <param name="namelen">Capacity in UTF-8 bytes of
         /// <paramref name="name"/>.</param>
         /// <param name="name">Name of the filter.</param>
         /// <param name="filter_config">Bit field.</param>
         /// <returns>Returns the filter identifier if successful. Otherwise
         /// returns a negative value.</returns>
+        /// <exception cref="ArgumentException">A supplied buffer is smaller than its stated capacity.</exception>
+        public static H5Z.filter_t get_filter2(hid_t plist_id, uint filter, ref uint flags, ref hsize_t cd_nelmts, uint* cd_values, size_t namelen, byte[]? name, ref uint filter_config)
+        {
+            ValidateFilterCapacity(name, namelen, nameof(name));
+
+            return get_filter2_native(plist_id, filter, ref flags, ref cd_nelmts, cd_values, namelen, name, ref filter_config);
+        }
+
+        /// <summary>Queries the native filter after validating managed output buffers.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pget_filter2"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial H5Z.filter_t get_filter2(hid_t plist_id, uint filter, ref uint flags, ref hsize_t cd_nelmts, uint* cd_values, size_t namelen, byte[] name, ref uint filter_config);
+        private static partial H5Z.filter_t get_filter2_native(hid_t plist_id, uint filter, ref uint flags, ref hsize_t cd_nelmts, uint* cd_values, size_t namelen, byte[]? name, ref uint filter_config);
 
         /// <summary>
         /// Returns information about the specified filter.
@@ -1102,15 +1202,35 @@ namespace HDF.PInvoke
         /// <param name="cd_nelmts">Number of elements in
         /// <paramref name="cd_values"/>.</param>
         /// <param name="cd_values">Auxiliary data for the filter.</param>
-        /// <param name="namelen">Anticipated number of characters in
+        /// <param name="namelen">Capacity in UTF-8 bytes of
         /// <paramref name="name"/>.</param>
         /// <param name="name">Name of the filter.</param>
         /// <param name="filter_config">Bit field.</param>
         /// <returns>Returns the filter identifier if successful. Otherwise
         /// returns a negative value.</returns>
+        /// <exception cref="ArgumentException">A supplied buffer is smaller than its stated capacity.</exception>
+        public static herr_t get_filter_by_id
+            (hid_t plist_id, H5Z.filter_t filter_id, ref uint flags, ref size_t cd_nelmts, uint[]? cd_values, size_t namelen, byte[]? name, ref uint filter_config)
+        {
+            ValidateFilterCapacity(name, namelen, nameof(name));
+            ValidateFilterCapacity(cd_values, cd_nelmts, nameof(cd_values));
+
+            return get_filter_by_id_native(plist_id, filter_id, ref flags, ref cd_nelmts, cd_values, namelen, name, ref filter_config);
+        }
+
+        /// <summary>Queries the native filter after validating managed output buffers.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pget_filter_by_id2"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t get_filter_by_id
-            (hid_t plist_id, H5Z.filter_t filter_id, ref uint flags, ref size_t cd_nelmts, uint[] cd_values, size_t namelen, byte[] name, ref uint filter_config);
+        private static partial herr_t get_filter_by_id_native
+            (hid_t plist_id, H5Z.filter_t filter_id, ref uint flags, ref size_t cd_nelmts, uint[]? cd_values, size_t namelen, byte[]? name, ref uint filter_config);
+
+        /// <summary>Checks an optional managed buffer against the native element count.</summary>
+        private static void ValidateFilterCapacity(Array? buffer, IntPtr capacity, string parameter)
+        {
+            if (buffer != null && (ulong)capacity.ToInt64() > (ulong)buffer.LongLength)
+            {
+                throw new ArgumentException("The buffer is smaller than the requested capacity.", parameter);
+            }
+        }
 
         /// <summary>
         /// Returns garbage collecting references setting.
@@ -1231,7 +1351,7 @@ namespace HDF.PInvoke
         /// function</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        public static herr_t get_mcdt_search_cb(hid_t ocpypl_id, ref H5O.mcdt_search_cb_t func, ref IntPtr op_data)
+        public static herr_t get_mcdt_search_cb(hid_t ocpypl_id, ref H5O.mcdt_search_cb_t? func, ref IntPtr op_data)
         {
             // Callback outputs are borrowed; convert them only after native success.
             var result = get_mcdt_search_cb_native(ocpypl_id, out var funcPointer, ref op_data);
@@ -1291,23 +1411,43 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful. Otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        public static herr_t get_mdc_log_options(hid_t fapl_id, ref hbool_t is_enabled, StringBuilder location,
+        public static herr_t get_mdc_log_options(hid_t fapl_id, ref hbool_t is_enabled, StringBuilder? location,
             ref size_t location_size, ref hbool_t start_on_access)
         {
-            using (var scratch = Utf8Buffer.Rent(location, location_size))
+            if (location != null && location_size.ToInt64() < 0)
             {
-                fixed (byte* buffer = scratch.Buffer)
-                {
-                    var result = get_mdc_log_options_utf8(fapl_id, ref is_enabled, buffer, ref location_size, ref start_on_access);
-
-                    if (result >= 0)
-                    {
-                        Utf8Buffer.CopyTo(buffer, scratch.Capacity, location);
-                    }
-
-                    return result;
-                }
+                throw new ArgumentOutOfRangeException(nameof(location_size));
             }
+
+            byte enabled = 0, start = 0;
+            var required = IntPtr.Zero;
+            var status = get_mdc_log_options_utf8(fapl_id, ref enabled, null, ref required, ref start);
+            if (status < 0) return status;
+
+            if (location != null && required != IntPtr.Zero && location_size != IntPtr.Zero)
+            {
+                // The native copy length is an input and the returned full length is an output.
+                var copySize = new IntPtr(Math.Min(location_size.ToInt64(), required.ToInt64()));
+                using (var scratch = Utf8Buffer.Rent(location, copySize))
+                    fixed (byte* buffer = scratch.Buffer)
+                    {
+                        status = get_mdc_log_options_utf8(fapl_id, ref enabled, buffer, ref copySize, ref start);
+                        if (status < 0) return status;
+
+                        Utf8Buffer.CopyTo(buffer, scratch.Capacity, location);
+                        required = copySize;
+                    }
+            }
+            else
+            {
+                location?.Clear();
+            }
+
+            is_enabled = enabled;
+            start_on_access = start;
+            location_size = required;
+
+            return status;
         }
 
         /// <summary>
@@ -1400,7 +1540,7 @@ namespace HDF.PInvoke
         /// function.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        public static herr_t get_object_flush_cb(hid_t fapl_id, ref H5F.flush_cb_t func, ref IntPtr udata)
+        public static herr_t get_object_flush_cb(hid_t fapl_id, ref H5F.flush_cb_t? func, ref IntPtr udata)
         {
             // Callback outputs are borrowed; convert them only after native success.
             var result = get_object_flush_cb_native(fapl_id, out var funcPointer, ref udata);
@@ -1559,7 +1699,7 @@ namespace HDF.PInvoke
         /// function.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        public static herr_t get_type_conv_cb(hid_t plist, ref H5T.conv_except_func_t func, ref IntPtr op_data)
+        public static herr_t get_type_conv_cb(hid_t plist, ref H5T.conv_except_func_t? func, ref IntPtr op_data)
         {
             // Callback outputs are borrowed; convert them only after native success.
             var result = get_type_conv_cb_native(plist, out var funcPointer, ref op_data);
@@ -1634,9 +1774,19 @@ namespace HDF.PInvoke
         /// buffer.</param>
         /// <returns>Returns the length of the dataset name if successful;
         /// otherwise returns a negative value.</returns>
+        public static ssize_t get_virtual_dsetname(hid_t dcpl_id, size_t index, byte[]? name, size_t size)
+        {
+            if (size.ToInt64() < 0 || name != null && size.ToInt64() > name.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size));
+            }
+
+            return get_virtual_dsetname_array_native(dcpl_id, index, name, size);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pget_virtual_dsetname"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial ssize_t get_virtual_dsetname
-            (hid_t dcpl_id, size_t index, byte[] name, size_t size);
+        private static partial ssize_t get_virtual_dsetname_array_native(hid_t dcpl_id, size_t index, byte[]? name, size_t size);
 
         /// <summary>
         /// Gets the name of a source dataset used in the mapping.
@@ -1652,7 +1802,7 @@ namespace HDF.PInvoke
         /// <returns>Returns the length of the dataset name if successful;
         /// otherwise returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        public static ssize_t get_virtual_dsetname(hid_t dcpl_id, size_t index, StringBuilder name, size_t size)
+        public static ssize_t get_virtual_dsetname(hid_t dcpl_id, size_t index, StringBuilder? name, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))
             {
@@ -1689,7 +1839,7 @@ namespace HDF.PInvoke
         /// <returns>Returns the length of the dataset name if successful;
         /// otherwise returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        public static ssize_t get_virtual_filename(hid_t dcpl_id, size_t index, StringBuilder name, size_t size)
+        public static ssize_t get_virtual_filename(hid_t dcpl_id, size_t index, StringBuilder? name, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))
             {
@@ -1724,7 +1874,7 @@ namespace HDF.PInvoke
         /// prefix string will be stored in <paramref name="prefix"/> if
         /// successful. Otherwise returns a negative value and the contents of
         /// <paramref name="prefix"/> will be undefined.</returns>
-        public static ssize_t get_virtual_prefix(hid_t dapl, StringBuilder prefix, size_t size)
+        public static ssize_t get_virtual_prefix(hid_t dapl, StringBuilder? prefix, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(prefix, size))
             {
@@ -1826,7 +1976,7 @@ namespace HDF.PInvoke
         /// <code>NULL</code>.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        public static herr_t get_vlen_mem_manager(hid_t plist, ref H5MM.allocate_t alloc, ref IntPtr alloc_info, ref H5MM.free_t free, ref IntPtr free_info)
+        public static herr_t get_vlen_mem_manager(hid_t plist, ref H5MM.allocate_t? alloc, ref IntPtr alloc_info, ref H5MM.free_t? free, ref IntPtr free_info)
         {
             // Callback outputs are borrowed; convert them only after native success.
             var result = get_vlen_mem_manager_native(plist, out var allocPointer, ref alloc_info, out var freePointer, ref free_info);
@@ -1867,10 +2017,33 @@ namespace HDF.PInvoke
         /// being closed and the property value will be disposed of</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
+        /// <remarks>String inputs use UTF-8. Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static herr_t insert(hid_t plid, string name, size_t size, IntPtr value, prp_set_func_t? set, prp_get_func_t? get, prp_delete_func_t? delete, prp_copy_func_t? copy, prp_compare_func_t? compare, prp_close_func_t? close)
+        {
+            CallbackRoots.ValidateLifetime(set);
+            CallbackRoots.ValidateLifetime(get);
+            CallbackRoots.ValidateLifetime(delete);
+            CallbackRoots.ValidateLifetime(copy);
+            CallbackRoots.ValidateLifetime(compare);
+            CallbackRoots.ValidateLifetime(close);
+            var result = insert_native(plid, name, size, value, set, get, delete, copy, compare, close);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(set);
+                CallbackRoots.Retain(get);
+                CallbackRoots.Retain(delete);
+                CallbackRoots.Retain(copy);
+                CallbackRoots.Retain(compare);
+                CallbackRoots.Retain(close);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pinsert2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t insert
-            (hid_t plid, string name, size_t size, IntPtr value, prp_set_func_t set, prp_get_func_t get, prp_delete_func_t delete, prp_copy_func_t copy, prp_compare_func_t compare, prp_close_func_t close);
+        private static partial herr_t insert_native(hid_t plid, string name, size_t size, IntPtr value, prp_set_func_t? set, prp_get_func_t? get, prp_delete_func_t? delete, prp_copy_func_t? copy, prp_compare_func_t? compare, prp_close_func_t? close);
 
         /// <summary>
         /// Determines whether a property list is a member of a class.
@@ -1922,9 +2095,15 @@ namespace HDF.PInvoke
         /// <param name="cd_values">Auxiliary data for the filter.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <exception cref="ArgumentException">A non-null array has fewer than <paramref name="cd_nelmts"/> elements.</exception>
         public static herr_t modify_filter
-            (hid_t plist_id, H5Z.filter_t filter_id, uint flags, size_t cd_nelmts, uint[] cd_values)
+            (hid_t plist_id, H5Z.filter_t filter_id, uint flags, size_t cd_nelmts, uint[]? cd_values)
         {
+            if (cd_values != null && (ulong)cd_values.LongLength < (ulong)cd_nelmts.ToInt64())
+            {
+                throw new ArgumentException("The cd_values array must contain at least cd_nelmts elements.", nameof(cd_values));
+            }
+
             fixed (uint* cdPtr = cd_values)
             {
                 return modify_filter_native(plist_id, filter_id, flags, cd_nelmts, cdPtr);
@@ -1960,10 +2139,35 @@ namespace HDF.PInvoke
         /// being closed and the property value will be disposed of</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
+        /// <remarks>String inputs use UTF-8. Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static herr_t register(hid_t cls, string name, size_t size, IntPtr default_value, prp_create_func_t? create, prp_set_func_t? set, prp_get_func_t? get, prp_delete_func_t? delete, prp_copy_func_t? copy, prp_compare_func_t? compare, prp_close_func_t? close)
+        {
+            CallbackRoots.ValidateLifetime(create);
+            CallbackRoots.ValidateLifetime(set);
+            CallbackRoots.ValidateLifetime(get);
+            CallbackRoots.ValidateLifetime(delete);
+            CallbackRoots.ValidateLifetime(copy);
+            CallbackRoots.ValidateLifetime(compare);
+            CallbackRoots.ValidateLifetime(close);
+            var result = register_native(cls, name, size, default_value, create, set, get, delete, copy, compare, close);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(create);
+                CallbackRoots.Retain(set);
+                CallbackRoots.Retain(get);
+                CallbackRoots.Retain(delete);
+                CallbackRoots.Retain(copy);
+                CallbackRoots.Retain(compare);
+                CallbackRoots.Retain(close);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pregister2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t register
-            (hid_t cls, string name, size_t size, IntPtr default_value, prp_create_func_t create, prp_set_func_t set, prp_get_func_t get, prp_delete_func_t delete, prp_copy_func_t copy, prp_compare_func_t compare, prp_close_func_t close);
+        private static partial herr_t register_native(hid_t cls, string name, size_t size, IntPtr default_value, prp_create_func_t? create, prp_set_func_t? set, prp_get_func_t? get, prp_delete_func_t? delete, prp_copy_func_t? copy, prp_compare_func_t? compare, prp_close_func_t? close);
 
         /// <summary>
         /// Removes a property from a property list.
@@ -2042,9 +2246,26 @@ namespace HDF.PInvoke
         /// <param name="udata">The user-defined input data.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains the callback until library shutdown. Its state remains caller-owned.</remarks>
+        public static herr_t set_append_flush(hid_t dapl_id, uint ndims, hsize_t[] boundary, H5D.append_cb_t? func, IntPtr udata)
+        {
+            if (boundary == null) throw new ArgumentNullException(nameof(boundary));
+            if (ndims > boundary.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(ndims));
+            }
+
+            CallbackRoots.ValidateLifetime(func);
+            var result = set_append_flush_array_native(dapl_id, ndims, boundary, func, udata);
+            if (result >= 0) CallbackRoots.Retain(func);
+
+            return result;
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_append_flush"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_append_flush
-            (hid_t dapl_id, uint ndims, hsize_t[] boundary, H5D.append_cb_t func, IntPtr udata);
+        private static partial herr_t set_append_flush_array_native(hid_t dapl_id, uint ndims, hsize_t[] boundary, H5D.append_cb_t? func, IntPtr udata);
 
         /// <summary>
         /// Sets tracking and indexing of attribute creation order.
@@ -2103,6 +2324,7 @@ namespace HDF.PInvoke
         /// buffer.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Keep both supplied buffers valid while this property list or a copy can use them.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_buffer"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t set_buffer
             (hid_t plist, hsize_t size, IntPtr tconv, IntPtr bkg);
@@ -2147,9 +2369,20 @@ namespace HDF.PInvoke
         /// of each chunk.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_chunk(hid_t plist_id, int ndims, hsize_t[] dims)
+        {
+            if (dims == null) throw new ArgumentNullException(nameof(dims));
+            if (ndims < 0 || ndims > dims.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(ndims));
+            }
+
+            return set_chunk_array_native(plist_id, ndims, dims);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_chunk"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_chunk
-            (hid_t plist_id, int ndims, hsize_t[] dims);
+        private static partial herr_t set_chunk_array_native(hid_t plist_id, int ndims, hsize_t[] dims);
 
         /// <summary>
         /// Sets the size of the chunks used to store a chunked layout dataset.
@@ -2214,9 +2447,14 @@ namespace HDF.PInvoke
         /// of write aggregation pages.</param>
         /// <returns>Returns a non-negative value if successful. Otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_core_write_tracking(hid_t fapl_id, hbool_t is_enabled, size_t page_size)
+        {
+            return set_core_write_tracking_native(fapl_id, is_enabled == 0 ? (byte)0 : (byte)1, page_size);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_core_write_tracking"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_core_write_tracking
-            (hid_t fapl_id, hbool_t is_enabled, size_t page_size);
+        private static partial herr_t set_core_write_tracking_native(hid_t fapl_id, hbool_t is_enabled, size_t page_size);
 
         /// <summary>
         /// Specifies in property list whether to create missing intermediate
@@ -2281,8 +2519,14 @@ namespace HDF.PInvoke
         /// create minimized dataset object headers</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_dset_no_attrs_hint(hid_t plist_id, hbool_t minimize)
+        {
+            return set_dset_no_attrs_hint_native(plist_id, minimize == 0 ? (byte)0 : (byte)1);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_dset_no_attrs_hint"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_dset_no_attrs_hint(hid_t plist_id, hbool_t minimize);
+        private static partial herr_t set_dset_no_attrs_hint_native(hid_t plist_id, hbool_t minimize);
 
         /// <summary>
         /// Sets whether to enable error-detection when reading a dataset.
@@ -2309,7 +2553,7 @@ namespace HDF.PInvoke
         /// /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_efile_prefix", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t set_efile_prefix
-            (hid_t dapl, string prefix);
+            (hid_t dapl, string? prefix);
 
         /// <summary>
         /// Sets the external link traversal file access flag in a link access
@@ -2336,9 +2580,23 @@ namespace HDF.PInvoke
         /// function.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static herr_t set_elink_cb(hid_t lapl_id, H5L.elink_traverse_t? func, IntPtr op_data)
+        {
+            CallbackRoots.ValidateLifetime(func);
+            var result = set_elink_cb_native(lapl_id, func, op_data);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(func);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_elink_cb"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_elink_cb
-            (hid_t lapl_id, H5L.elink_traverse_t func, IntPtr op_data);
+        private static partial herr_t set_elink_cb_native(hid_t lapl_id, H5L.elink_traverse_t? func, IntPtr op_data);
 
         /// <summary>
         /// Sets a file access property list for use in accessing a file
@@ -2378,7 +2636,7 @@ namespace HDF.PInvoke
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_elink_prefix", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t set_elink_prefix
-            (hid_t lapl_id, string prefix);
+            (hid_t lapl_id, string? prefix);
 
         /// <summary>
         /// Sets estimated number of links and length of link names in a group.
@@ -2403,9 +2661,14 @@ namespace HDF.PInvoke
         /// should be evicted on close.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_evict_on_close(hid_t plist, hbool_t evict_on_close)
+        {
+            return set_evict_on_close_native(plist, evict_on_close == 0 ? (byte)0 : (byte)1);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_evict_on_close"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_evict_on_close
-            (hid_t plist, hbool_t evict_on_close);
+        private static partial herr_t set_evict_on_close_native(hid_t plist, hbool_t evict_on_close);
 
         /// <summary>
         /// Adds an external file to the list of external files.
@@ -2445,9 +2708,14 @@ namespace HDF.PInvoke
         /// write the file contents to disk when the file is closed.</param>
         /// <returns>Returns a non-negative value if successful. Otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_fapl_core(hid_t fapl, IntPtr increment, hbool_t backing_store)
+        {
+            return set_fapl_core_native(fapl, increment, backing_store == 0 ? (byte)0 : (byte)1);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_fapl_core"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_fapl_core
-            (hid_t fapl, IntPtr increment, hbool_t backing_store);
+        private static partial herr_t set_fapl_core_native(hid_t fapl, IntPtr increment, hbool_t backing_store);
 
         /// <summary>
         /// Sets the file access property list to use the family driver.
@@ -2483,9 +2751,10 @@ namespace HDF.PInvoke
         public static herr_t set_fapl_direct(hid_t fapl_id, size_t alignment, size_t block_size, size_t cbuf_size)
         {
 #if NETSTANDARD2_0
-            return NativeDependencies.GetOptionalFunction<set_fapl_direct_delegate>("H5Pset_fapl_direct")(fapl_id, alignment, block_size, cbuf_size);
+            return NativeDependencies.GetOptionalFunction<set_fapl_direct_delegate>("H5Pset_fapl_direct", ref H5Pset_fapl_directCache)(fapl_id, alignment, block_size, cbuf_size);
 #else
-            var function = (delegate* unmanaged[Cdecl]<hid_t, size_t, size_t, size_t, herr_t>)NativeDependencies.GetOptionalExport("H5Pset_fapl_direct");
+            var function = (delegate* unmanaged[Cdecl]<hid_t, size_t, size_t, size_t, herr_t>)NativeDependencies.GetOptionalExport("H5Pset_fapl_direct", ref H5Pset_fapl_directCache);
+
             return function(fapl_id, alignment, block_size, cbuf_size);
 #endif
         }
@@ -2504,7 +2773,7 @@ namespace HDF.PInvoke
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_fapl_log", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t set_fapl_log
-            (hid_t fapl_id, string logfile, UInt64 flags, size_t buf_size);
+            (hid_t fapl_id, string? logfile, UInt64 flags, size_t buf_size);
 
         /// <summary>
         /// Modifies the file access property list to use the
@@ -2533,7 +2802,7 @@ namespace HDF.PInvoke
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_fapl_split", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t set_fapl_split
-            (hid_t fapl_id, string meta_ext, hid_t meta_plist_id, string raw_ext, hid_t raw_plist_id);
+            (hid_t fapl_id, string? meta_ext, hid_t meta_plist_id, string? raw_ext, hid_t raw_plist_id);
 
         /// <summary>
         /// Sets the standard I/O driver.
@@ -2562,9 +2831,10 @@ namespace HDF.PInvoke
         public static herr_t set_fapl_windows(hid_t fapl_id)
         {
 #if NETSTANDARD2_0
-            return NativeDependencies.GetOptionalFunction<set_fapl_windows_delegate>("H5Pset_fapl_windows")(fapl_id);
+            return NativeDependencies.GetOptionalFunction<set_fapl_windows_delegate>("H5Pset_fapl_windows", ref H5Pset_fapl_windowsCache)(fapl_id);
 #else
-            var function = (delegate* unmanaged[Cdecl]<hid_t, herr_t>)NativeDependencies.GetOptionalExport("H5Pset_fapl_windows");
+            var function = (delegate* unmanaged[Cdecl]<hid_t, herr_t>)NativeDependencies.GetOptionalExport("H5Pset_fapl_windows", ref H5Pset_fapl_windowsCache);
+
             return function(fapl_id);
 #endif
         }
@@ -2605,22 +2875,47 @@ namespace HDF.PInvoke
         /// <code>H5FD.file_image_callbacks_t</code> structure.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        /// <remarks>Keep any supplied callback delegates alive for as long as the property list, its copies, or files opened with it may invoke them.</remarks>
+        /// <remarks>Registered callbacks remain rooted until library shutdown. Keep user data valid while a copy or open file can use it.</remarks>
         public static herr_t set_file_image_callbacks
             (hid_t fapl_id, ref H5FD.file_image_callbacks_t callbacks_ptr)
         {
+            // A synchronous user-data callback may replace the caller-owned table.
+            var callbacks = callbacks_ptr;
+            CallbackRoots.ValidateLifetime(callbacks.image_malloc);
+            CallbackRoots.ValidateLifetime(callbacks.image_memcpy);
+            CallbackRoots.ValidateLifetime(callbacks.image_realloc);
+            CallbackRoots.ValidateLifetime(callbacks.image_free);
+            CallbackRoots.ValidateLifetime(callbacks.udata_copy);
+            CallbackRoots.ValidateLifetime(callbacks.udata_free);
             var native = new H5FD.NativeCallbacks
             {
-                image_malloc = callbacks_ptr.image_malloc == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.image_malloc_t>(callbacks_ptr.image_malloc),
-                image_memcpy = callbacks_ptr.image_memcpy == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.image_memcpy_t>(callbacks_ptr.image_memcpy),
-                image_realloc = callbacks_ptr.image_realloc == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.image_realloc_t>(callbacks_ptr.image_realloc),
-                image_free = callbacks_ptr.image_free == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.image_free_t>(callbacks_ptr.image_free),
-                udata_copy = callbacks_ptr.udata_copy == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.udata_copy_t>(callbacks_ptr.udata_copy),
-                udata_free = callbacks_ptr.udata_free == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.udata_free_t>(callbacks_ptr.udata_free),
-                udata = callbacks_ptr.udata
+                image_malloc = callbacks.image_malloc == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.image_malloc_t>(callbacks.image_malloc),
+                image_memcpy = callbacks.image_memcpy == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.image_memcpy_t>(callbacks.image_memcpy),
+                image_realloc = callbacks.image_realloc == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.image_realloc_t>(callbacks.image_realloc),
+                image_free = callbacks.image_free == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.image_free_t>(callbacks.image_free),
+                udata_copy = callbacks.udata_copy == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.udata_copy_t>(callbacks.udata_copy),
+                udata_free = callbacks.udata_free == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate<H5FD.udata_free_t>(callbacks.udata_free),
+                udata = callbacks.udata
             };
             var result = set_file_image_callbacks_native(fapl_id, ref native);
-            GC.KeepAlive(callbacks_ptr);
+
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(callbacks.image_malloc);
+                CallbackRoots.Retain(callbacks.image_memcpy);
+                CallbackRoots.Retain(callbacks.image_realloc);
+                CallbackRoots.Retain(callbacks.image_free);
+                CallbackRoots.Retain(callbacks.udata_copy);
+                CallbackRoots.Retain(callbacks.udata_free);
+            }
+
+            GC.KeepAlive(callbacks.image_malloc);
+            GC.KeepAlive(callbacks.image_memcpy);
+            GC.KeepAlive(callbacks.image_realloc);
+            GC.KeepAlive(callbacks.image_free);
+            GC.KeepAlive(callbacks.udata_copy);
+            GC.KeepAlive(callbacks.udata_free);
+
             return result;
         }
 
@@ -2672,8 +2967,14 @@ namespace HDF.PInvoke
         /// the free space manager will track.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_file_space_strategy(hid_t fcpl, H5F.fspace_strategy_t strategy, hbool_t persist, hsize_t threshold)
+        {
+            return set_file_space_strategy_native(fcpl, strategy, persist == 0 ? (byte)0 : (byte)1, threshold);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_file_space_strategy"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_file_space_strategy(hid_t fcpl, H5F.fspace_strategy_t strategy, hbool_t persist, hsize_t threshold);
+        private static partial herr_t set_file_space_strategy_native(hid_t fcpl, H5F.fspace_strategy_t strategy, hbool_t persist, hsize_t threshold);
 
         /// <summary>
         /// Sets the time when fill values are written to a dataset.
@@ -2716,9 +3017,15 @@ namespace HDF.PInvoke
         /// <param name="cd_values">Auxiliary data for the filter.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <exception cref="ArgumentException">A non-null array has fewer than <paramref name="cd_nelmts"/> elements.</exception>
         public static herr_t set_filter
-            (hid_t plist_id, H5Z.filter_t filter_id, uint flags, size_t cd_nelmts, uint[] cd_values)
+            (hid_t plist_id, H5Z.filter_t filter_id, uint flags, size_t cd_nelmts, uint[]? cd_values)
         {
+            if (cd_values != null && (ulong)cd_values.LongLength < (ulong)cd_nelmts.ToInt64())
+            {
+                throw new ArgumentException("The cd_values array must contain at least cd_nelmts elements.", nameof(cd_values));
+            }
+
             fixed (uint* cdPtr = cd_values)
             {
                 return set_filter_native(plist_id, filter_id, flags, cd_nelmts, cdPtr);
@@ -2739,9 +3046,23 @@ namespace HDF.PInvoke
         /// function.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static herr_t set_filter_callback(hid_t plist, H5Z.filter_func_t? func, IntPtr op_data)
+        {
+            CallbackRoots.ValidateLifetime(func);
+            var result = set_filter_callback_native(plist, func, op_data);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(func);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_filter_callback"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_filter_callback
-            (hid_t plist, H5Z.filter_func_t func, IntPtr op_data);
+        private static partial herr_t set_filter_callback_native(hid_t plist, H5Z.filter_func_t? func, IntPtr op_data);
 
         /// <summary>
         /// Sets up use of the Fletcher32 checksum filter.
@@ -2873,9 +3194,23 @@ namespace HDF.PInvoke
         /// function</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static herr_t set_mcdt_search_cb(hid_t ocpypl_id, H5O.mcdt_search_cb_t? func, IntPtr op_data)
+        {
+            CallbackRoots.ValidateLifetime(func);
+            var result = set_mcdt_search_cb_native(ocpypl_id, func, op_data);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(func);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_mcdt_search_cb"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_mcdt_search_cb
-            (hid_t ocpypl_id, H5O.mcdt_search_cb_t func, IntPtr op_data);
+        private static partial herr_t set_mcdt_search_cb_native(hid_t ocpypl_id, H5O.mcdt_search_cb_t? func, IntPtr op_data);
 
         /// <summary>
         /// Set the initial metadata cache configuration in the indicated File
@@ -2888,9 +3223,17 @@ namespace HDF.PInvoke
         /// configuration.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_mdc_config(hid_t plist_id, ref H5AC.cache_config_t config_ptr)
+        {
+            var config = config_ptr;
+            config.NormalizeBooleans();
+
+            return set_mdc_config_native(plist_id, ref config);
+        }
+
+        /// <summary>Passes the normalized configuration to HDF5.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_mdc_config"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_mdc_config
-            (hid_t plist_id, ref H5AC.cache_config_t config_ptr);
+        private static partial herr_t set_mdc_config_native(hid_t plist_id, ref H5AC.cache_config_t config_ptr);
 
         /// <summary>
         /// Sets the metadata cache image option for a file access property list.
@@ -2902,9 +3245,17 @@ namespace HDF.PInvoke
         /// configuration.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_mdc_image_config(hid_t fapl_id, ref H5AC.cache_image_config_t config_ptr)
+        {
+            var config = config_ptr;
+            config.NormalizeBooleans();
+
+            return set_mdc_image_config_native(fapl_id, ref config);
+        }
+
+        /// <summary>Passes the normalized configuration to HDF5.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_mdc_image_config"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_mdc_image_config
-            (hid_t fapl_id, ref H5AC.cache_image_config_t config_ptr);
+        private static partial herr_t set_mdc_image_config_native(hid_t fapl_id, ref H5AC.cache_image_config_t config_ptr);
 
         /// <summary>
         /// Sets metadata cache logging options.
@@ -2918,9 +3269,12 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful. Otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
+        public static herr_t set_mdc_log_options(hid_t fapl_id, hbool_t is_enabled, string location, hbool_t start_on_access) =>
+            set_mdc_log_options_native(fapl_id, is_enabled == 0 ? (byte)0 : (byte)1, location, start_on_access == 0 ? (byte)0 : (byte)1);
+
+        /// <summary>Passes normalized C boolean flags.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_mdc_log_options", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_mdc_log_options
-            (hid_t fapl_id, hbool_t is_enabled, string location, hbool_t start_on_access);
+        private static partial herr_t set_mdc_log_options_native(hid_t fapl_id, hbool_t is_enabled, string location, hbool_t start_on_access);
 
         /// <summary>
         /// Sets the minimum metadata block size.
@@ -2979,9 +3333,14 @@ namespace HDF.PInvoke
         /// object times are to be tracked</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        public static herr_t set_obj_track_times(hid_t ocpl_id, hbool_t track_times)
+        {
+            return set_obj_track_times_native(ocpl_id, track_times == 0 ? (byte)0 : (byte)1);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_obj_track_times"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_obj_track_times
-            (hid_t ocpl_id, hbool_t track_times);
+        private static partial herr_t set_obj_track_times_native(hid_t ocpl_id, hbool_t track_times);
 
         /// <summary>
         /// Sets a callback function to invoke when an object flush occurs in
@@ -2994,9 +3353,23 @@ namespace HDF.PInvoke
         /// function.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static herr_t set_object_flush_cb(hid_t plist_id, H5F.flush_cb_t? func, IntPtr udata)
+        {
+            CallbackRoots.ValidateLifetime(func);
+            var result = set_object_flush_cb_native(plist_id, func, udata);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(func);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_object_flush_cb"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_object_flush_cb
-            (hid_t plist_id, H5F.flush_cb_t func, IntPtr udata);
+        private static partial herr_t set_object_flush_cb_native(hid_t plist_id, H5F.flush_cb_t? func, IntPtr udata);
 
         /// <summary>
         /// Sets the maximum size for the page buffer and the minimum
@@ -3160,9 +3533,23 @@ namespace HDF.PInvoke
         /// function.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static herr_t set_type_conv_cb(hid_t plist, H5T.conv_except_func_t? func, IntPtr op_data)
+        {
+            CallbackRoots.ValidateLifetime(func);
+            var result = set_type_conv_cb_native(plist, func, op_data);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(func);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_type_conv_cb"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_type_conv_cb
-            (hid_t plist, H5T.conv_except_func_t func, IntPtr op_data);
+        private static partial herr_t set_type_conv_cb_native(hid_t plist, H5T.conv_except_func_t? func, IntPtr op_data);
 
         /// <summary>
         /// Sets user block size.
@@ -3208,7 +3595,7 @@ namespace HDF.PInvoke
         /// /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_virtual_prefix", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t set_virtual_prefix
-            (hid_t dapl, string prefix);
+            (hid_t dapl, string? prefix);
 
         /// <summary>
         /// Sets the maximum number of missing source files and/or datasets
@@ -3258,9 +3645,25 @@ namespace HDF.PInvoke
         /// routine. Contents are ignored if preceding parameter is <code>NULL</code>.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <remarks>Native HDF5 stores the callback addresses in the property list or class and in every copy of it. Callbacks must not throw through native code.
+        /// The wrapper retains registered delegates until library shutdown. Keep caller-owned state valid while HDF5 can invoke them.</remarks>
+        public static herr_t set_vlen_mem_manager(hid_t plist, H5MM.allocate_t? alloc, IntPtr alloc_info, H5MM.free_t? free, IntPtr free_info)
+        {
+            CallbackRoots.ValidateLifetime(alloc);
+            CallbackRoots.ValidateLifetime(free);
+            var result = set_vlen_mem_manager_native(plist, alloc, alloc_info, free, free_info);
+            if (result >= 0)
+            {
+                CallbackRoots.Retain(alloc);
+                CallbackRoots.Retain(free);
+            }
+
+            return result;
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_vlen_mem_manager"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t set_vlen_mem_manager
-            (hid_t plist, H5MM.allocate_t alloc, IntPtr alloc_info, H5MM.free_t free, IntPtr free_info);
+        internal static partial herr_t set_vlen_mem_manager_native(hid_t plist, H5MM.allocate_t? alloc, IntPtr alloc_info, H5MM.free_t? free, IntPtr free_info);
 
         /// <summary>
         /// Removes a property from a property list class.

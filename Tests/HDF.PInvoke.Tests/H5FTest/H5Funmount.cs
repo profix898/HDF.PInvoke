@@ -28,16 +28,19 @@ namespace UnitTests
         public void H5FunmountTest1()
         {
             var mount_point = H5G.create(m_v0_class_file, "UA");
+
             Assert.IsTrue(mount_point >= 0);
             Assert.IsTrue(H5G.close(mount_point) >= 0);
             Assert.IsTrue(H5F.mount(m_v0_class_file, "UA", m_v0_test_file) >= 0);
 
             mount_point = H5G.create(m_v0_class_file, "UB");
+
             Assert.IsTrue(mount_point >= 0);
             Assert.IsTrue(H5G.close(mount_point) >= 0);
             Assert.IsTrue(H5F.mount(m_v0_class_file, "UB", m_v2_test_file) >= 0);
 
             mount_point = H5G.create(m_v2_class_file, "UC");
+
             Assert.IsTrue(mount_point >= 0);
             Assert.IsTrue(H5G.close(mount_point) >= 0);
             Assert.IsTrue(H5F.mount(m_v2_class_file, "UC", m_v0_class_file) >= 0);

@@ -28,18 +28,22 @@ namespace UnitTests
         public void H5Gcreate_anonTest1()
         {
             var gid = H5G.create_anon(m_v0_test_file);
+
             Assert.IsTrue(gid > 0);
 
             var gid1 = H5G.create_anon(gid);
+
             Assert.IsTrue(gid1 > 0);
 
             Assert.IsTrue(H5G.close(gid1) >= 0);
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create_anon(m_v2_test_file);
+
             Assert.IsTrue(gid > 0);
 
             gid1 = H5G.create_anon(gid);
+
             Assert.IsTrue(gid1 > 0);
 
             Assert.IsTrue(H5G.close(gid1) >= 0);
@@ -54,6 +58,7 @@ namespace UnitTests
         {
             var file = Utilities.RandomInvalidHandle();
             var gid = H5G.create_anon(file);
+
             Assert.IsTrue(gid < 0);
         }
     }

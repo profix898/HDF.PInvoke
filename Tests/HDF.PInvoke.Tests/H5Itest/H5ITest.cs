@@ -30,19 +30,23 @@ namespace UnitTests
         /// Creates the native resources shared by this test fixture.
         /// </summary>
         [ClassInitialize()]
-        public static void ClassInit(TestContext testContext)
+        public static void ClassInit(TestContext _)
         {
             // create test files which persists across file tests
             m_v0_class_file = Utilities.H5TempFile(ref m_v0_class_file_name,
                 H5F.libver_t.EARLIEST);
+
             Assert.IsTrue(m_v0_class_file >= 0);
             m_v2_class_file = Utilities.H5TempFile(ref m_v2_class_file_name);
+
             Assert.IsTrue(m_v2_class_file >= 0);
 
             m_lcpl = H5P.create(H5P.LINK_CREATE);
+
             Assert.IsTrue(H5P.set_create_intermediate_group(m_lcpl, 1) >= 0);
 
             m_lcpl_utf8 = H5P.copy(m_lcpl);
+
             Assert.IsTrue(
                 H5P.set_char_encoding(m_lcpl_utf8, H5T.cset_t.UTF8) >= 0);
         }
@@ -58,9 +62,11 @@ namespace UnitTests
             // create test-local files
             m_v0_test_file = Utilities.H5TempFile(ref m_v0_test_file_name,
                 H5F.libver_t.EARLIEST);
+
             Assert.IsTrue(m_v0_test_file >= 0);
 
             m_v2_test_file = Utilities.H5TempFile(ref m_v2_test_file_name);
+
             Assert.IsTrue(m_v2_test_file >= 0);
         }
 
@@ -148,18 +154,5 @@ namespace UnitTests
         /// </summary>
         private static string[] m_utf8strings = new string[] { "Ελληνικά", "日本語", "العربية", "экземпляр", "סקרן" };
 
-        // Callback for H5I.search
-        /// <summary>
-        /// Provides the dataset-iteration callback used to verify native callback dispatch.
-        /// </summary>
-        public int DelegateMethod
-            (
-            IntPtr obj,
-            hid_t id,
-            IntPtr key
-            )
-        {
-            return 0;
-        }
     }
 }

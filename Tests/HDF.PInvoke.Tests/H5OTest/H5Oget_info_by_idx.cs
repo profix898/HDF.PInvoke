@@ -36,6 +36,7 @@ namespace UnitTests
                 H5G.close(H5G.create(m_v0_test_file, "AAAA")) >= 0);
 
             var info = new H5O.info_t();
+
             Assert.IsTrue(H5O.get_info_by_idx(m_v0_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, 2, ref info) >= 0);
             Assert.IsTrue(info.type == H5O.type_t.GROUP);
@@ -50,6 +51,7 @@ namespace UnitTests
                 H5G.close(H5G.create(m_v2_test_file, "AAAA")) >= 0);
 
             info = new H5O.info_t();
+
             Assert.IsTrue(H5O.get_info_by_idx(m_v2_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, 2, ref info) >= 0);
             Assert.IsTrue(info.type == H5O.type_t.GROUP);
@@ -62,6 +64,7 @@ namespace UnitTests
         public void H5Oget_info_by_idxTest2()
         {
             var info = new H5O.info_t();
+
             Assert.IsFalse(
                 H5O.get_info_by_idx(Utilities.RandomInvalidHandle(), "A",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, 44, ref info) >= 0);

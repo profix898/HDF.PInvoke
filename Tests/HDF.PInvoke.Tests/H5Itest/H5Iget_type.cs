@@ -29,12 +29,14 @@ namespace UnitTests
         {
             Assert.IsTrue(H5I.get_type(m_v0_class_file) == H5I.type_t.FILE);
             var gid = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(gid > 0);
             Assert.IsTrue(H5I.get_type(gid) == H5I.type_t.GROUP);
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             Assert.IsTrue(H5I.get_type(m_v2_class_file) == H5I.type_t.FILE);
             gid = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(gid > 0);
             Assert.IsTrue(H5I.get_type(gid) == H5I.type_t.GROUP);
             Assert.IsTrue(H5G.close(gid) >= 0);

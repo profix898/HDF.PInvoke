@@ -25,8 +25,7 @@ CMakeUserPresets.json
 !/Build/*.props
 !/Build/Alpine/
 /Build/Alpine/*
-!/Build/Alpine/alpine.sh
-!/Build/Alpine/Alpine.Dockerfile
+!/Build/Alpine/*.sh
 
 # Local IDE state and package caches.
 .vs/

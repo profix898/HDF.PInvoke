@@ -17,12 +17,14 @@ namespace UnitTests
             Func<long, T, IntPtr, int> set, Action<T> invoke) where T : Delegate
         {
             var list = H5P.create(propertyClass);
+
             Assert.IsTrue(list >= 0);
 
             try
             {
                 var actual = callback;
                 var state = new IntPtr(123);
+
                 Assert.IsTrue(get(list, ref actual, ref state) >= 0);
                 Assert.IsNull(actual);
                 Assert.AreEqual(IntPtr.Zero, state);
@@ -35,6 +37,7 @@ namespace UnitTests
 
                 // Native failure must not replace an existing managed callback with a null pointer.
                 var retained = actual;
+
                 Assert.IsTrue(get(-1, ref actual, ref state) < 0);
                 Assert.AreSame(retained, actual);
             }
@@ -50,12 +53,14 @@ namespace UnitTests
         public void AppendGetterValidatesBoundaryBuffer()
         {
             var list = H5P.create(H5P.DATASET_ACCESS);
+
             Assert.IsTrue(list >= 0);
 
             try
             {
                 H5D.append_cb_t callback = null;
                 var state = IntPtr.Zero;
+
                 Assert.ThrowsExactly<ArgumentException>(() => H5P.get_append_flush(list, 2, new ulong[1], ref callback, ref state));
                 Assert.IsTrue(H5P.get_append_flush(list, 2, null, ref callback, ref state) >= 0);
                 Assert.IsNull(callback);
@@ -71,6 +76,7 @@ namespace UnitTests
         public void ErrorCallbackGetterReturnsAndClearsNativeCallback()
         {
             var stack = H5E.create_stack();
+
             Assert.IsTrue(stack >= 0);
             H5E.auto_t callback = (id, state) => 29;
 
@@ -79,6 +85,7 @@ namespace UnitTests
                 Assert.IsTrue(H5E.set_auto(stack, callback, new IntPtr(41)) >= 0);
                 H5E.auto_t actual = null;
                 var state = IntPtr.Zero;
+
                 Assert.IsTrue(H5E.get_auto(stack, ref actual, ref state) >= 0);
                 Assert.IsNotNull(actual);
                 Assert.AreEqual(new IntPtr(41), state);
@@ -90,6 +97,7 @@ namespace UnitTests
             finally
             {
                 H5E.close_stack(stack);
+
                 GC.KeepAlive(callback);
             }
         }
@@ -103,11 +111,13 @@ namespace UnitTests
                                     {
                                         Assert.AreEqual((IntPtr)40, childObject);
                                         *(uint*)flagsPtr = 17;
+
                                         return 19;
                                     };
             RoundTrip(H5P.LINK_ACCESS, callback, H5P.get_elink_cb, H5P.set_elink_cb, actual =>
             {
                 uint flags = 0;
+
                 Assert.AreEqual(19, actual((IntPtr)10, (IntPtr)20, (IntPtr)30, (IntPtr)40, (IntPtr)(&flags), 0, IntPtr.Zero));
                 Assert.AreEqual(17u, flags);
             });
@@ -145,6 +155,7 @@ namespace UnitTests
         public void VariableLengthMemoryGetterPreservesBothCallbacks()
         {
             var list = H5P.create(H5P.DATASET_XFER);
+
             Assert.IsTrue(list >= 0);
             H5MM.allocate_t allocate = (size, state) => Marshal.AllocHGlobal(size);
             H5MM.free_t release = (pointer, state) => Marshal.FreeHGlobal(pointer);
@@ -154,6 +165,7 @@ namespace UnitTests
                 var actualAllocate = allocate;
                 var actualRelease = release;
                 IntPtr allocationState = IntPtr.Zero, releaseState = IntPtr.Zero;
+
                 Assert.IsTrue(H5P.get_vlen_mem_manager(list, ref actualAllocate, ref allocationState, ref actualRelease, ref releaseState) >= 0);
                 Assert.IsNull(actualAllocate);
                 Assert.IsNull(actualRelease);
@@ -163,6 +175,7 @@ namespace UnitTests
                 Assert.AreEqual(new IntPtr(31), allocationState);
                 Assert.AreEqual(new IntPtr(37), releaseState);
                 var memory = actualAllocate(new IntPtr(16), allocationState);
+
                 Assert.AreNotEqual(IntPtr.Zero, memory);
                 actualRelease(memory, releaseState);
             }

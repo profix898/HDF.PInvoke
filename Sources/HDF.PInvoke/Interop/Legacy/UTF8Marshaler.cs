@@ -64,7 +64,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Encodes a string into an owned NUL-terminated UTF-8 allocation, preserving null pointers.
         /// </summary>
-        public unsafe IntPtr MarshalManagedToNative(object value)
+        public unsafe IntPtr MarshalManagedToNative(object? value)
         {
             if (value == null)
             {
@@ -85,6 +85,7 @@ namespace HDF.PInvoke
                 fixed (char* characters = text)
                     Encoding.UTF8.GetBytes(characters, text.Length, (byte*)buffer, length);
                 Marshal.WriteByte(buffer, length, 0);
+
                 return buffer;
             }
             catch
@@ -97,7 +98,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Decodes a borrowed NUL-terminated UTF-8 pointer without taking ownership of its memory.
         /// </summary>
-        public unsafe object MarshalNativeToManaged(IntPtr value)
+        public unsafe object? MarshalNativeToManaged(IntPtr value)
         {
             if (value == IntPtr.Zero)
             {

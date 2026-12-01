@@ -7,6 +7,9 @@ namespace HDF.PInvoke
     /// <summary>Provides native H5TB high-level operations.</summary>
     public unsafe sealed partial class H5TB
     {
+        /// <summary>Minimum field-name buffer length for H5TBget_field_info.</summary>
+        public const int MAX_FIELD_LEN = 255;
+
         /// <summary>Initializes native HDF5 before the first high-level call.</summary>
         static H5TB()
         {

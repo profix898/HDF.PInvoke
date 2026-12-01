@@ -37,6 +37,7 @@ namespace UnitTests
                 Assert.AreEqual(0, H5PT.is_varlen(table));
                 int* input = stackalloc int[2] { 10, 20 };
                 int* output = stackalloc int[2];
+
                 Assert.IsTrue(H5PT.append(table, new UIntPtr(2u), (IntPtr)input) >= 0);
                 Assert.IsTrue(H5PT.get_num_packets(table, out var count) >= 0);
                 Assert.AreEqual(2UL, count);
@@ -51,13 +52,16 @@ namespace UnitTests
                 Assert.IsTrue(H5PT.get_next(table, new UIntPtr(1u), (IntPtr)output) >= 0);
                 Assert.AreEqual(20, output[0]);
                 var dataset = H5PT.get_dataset(table);
+
                 Assert.IsTrue(dataset >= 0 && H5PT.get_type(table) >= 0);
                 ulong previous = 0, current = 0;
+
                 Assert.IsTrue(H5LD.get_dset_dims(dataset, (IntPtr)(&previous)) >= 0);
                 Assert.AreEqual(2UL, previous);
                 Assert.AreEqual(4UL, H5LD.get_dset_type_size(dataset, null).ToUInt64());
                 input[0] = 30;
                 input[1] = 40;
+
                 Assert.IsTrue(H5PT.append(table, new UIntPtr(2u), (IntPtr)input) >= 0);
                 Assert.IsTrue(H5LD.get_dset_dims(dataset, (IntPtr)(&current)) >= 0);
                 Assert.AreEqual(4UL, current);
@@ -65,18 +69,25 @@ namespace UnitTests
                 Assert.AreEqual(30, output[0]);
                 Assert.AreEqual(40, output[1]);
                 var opened = H5PT.open(file, "packets");
+
                 Assert.IsTrue(opened >= 0);
+
                 H5PT.close(opened);
                 var fixedTable = H5PT.create_fl(file, "fixed", H5T.NATIVE_INT, 4, -1);
+
                 Assert.IsTrue(fixedTable >= 0);
+
                 H5PT.close(fixedTable);
                 variableType = H5T.vlen_create(H5T.NATIVE_INT);
                 variableTable = H5PT.create(file, "variable", variableType, 4, H5P.DEFAULT);
+
                 Assert.IsTrue(variableTable >= 0);
                 Assert.IsTrue(H5PT.is_varlen(variableTable) > 0);
                 var packet = new VariablePacket { length = new UIntPtr(2u), data = (IntPtr)input };
+
                 Assert.IsTrue(H5PT.append(variableTable, new UIntPtr(1u), (IntPtr)(&packet)) >= 0);
                 VariablePacket read = default;
+
                 Assert.IsTrue(H5PT.read_packets(variableTable, 0, new UIntPtr(1u), (IntPtr)(&read)) >= 0);
 
                 try
@@ -121,6 +132,7 @@ namespace UnitTests
                 byte* output = stackalloc byte[64];
                 byte* palette = stackalloc byte[6] { 0, 0, 0, 255, 255, 255 };
                 ulong* dimensions = stackalloc ulong[2] { 2, 3 };
+
                 Assert.IsTrue(H5IM.make_image_8bit(file, "indexed", 2, 2, (IntPtr)indexed) >= 0);
                 Assert.IsTrue(H5IM.make_image_24bit(file, "color", 2, 2, "INTERLACE_PIXEL", (IntPtr)color) >= 0);
                 Assert.IsTrue(H5IM.is_image(file, "color") > 0);
@@ -144,11 +156,14 @@ namespace UnitTests
                 Assert.AreEqual(1L, palettes);
                 Assert.IsTrue(H5IM.get_palette_info(file, "indexed", 1, (IntPtr)dimensions) < 0);
                 Assert.IsTrue(H5IM.get_palette(file, "indexed", -1, (IntPtr)output) < 0);
+
                 // A linked dataset with a third dimension is not a valid palette.
                 var malformedSpace = H5S.create_simple(3, new ulong[] { 1, 1, 1 }, null);
                 var malformed = H5D.create(file, "bad_palette", H5T.NATIVE_UCHAR, malformedSpace);
+
                 H5D.close(malformed);
                 H5S.close(malformedSpace);
+
                 Assert.IsTrue(H5IM.link_palette(file, "indexed", "bad_palette") >= 0);
                 Assert.IsTrue(H5IM.get_palette_info(file, "indexed", 1, (IntPtr)dimensions) < 0);
                 Assert.IsTrue(H5IM.get_palette_info(file, "indexed", 0, (IntPtr)dimensions) >= 0);
@@ -188,11 +203,13 @@ namespace UnitTests
                 int* input = stackalloc int[2] { 1, 2 };
                 int* output = stackalloc int[8];
                 var fill = -1;
+
                 Assert.IsTrue(H5TB.make_table("title", file, "first", 1, 2, width, (IntPtr)(&fieldName), (IntPtr)(&offset), (IntPtr)(&type), 2, (IntPtr)(&fill), 0, (IntPtr)input) >= 0);
                 Assert.IsTrue(H5TB.get_table_info(file, "first", out var fields, out var records) >= 0);
                 Assert.AreEqual(1UL, fields);
                 Assert.AreEqual(2UL, records);
                 UIntPtr fieldWidth = UIntPtr.Zero, fieldOffset = UIntPtr.Zero;
+
                 Assert.IsTrue(H5TB.get_field_info(file, "first", (IntPtr)(&outputName), (IntPtr)(&fieldWidth), (IntPtr)(&fieldOffset), out var recordWidth) >= 0);
                 Assert.AreEqual("value", Marshal.PtrToStringAnsi(outputName));
                 Assert.AreEqual(4UL, fieldWidth.ToUInt64());
@@ -214,13 +231,17 @@ namespace UnitTests
 
                 input[0] = 3;
                 input[1] = 4;
+
                 Assert.IsTrue(H5TB.append_records(file, "first", 2, width, (IntPtr)(&offset), (IntPtr)(&width), (IntPtr)input) >= 0);
                 input[0] = 5;
+
                 Assert.IsTrue(H5TB.write_records(file, "first", 0, 1, width, (IntPtr)(&offset), (IntPtr)(&width), (IntPtr)input) >= 0);
                 input[0] = 6;
+
                 Assert.IsTrue(H5TB.write_fields_name(file, "first", "value", 1, 1, width, (IntPtr)(&offset), (IntPtr)(&width), (IntPtr)input) >= 0);
                 var index = 0;
                 input[0] = 7;
+
                 Assert.IsTrue(H5TB.write_fields_index(file, "first", 1, (IntPtr)(&index), 2, 1, width, (IntPtr)(&offset), (IntPtr)(&width), (IntPtr)input) >= 0);
                 Assert.IsTrue(H5TB.read_table(file, "first", width, (IntPtr)(&offset), (IntPtr)(&width), (IntPtr)output) >= 0);
 
@@ -237,8 +258,10 @@ namespace UnitTests
                 Assert.AreEqual(4, output[0]);
                 Assert.IsTrue(H5TB.delete_record(file, "first", 3, 1) >= 0);
                 input[0] = 8;
+
                 Assert.IsTrue(H5TB.insert_record(file, "first", 1, 1, width, (IntPtr)(&offset), (IntPtr)(&width), (IntPtr)input) >= 0);
                 input[0] = 9;
+
                 Assert.IsTrue(H5TB.make_table("second", file, "second", 1, 1, width, (IntPtr)(&fieldName), (IntPtr)(&offset), (IntPtr)(&type), 2, IntPtr.Zero, 0, (IntPtr)input) >= 0);
                 Assert.IsTrue(H5TB.add_records_from(file, "first", 0, 1, "second", 1) >= 0);
                 Assert.IsTrue(H5TB.combine_tables(file, "first", file, "second", "combined") >= 0);
@@ -254,6 +277,7 @@ namespace UnitTests
             {
                 Marshal.FreeHGlobal(outputName);
                 Marshal.FreeHGlobal(fieldName);
+
                 H5F.close(file);
                 File.Delete(path);
             }

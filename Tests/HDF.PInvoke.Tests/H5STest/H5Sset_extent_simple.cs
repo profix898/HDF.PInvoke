@@ -32,9 +32,11 @@ namespace UnitTests
         public void H5Sset_extent_simpleTest1()
         {
             var space = H5S.create(H5S.class_t.NULL);
+
             Assert.IsTrue(space > 0);
 
             hsize_t[] dims = { 10, 20, 30 };
+
             Assert.IsTrue(
                 H5S.set_extent_simple(space, 3, dims, null) >= 0);
 

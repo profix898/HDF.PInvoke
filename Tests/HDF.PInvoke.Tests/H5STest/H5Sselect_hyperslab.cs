@@ -33,16 +33,19 @@ namespace UnitTests
         {
             hsize_t[] dims = { 10, 20, 30 };
             var space = H5S.create_simple(dims.Length, dims, dims);
+
             Assert.IsTrue(space > 0);
             hsize_t[] start = { 0, 0, 0 };
             hsize_t[] count = { 1, 1, 1 };
             hsize_t[] block = { 1, 2, 3 };
+
             Assert.IsTrue(
                 H5S.select_hyperslab(space, H5S.seloper_t.SET, start, null,
                 count, block) >= 0);
             Assert.IsTrue(H5S.get_select_hyper_nblocks(space) == 1);
 
             start[1] = 5;
+
             Assert.IsTrue(
                 H5S.select_hyperslab(space, H5S.seloper_t.OR, start, null,
                 count, block) >= 0);

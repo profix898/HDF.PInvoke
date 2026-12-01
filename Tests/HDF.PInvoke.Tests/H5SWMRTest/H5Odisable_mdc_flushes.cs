@@ -31,6 +31,7 @@ namespace UnitTests
         public void H5Odisable_mdc_flushesTestSWMR1()
         {
             var grp = H5G.create(m_v3_test_file_swmr, "/A/B/C", m_lcpl);
+
             Assert.IsTrue(grp >= 0);
             Assert.IsTrue(H5O.disable_mdc_flushes(grp) >= 0);
             Assert.IsTrue(H5G.flush(grp) >= 0);
@@ -44,6 +45,7 @@ namespace UnitTests
         public void H5Odisable_mdc_flushesTestSWMR2()
         {
             var grp = H5G.create(m_v3_test_file_no_swmr, "/A/B/C", m_lcpl);
+
             Assert.IsTrue(grp >= 0);
             Assert.IsTrue(H5O.disable_mdc_flushes(grp) >= 0);
             Assert.IsTrue(H5G.flush(grp) >= 0);
@@ -57,11 +59,14 @@ namespace UnitTests
         public void H5Odisable_mdc_flushesTestSWMR3()
         {
             var grp = H5G.create(m_v3_test_file_swmr, "/A/B/C", m_lcpl);
+
             Assert.IsTrue(grp >= 0);
 
             hbool_t flag = 11;
+
             Assert.IsTrue(H5O.are_mdc_flushes_disabled(grp, ref flag) >= 0);
             Console.WriteLine(flag);
+
             Assert.IsTrue(flag == 0);
 
             Assert.IsTrue(H5O.disable_mdc_flushes(grp) >= 0);

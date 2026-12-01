@@ -1,19 +1,25 @@
 name: build
+
 on:
   push:
     branches: [main, master]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
   native:
     name: Native ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
+
     strategy:
       fail-fast: false
       matrix:
@@ -23,41 +29,109 @@ jobs:
           - { os: ubuntu-24.04, rid: linux-x64 }
           - { os: ubuntu-24.04-arm, rid: linux-arm64 }
           - { os: macos-15, rid: osx-arm64 }
+
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-dotnet@v5
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           global-json-file: global.json
-      - name: Install Linux build tools
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      # The upstream suite dominates the job; reuse a verified runtime while its inputs are unchanged.
+      - &verify-native-revision
+        name: Verify native source revision
+        id: source
+        shell: pwsh
+        run: |
+          [xml]$pins = Get-Content Build/HDF5.props
+          $revision = git -C Native/hdf5 rev-parse HEAD
+
+          if ($LASTEXITCODE -ne 0 -or $revision -ne $pins.Project.PropertyGroup.Hdf5Revision) {
+            throw "HDF5 checkout differs from the pinned revision."
+          }
+
+          "revision=$revision" >> $env:GITHUB_OUTPUT
+
+      - name: Restore verified native runtime
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        id: native-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            Build/Native/runtimes
+            Build/Native/interop/${{ matrix.rid }}
+          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/HDF5Options.cmake', 'Native/Tests/**', 'Build/buildNative.ps1', 'Build/buildManylinux.sh', '.github/workflows/build.yml') }}
+
       - name: Install macOS build tools
         if: runner.os == 'macOS'
         run: brew list ninja || brew install ninja
+
       - name: Build and verify native runtime
+        if: ${{ runner.os != 'Linux' && steps.native-cache.outputs.cache-hit != 'true' }}
         shell: pwsh
         run: |
           $arguments = @{ Rid = '${{ matrix.rid }}'; Jobs = 4 }
-          if ($IsWindows) { $arguments.Generator = 'Visual Studio 18 2026' }
+          if ($IsWindows) {
+            $arguments.Generator = 'Visual Studio 18 2026'
+          }
+
           # MSVC 14.51 crashes on HDF5 ARM64: https://github.com/actions/runner-images/issues/15052
-          if ($arguments.Rid -eq 'win-arm64') { $arguments.Toolset = 'v143,version=14.44' }
+          if ($arguments.Rid -eq 'win-arm64') {
+            $arguments.Toolset = 'v143,version=14.44'
+          }
+
           ./Build/buildNative.ps1 @arguments
+
+      - name: Build and verify native runtime on the glibc baseline
+        if: ${{ runner.os == 'Linux' && steps.native-cache.outputs.cache-hit != 'true' }}
+        run: bash Build/buildManylinux.sh
+
+      - name: Install .NET 11 for full runtime validation
+        if: matrix.rid == 'win-x64'
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Verify formatting and native API inventory
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet format whitespace HDF.PInvoke.slnx --verify-no-changes
+          ./Build/writeApiCoverage.ps1
+          git diff --exit-code -- Docs/API_COVERAGE.md
+
       - name: Verify managed bindings and loader scenarios
         shell: pwsh
         run: |
           ./Build/testManaged.ps1 -Rid ${{ matrix.rid }}
           ./Build/testLegacy.ps1 -Rid ${{ matrix.rid }}
-      - uses: actions/upload-artifact@v7
+
+      - name: Run both binding suites on .NET 11
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        env:
+          DOTNET_ROLL_FORWARD: LatestMajor
+          HDF5_TEST_RUNTIME_MAJOR: 11
+        run: |
+          $env:HDF5_NATIVE_PATH = (Resolve-Path Build/Native/runtimes/win-x64/native).Path
+          foreach ($legacy in 'false', 'true') {
+            dotnet test Tests/HDF.PInvoke.Tests -c Release "-p:HdfLegacy=$legacy" -p:RestoreLockedMode=true
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: native-${{ matrix.rid }}
           path: Build/Native/runtimes/
           if-no-files-found: error
+
       - name: Upload native test logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: logs-${{ matrix.rid }}
           path: |
@@ -67,72 +141,117 @@ jobs:
             Build/Artifacts/tests/**/native-upstream.xml
             Build/Artifacts/tests/**/*.trx
           if-no-files-found: ignore
+
   # Native-architecture Alpine containers exercise musl rather than glibc.
   native-musl:
     name: Native ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
+
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-24.04, rid: linux-musl-x64 }
           - { os: ubuntu-24.04-arm, rid: linux-musl-arm64 }
+
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: recursive
           persist-credentials: false
-      - name: Build Alpine toolchain image
-        run: docker build --build-arg BUILD_UID="$(id -u)" --build-arg BUILD_GID="$(id -g)" -f Build/Alpine/Alpine.Dockerfile -t hdf-pinvoke-alpine Build/Alpine
+
+      - *verify-native-revision
+
+      - name: Restore verified native runtime
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        id: native-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            Build/Native/runtimes
+            Build/Native/interop/${{ matrix.rid }}
+          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/HDF5Options.cmake', 'Native/Tests/**', 'Build/Alpine/**', '.github/workflows/build.yml') }}
+
       - name: Build and test native and managed libraries on musl
-        run: docker run --rm --user "$(id -u):$(id -g)" -e CI=true -v "$PWD:/src" hdf-pinvoke-alpine build
-      - uses: actions/upload-artifact@v7
+        env:
+          REUSE_NATIVE: ${{ steps.native-cache.outputs.cache-hit == 'true' && '1' || '0' }}
+        run: bash Build/Alpine/runAlpine.sh build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: native-${{ matrix.rid }}
           path: Build/Native/runtimes/
           if-no-files-found: error
+
       - name: Upload musl test results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: logs-${{ matrix.rid }}
           path: Build/Artifacts/tests/${{ matrix.rid }}/
           if-no-files-found: ignore
+
+  # Standalone Mono exercises a marshaller that the CoreCLR-hosted legacy tests cannot.
+  mono:
+    needs: native
+    name: Mono linux-x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-linux-x64
+          path: Build/Native/runtimes
+
+      - name: Install Mono and the .NET Framework test runner
+        run: |
+          sudo apt-get update && sudo apt-get install -y mono-devel unzip
+          curl -fsSL -o "$RUNNER_TEMP/testplatform.nupkg" https://api.nuget.org/v3-flatcontainer/microsoft.testplatform/18.10.1/microsoft.testplatform.18.10.1.nupkg
+          echo "94334aea89248fc5796a0e88feef736eb337b1fd7409098bf6e67d342f53a076  $RUNNER_TEMP/testplatform.nupkg" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/testplatform.nupkg" -d "$RUNNER_TEMP/testplatform"
+
+      - name: Run the legacy bindings on Mono
+        shell: pwsh
+        run: ./Build/testMono.ps1 -TestPlatformDirectory "$env:RUNNER_TEMP/testplatform"
+
+      - name: Upload Mono test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: logs-linux-x64-mono
+          path: Build/Artifacts/tests/linux-x64-mono/
+          if-no-files-found: ignore
+
   # Packing waits for every native runtime and its upstream test results.
   collect-native:
     needs: [native, native-musl]
     runs-on: ubuntu-24.04
+
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v5
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           global-json-file: global.json
-      - uses: actions/download-artifact@v8
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: native-*
           merge-multiple: true
           path: Build/Native/runtimes
-      - name: Verify all runtime manifests
-        shell: pwsh
-        run: |
-          $rids = @('win-x64','win-arm64','linux-x64','linux-arm64','osx-arm64')
-          $rids += 'linux-musl-x64','linux-musl-arm64'
-          foreach ($rid in $rids) {
-            $dir = "Build/Native/runtimes/$rid/native"
-            $manifest = Get-Content "$dir/build-info.json" -Raw | ConvertFrom-Json
-            if ($manifest.rid -ne $rid) { throw "Wrong manifest for $rid" }
-            foreach ($file in $manifest.files) {
-              if ((Get-FileHash "$dir/$($file.name)" -Algorithm SHA256).Hash -ne $file.sha256) { throw "Hash mismatch: $rid/$($file.name)" }
-            }
-          }
-      - uses: actions/upload-artifact@v7
-        with:
-          name: hdf5-native-runtimes
-          path: Build/Native/runtimes
-          if-no-files-found: error
+
       - name: Pack all supported native runtimes
         shell: pwsh
         run: |
@@ -140,17 +259,28 @@ jobs:
           $package = (Get-ChildItem Build/Artifacts/packages/*.nupkg).FullName
           ./Build/testPackValidation.ps1 -Package $package
           ./Build/testPackSelection.ps1
-      - uses: actions/upload-artifact@v7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: hdf5-native-runtimes
+          path: Build/Native/runtimes
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nuget-packages-candidate
-          path: Build/Artifacts/packages/*.nupkg
+          path: |
+            Build/Artifacts/packages/*.nupkg
+            Build/Artifacts/packages/*.snupkg
           if-no-files-found: error
+
   # Restore the actual package into clean consumers to verify deployment.
   package-consumer:
     needs: collect-native
     name: Package consumer ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+
     strategy:
       fail-fast: false
       matrix:
@@ -160,71 +290,108 @@ jobs:
           - { os: ubuntu-24.04, rid: linux-x64 }
           - { os: ubuntu-24.04-arm, rid: linux-arm64 }
           - { os: macos-15, rid: osx-arm64 }
+
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v5
+
+      # global.json still selects the SDK; the newer installation supplies a runtime for the roll-forward check.
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           global-json-file: global.json
+          dotnet-version: 11.0.x
+
       - name: Install Linux NativeAOT linker dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
-      - uses: actions/download-artifact@v8
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: nuget-packages-candidate
           path: Build/Artifacts/packages
+
+      - name: Install Mono for the transitive Framework package consumer
+        if: matrix.rid == 'linux-x64'
+        run: sudo apt-get install -y mono-devel
+
       - name: Restore, publish and load a clean package consumer
         shell: pwsh
         run: |
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net8.0
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0
+          ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -RollForward
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net8.0 -Aot
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -Aot
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -Legacy
-          if ('${{ matrix.rid }}' -eq 'win-x64') { ./Build/testPack.ps1 -Rid win-x64 -Framework net472 }
+          ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -Bundle SideBySide
+          ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -Bundle Extract
+          if ('${{ matrix.rid }}' -eq 'linux-x64') {
+            ./Build/testPack.ps1 -Rid linux-x64 -Framework net472 -NoRuntimeIdentifier
+          }
+          if ('${{ matrix.rid }}' -like 'win-*') {
+            ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net472
+            ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net472 -NoRuntimeIdentifier
+            ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net472 -NoRuntimeIdentifier -FrameworkDefaults
+            ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net472 -NoRuntimeIdentifier -FrameworkPlatform ("${{ matrix.rid }}".Split("-")[-1])
+          }
+
   package-consumer-musl:
     needs: collect-native
     name: Package consumer ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-24.04, rid: linux-musl-x64 }
           - { os: ubuntu-24.04-arm, rid: linux-musl-arm64 }
+
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: nuget-packages-candidate
           path: Build/Artifacts/packages
-      - run: docker build --build-arg BUILD_UID="$(id -u)" --build-arg BUILD_GID="$(id -g)" -f Build/Alpine/Alpine.Dockerfile -t hdf-pinvoke-alpine Build/Alpine
+
       - name: Verify clean musl package consumer
-        run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/src" hdf-pinvoke-alpine consumer
+        run: bash Build/Alpine/runAlpine.sh consumer
+
   # Only promote an archive after every platform has consumed that exact candidate.
   validate-package:
-    needs: [collect-native, package-consumer, package-consumer-musl]
+    needs: [collect-native, package-consumer, package-consumer-musl, mono]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: nuget-packages-candidate
           path: Build/Artifacts/packages
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
       - name: Validate the final archive
         shell: pwsh
         run: |
           $package = (Get-ChildItem Build/Artifacts/packages/*.nupkg).FullName
           ./Build/validatePack.ps1 -Package $package
-      - uses: actions/upload-artifact@v7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nuget-packages
-          path: Build/Artifacts/packages/*.nupkg
+          path: |
+            Build/Artifacts/packages/*.nupkg
+            Build/Artifacts/packages/*.snupkg
           if-no-files-found: error

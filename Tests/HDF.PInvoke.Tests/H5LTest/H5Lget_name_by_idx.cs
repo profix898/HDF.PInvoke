@@ -43,12 +43,14 @@ namespace UnitTests
             var buf_size = IntPtr.Zero;
             var size = H5L.get_name_by_idx(m_v0_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, 1, null, buf_size);
+
             Assert.IsTrue(size.ToInt32() == 2);
             buf_size = new IntPtr(size.ToInt32() + 1);
             var nameBuilder = new StringBuilder(buf_size.ToInt32());
             size = H5L.get_name_by_idx(m_v0_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, 1, nameBuilder,
                 buf_size);
+
             Assert.IsTrue(nameBuilder.ToString() == "AB");
 
             Assert.IsTrue(
@@ -64,12 +66,14 @@ namespace UnitTests
             buf_size = IntPtr.Zero;
             size = H5L.get_name_by_idx(m_v2_test_file, ".", H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, 1, null, buf_size);
+
             Assert.IsTrue(size.ToInt32() == 2);
             buf_size = new IntPtr(size.ToInt32() + 1);
             nameBuilder = new StringBuilder(buf_size.ToInt32());
             size = H5L.get_name_by_idx(m_v2_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, 1, nameBuilder,
                 buf_size);
+
             Assert.IsTrue(nameBuilder.ToString() == "AB");
         }
 
@@ -80,6 +84,7 @@ namespace UnitTests
         public void H5Lget_name_by_idxTest2()
         {
             var lcpl = H5P.copy(m_lcpl);
+
             Assert.IsTrue(lcpl >= 0);
             Assert.IsTrue(H5P.set_char_encoding(lcpl, H5T.cset_t.UTF8) >= 0);
 

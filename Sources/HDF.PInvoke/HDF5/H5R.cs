@@ -156,9 +156,19 @@ namespace HDF.PInvoke
         /// <returns>Returns the length of the name if successful, returning 0
         /// (zero) if no name is associated with the identifier. Otherwise
         /// returns a negative value.</returns>
+        public static ssize_t get_name(hid_t loc_id, type_t ref_type, IntPtr refer, byte[]? name, size_t size)
+        {
+            if (size.ToInt64() < 0 || name != null && size.ToInt64() > name.LongLength)
+            {
+                throw new ArgumentOutOfRangeException(nameof(size));
+            }
+
+            return get_name_array_native(loc_id, ref_type, refer, name, size);
+        }
+
+        /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rget_name"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial ssize_t get_name
-            (hid_t loc_id, type_t ref_type, IntPtr refer, byte[] name, size_t size);
+        private static partial ssize_t get_name_array_native(hid_t loc_id, type_t ref_type, IntPtr refer, byte[]? name, size_t size);
 
         /// <summary>
         /// Retrieves a name for a referenced object.
@@ -177,7 +187,7 @@ namespace HDF.PInvoke
         /// (zero) if no name is associated with the identifier. Otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        public static ssize_t get_name(hid_t loc_id, type_t ref_type, IntPtr refer, StringBuilder name,
+        public static ssize_t get_name(hid_t loc_id, type_t ref_type, IntPtr refer, StringBuilder? name,
             size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(name, size))

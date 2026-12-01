@@ -30,6 +30,7 @@ namespace UnitTests
         public void H5Pset_object_flush_cbTestSWMR1()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
 
             H5F.flush_cb_t cb = flush_func;
@@ -47,6 +48,7 @@ namespace UnitTests
         public void H5Pset_object_flush_cbTestSWMR2()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
 
             H5F.flush_cb_t cb = flush_func;

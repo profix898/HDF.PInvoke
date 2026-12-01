@@ -28,21 +28,25 @@ namespace UnitTests
         {
             var att = H5A.create(m_v0_class_file, "NA", H5T.IEEE_F32BE,
                                                                 m_space_null);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v2_class_file, "NA", H5T.IEEE_F32BE,
                m_space_null);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v0_class_file, "SA", H5T.IEEE_F32BE,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v2_class_file, "SA", H5T.IEEE_F32BE,
                m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
         }
@@ -72,17 +76,20 @@ namespace UnitTests
         {
             var otype = H5T.create(H5T.class_t.OPAQUE,
                                                                 new IntPtr(1024 * 1024));
+
             Assert.IsTrue(otype >= 0);
 
             // the 1.8 version of the file format supports large attributes
             var att = H5A.create(m_v2_test_file, "large attribute", otype,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             // the older version does not
             att = H5A.create(m_v0_test_file, "large attribute", otype,
                 m_space_scalar);
+
             Assert.IsFalse(att >= 0);
 
             Assert.IsTrue(H5T.close(otype) >= 0);

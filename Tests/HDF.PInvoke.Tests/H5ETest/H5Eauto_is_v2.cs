@@ -27,8 +27,10 @@ namespace UnitTests
         public void H5Eauto_is_v2Test1()
         {
             var est = H5E.create_stack();
+
             Assert.IsTrue(est >= 0);
             uint version = 0;
+
             Assert.IsTrue(H5E.auto_is_v2(est, ref version) >= 0);
             Assert.IsTrue(version == 1);
             Assert.IsTrue(H5E.close_stack(est) >= 0);
@@ -41,6 +43,7 @@ namespace UnitTests
         public void H5Eauto_is_v2Test2()
         {
             uint version = 0;
+
             Assert.IsFalse(
                 H5E.auto_is_v2(Utilities.RandomInvalidHandle(), ref version) >= 0);
         }

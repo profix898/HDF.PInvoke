@@ -38,6 +38,7 @@ namespace UnitTests
                 "ABC", m_lcpl) >= 0);
 
             var info = new H5L.info_t();
+
             Assert.IsTrue(H5L.get_info_by_idx(m_v0_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, 1, ref info) >= 0);
             Assert.IsTrue(info.type == H5L.type_t.EXTERNAL);

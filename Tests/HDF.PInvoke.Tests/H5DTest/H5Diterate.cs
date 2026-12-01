@@ -39,12 +39,14 @@ namespace UnitTests
 
             hsize_t[] dims = { 10 };
             var space = H5S.create_simple(1, dims, null);
+
             Assert.IsTrue(space >= 0);
             Assert.IsTrue(H5S.select_all(space) >= 0);
 
             var buf_hnd = GCHandle.Alloc(buf, GCHandleType.Pinned);
 
             H5D.operator_t cb = DelegateMethod;
+
             Assert.IsTrue(
                 H5D.iterate(buf_hnd.AddrOfPinnedObject(), H5T.NATIVE_INT,
                 space, cb, count_ptr) >= 0);
@@ -52,6 +54,7 @@ namespace UnitTests
             buf_hnd.Free();
 
             var count = Marshal.ReadInt32(count_ptr);
+
             // expect the sum of the buffer elements
             Assert.IsTrue(count == 45);
 

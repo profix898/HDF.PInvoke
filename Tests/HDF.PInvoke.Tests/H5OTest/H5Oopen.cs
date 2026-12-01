@@ -30,12 +30,14 @@ namespace UnitTests
             Assert.IsTrue(
                                                                 H5G.close(H5G.create(m_v0_test_file, "A/B/C", m_lcpl)) >= 0);
             var obj = H5O.open(m_v0_test_file, "A/B");
+
             Assert.IsTrue(obj >= 0);
             Assert.IsTrue(H5O.close(obj) >= 0);
 
             Assert.IsTrue(
                 H5G.close(H5G.create(m_v2_test_file, "A/B/C", m_lcpl)) >= 0);
             obj = H5O.open(m_v2_test_file, "A/B");
+
             Assert.IsTrue(obj >= 0);
             Assert.IsTrue(H5O.close(obj) >= 0);
         }

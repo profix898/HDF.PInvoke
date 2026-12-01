@@ -24,7 +24,7 @@ namespace UnitTests
         /// Initializes HDF5 before the integration test assembly executes.
         /// </summary>
         [AssemblyInitialize()]
-        public static void AssemblyInit(TestContext context)
+        public static void AssemblyInit(TestContext _)
         {
             // open the HDF5 library
             Assert.IsTrue(H5.open() >= 0);

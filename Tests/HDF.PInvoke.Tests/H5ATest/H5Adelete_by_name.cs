@@ -28,21 +28,25 @@ namespace UnitTests
         {
             var att = H5A.create(m_v0_class_file, "DNA", H5T.IEEE_F32BE,
                                                                 m_space_null);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v2_class_file, "DNA", H5T.IEEE_F32BE,
                m_space_null);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v0_class_file, "DSA", H5T.IEEE_F32BE,
                 m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v2_class_file, "DSA", H5T.IEEE_F32BE,
                m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 

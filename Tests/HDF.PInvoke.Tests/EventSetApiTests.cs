@@ -25,6 +25,7 @@ namespace UnitTests
                 var pointer = Marshal.AllocHGlobal(bytes.Length);
                 Marshal.Copy(bytes, 0, pointer, bytes.Length);
                 allocations.Add(pointer);
+
                 return pointer;
             }
 
@@ -57,26 +58,32 @@ namespace UnitTests
             var attrSecond = strings.Add("second");
             var typeName = strings.Add("type");
             var es = H5ES.create();
+
             Assert.IsTrue(es >= 0);
             var owned = new Dictionary<long, Func<long, int>>();
+
             void Wait()
             {
                 Assert.IsTrue(H5ES.wait(es, H5ES.WAIT_FOREVER, out var pending, out var failed) >= 0);
                 Assert.AreEqual(0UL, pending.ToUInt64());
                 Assert.AreEqual((byte)0, failed);
             }
+
             void Check(int result)
             {
                 Assert.IsTrue(result >= 0);
                 Wait();
             }
+
             long Own(long id, Func<long, int> close)
             {
                 Assert.IsTrue(id >= 0);
                 Wait();
                 owned.Add(id, close);
+
                 return id;
             }
+
             void Closed(long id, int result)
             {
                 Check(result);
@@ -107,22 +114,27 @@ namespace UnitTests
                 int* output = stackalloc int[4];
                 Check(H5D.write_async(sourceFile, sourceFunction, line, dataset, H5T.NATIVE_INT, H5S.ALL, H5S.ALL, H5P.DEFAULT, (IntPtr)values, es));
                 Check(H5D.read_async(sourceFile, sourceFunction, line, dataset, H5T.NATIVE_INT, H5S.ALL, H5S.ALL, H5P.DEFAULT, (IntPtr)output, es));
+
                 Assert.AreEqual(40, output[3]);
                 long datasetId = dataset, typeId = H5T.NATIVE_INT, all = H5S.ALL;
                 IntPtr source = (IntPtr)values, destination = (IntPtr)output;
                 Check(H5D.write_multi_async(sourceFile, sourceFunction, line, new UIntPtr(1u), (IntPtr)(&datasetId), (IntPtr)(&typeId), (IntPtr)(&all), (IntPtr)(&all), H5P.DEFAULT, (IntPtr)(&source), es));
                 Check(H5D.read_multi_async(sourceFile, sourceFunction, line, new UIntPtr(1u), (IntPtr)(&datasetId), (IntPtr)(&typeId), (IntPtr)(&all), (IntPtr)(&all), H5P.DEFAULT, (IntPtr)(&destination), es));
+
                 Assert.AreEqual(30, output[2]);
                 ulong extent = 8;
                 Check(H5D.set_extent_async(sourceFile, sourceFunction, line, dataset, (IntPtr)(&extent), es));
                 var attribute = Own(H5A.create_async(sourceFile, sourceFunction, line, dataset, attrName, H5T.NATIVE_INT, scalar, H5P.DEFAULT, H5P.DEFAULT, es), H5A.close);
                 Check(H5A.write_async(sourceFile, sourceFunction, line, attribute, H5T.NATIVE_INT, (IntPtr)values, es));
                 Check(H5A.read_async(sourceFile, sourceFunction, line, attribute, H5T.NATIVE_INT, (IntPtr)output, es));
+
                 Assert.AreEqual(10, output[0]);
                 byte exists = 0;
                 Check(H5A.exists_async(sourceFile, sourceFunction, line, dataset, attrName, (IntPtr)(&exists), es));
+
                 Assert.AreEqual((byte)1, exists);
                 Check(H5A.exists_by_name_async(sourceFile, sourceFunction, line, file, fullDataName, attrName, (IntPtr)(&exists), H5P.DEFAULT, es));
+
                 Assert.AreEqual((byte)1, exists);
                 var attrOpen = Own(H5A.open_async(sourceFile, sourceFunction, line, dataset, attrName, H5P.DEFAULT, es), H5A.close);
                 Closed(attrOpen, H5A.close_async(sourceFile, sourceFunction, line, attrOpen, es));
@@ -140,6 +152,7 @@ namespace UnitTests
                 Own(H5O.open_by_idx_async(sourceFile, sourceFunction, line, group, dot, H5.index_t.NAME, H5.iter_order_t.INC, 0, H5P.DEFAULT, es), H5O.close);
                 byte* info = stackalloc byte[72];
                 Check(H5O.get_info_by_name_async(sourceFile, sourceFunction, line, file, fullDataName, (IntPtr)info, H5O.INFO_ALL, H5P.DEFAULT, es));
+
                 Assert.AreEqual(H5O.type_t.DATASET, H5O.read_info2((IntPtr)info).type);
                 Check(H5O.copy_async(sourceFile, sourceFunction, line, group, dataName, file, strings.Add("copy"), H5P.DEFAULT, H5P.DEFAULT, es));
                 Check(H5O.flush_async(sourceFile, sourceFunction, line, dataset, es));
@@ -153,6 +166,7 @@ namespace UnitTests
                 Check(H5L.create_hard_async(sourceFile, sourceFunction, line, group, dataName, file, hard, H5P.DEFAULT, H5P.DEFAULT, es));
                 Check(H5L.create_soft_async(sourceFile, sourceFunction, line, fullDataName, file, soft, H5P.DEFAULT, H5P.DEFAULT, es));
                 Check(H5L.exists_async(sourceFile, sourceFunction, line, file, hard, (IntPtr)(&exists), H5P.DEFAULT, es));
+
                 Assert.AreEqual((byte)1, exists);
                 ulong index = 0;
                 var visits = 0;
@@ -164,10 +178,13 @@ namespace UnitTests
                     }
 
                     visits++;
+
                     return 0;
                 };
                 Check(H5L.iterate_async(sourceFile, sourceFunction, line, file, H5.index_t.NAME, H5.iter_order_t.INC, (IntPtr)(&index), visitor, IntPtr.Zero, es));
+
                 Assert.IsTrue(visits >= 4);
+
                 GC.KeepAlive(visitor);
                 Check(H5L.delete_async(sourceFile, sourceFunction, line, file, hard, H5P.DEFAULT, es));
                 var links = Own(H5G.create(file, "links"), H5G.close);
@@ -205,16 +222,21 @@ namespace UnitTests
                 file = Own(H5F.open_async(sourceFile, sourceFunction, line, filename, H5F.ACC_RDONLY, H5P.DEFAULT, es), H5F.close);
                 Closed(file, H5F.close_async(sourceFile, sourceFunction, line, file, es));
                 Check(H5ES.get_count(es, out var count));
+
                 Assert.AreEqual(0UL, count.ToUInt64());
                 Check(H5ES.get_op_counter(es, out _));
                 Check(H5ES.get_err_status(es, out var error));
+
                 Assert.AreEqual((byte)0, error);
                 Check(H5ES.get_err_count(es, out count));
+
                 Assert.AreEqual(0UL, count.ToUInt64());
                 Check(H5ES.cancel(es, out count, out error));
+
                 Assert.AreEqual(0UL, count.ToUInt64());
                 H5ES.err_info_t errorInfo = default;
                 Check(H5ES.get_err_info(es, new UIntPtr(1u), (IntPtr)(&errorInfo), out count));
+
                 Assert.AreEqual(0UL, count.ToUInt64());
                 Assert.IsTrue(H5ES.free_err_info(count, (IntPtr)(&errorInfo)) < 0, "HDF5 rejects an empty error record array.");
             }

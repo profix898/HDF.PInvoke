@@ -35,14 +35,17 @@ namespace UnitTests
             var cbuf = new int[36];
 
             var dsp = H5S.create_simple(2, dims, maxdims);
+
             Assert.IsTrue(dsp >= 0);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             Assert.IsTrue(H5P.set_chunk(dcpl, 2, chunk_dims) >= 0);
 
             var dst = H5D.create(m_v3_test_file_no_swmr, "dset",
                 H5T.NATIVE_INT, dsp, H5P.DEFAULT, dcpl);
+
             Assert.IsTrue(dst >= 0);
 
             var hnd = GCHandle.Alloc(cbuf, GCHandleType.Pinned);
@@ -71,14 +74,17 @@ namespace UnitTests
             var cbuf = new int[36];
 
             var dsp = H5S.create_simple(2, dims, maxdims);
+
             Assert.IsTrue(dsp >= 0);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             Assert.IsTrue(H5P.set_chunk(dcpl, 2, chunk_dims) >= 0);
 
             var dst = H5D.create(m_v3_test_file_swmr, "dset",
                 H5T.NATIVE_INT, dsp, H5P.DEFAULT, dcpl);
+
             Assert.IsTrue(dst >= 0);
 
             var hnd = GCHandle.Alloc(cbuf, GCHandleType.Pinned);

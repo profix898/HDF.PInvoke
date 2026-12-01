@@ -35,6 +35,7 @@ namespace UnitTests
                 Encoding.ASCII.GetBytes("shortcut" + "\0")) >= 0);
 
             var group = H5G.open(m_v0_test_file, "A/B/C");
+
             Assert.IsTrue(group >= 0);
             Assert.IsTrue(H5L.delete(group, "D") >= 0);
             Assert.IsTrue(H5G.close(group) >= 0);
@@ -50,6 +51,7 @@ namespace UnitTests
                 Encoding.ASCII.GetBytes("shortcut" + "\0")) >= 0);
 
             group = H5G.open(m_v2_test_file, "A/B/C");
+
             Assert.IsTrue(group >= 0);
             Assert.IsTrue(H5L.delete(group, "D") >= 0);
             Assert.IsTrue(H5G.close(group) >= 0);

@@ -15,91 +15,164 @@ Consumer framework. .NET 8 is published self-contained so its actual runtime is 
 Force the .NET Standard asset in a modern consumer to test legacy loading on Unix.
 .PARAMETER Aot
 Publish a reflection-free NativeAOT consumer and a transitive .NET Standard 2.0 library.
+.PARAMETER Bundle
+Publish a fully trimmed single-file JIT consumer with native libraries beside the app or extracted from the bundle.
+.PARAMETER NoRuntimeIdentifier
+Build an AnyCPU .NET Framework consumer without a runtime identifier, relying on the package's
+MSBuild targets to deploy the Windows native libraries.
+.PARAMETER FrameworkDefaults
+Test a direct Framework package reference using the SDK defaults for platform and runtime identifier.
+.PARAMETER RollForward
+Run the framework-dependent consumer on the newest installed .NET major version.
 .PARAMETER BuildOnly
 Restores and publishes without executing the consumer on this host.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('win-x64', 'win-arm64', 'linux-x64', 'linux-arm64', 'linux-musl-x64', 'linux-musl-arm64', 'osx-arm64')][string]$Rid,
-    [ValidateSet('net8.0', 'net10.0', 'net472')][string]$Framework = 'net8.0',
-    [switch]$Legacy,
-    [switch]$Aot,
-    [switch]$BuildOnly
+  [Parameter(Mandatory)][ValidateSet('win-x64', 'win-arm64', 'linux-x64', 'linux-arm64', 'linux-musl-x64', 'linux-musl-arm64', 'osx-arm64')][string]$Rid,
+  [ValidateSet('net8.0', 'net10.0', 'net472')][string]$Framework = 'net8.0',
+  [switch]$Legacy,
+  [switch]$Aot,
+  [ValidateSet('SideBySide', 'Extract')][string]$Bundle,
+  [switch]$NoRuntimeIdentifier,
+  [switch]$FrameworkDefaults,
+  [ValidateSet("AnyCPU", "x64", "ARM64")][string]$FrameworkPlatform = "AnyCPU",
+  [switch]$RollForward,
+  [switch]$BuildOnly
 )
+
 $ErrorActionPreference = 'Stop'
+# Treat a failing native build or test process as a terminating PowerShell error.
+$PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path $PSScriptRoot -Parent
-function Run([string]$Tool, [string[]]$Arguments) {
-    & $Tool @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "$Tool failed with exit code $LASTEXITCODE" }
+
+$version = dotnet msbuild "$root/Sources/HDF.PInvoke/HDF.PInvoke.csproj" -nologo -getProperty:PackageVersion | Select-Object -Last 1
+
+if ($Framework -eq 'net472' -and $Rid -notin @('win-x64', 'win-arm64', 'linux-x64')) {
+  throw 'Framework package validation requires Windows x64/ARM64 or Linux x64 Mono.'
 }
-[xml]$project = Get-Content "$root/Sources/HDF.PInvoke/HDF.PInvoke.csproj"
-$version = $project.Project.PropertyGroup.Version
-if ($Framework -eq 'net472' -and $Rid -ne 'win-x64') { throw 'Framework package validation requires Windows x64.' }
-if ($Aot -and ($Legacy -or $Framework -eq 'net472')) { throw 'NativeAOT package validation requires a modern .NET consumer.' }
+
+if (($Aot -or $Bundle) -and ($Legacy -or $Framework -eq 'net472' -or ($Aot -and $Bundle))) {
+  throw 'NativeAOT and single-file validation require a modern consumer and mutually exclusive publish modes.'
+}
+
+if ($FrameworkDefaults -and ($Framework -ne 'net472' -or !$Rid.StartsWith('win-') -or !$NoRuntimeIdentifier)) { throw '-FrameworkDefaults requires a Windows net472 consumer without a supplied RID.' }
+
+if ($NoRuntimeIdentifier -and $Framework -ne 'net472') {
+  throw '-NoRuntimeIdentifier applies to .NET Framework consumers.'
+}
+
+if ($RollForward -and ($Aot -or $Bundle -or $Framework -ne 'net10.0')) {
+  throw '-RollForward applies to framework-dependent net10.0 consumers.'
+}
+
 if (-not $BuildOnly) {
-    $arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()
-    $os = if ($IsWindows) { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' }
-    if ($IsLinux -and [Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier.StartsWith('linux-musl-')) { $os = 'linux-musl' }
-    if ($Rid -ne "$os-$arch") { throw 'Run consumers on the target architecture, or use -BuildOnly.' }
+  $arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()
+  $os = if ($IsWindows) { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' }
+  if ($IsLinux -and [Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier.StartsWith('linux-musl-')) {
+    $os = 'linux-musl'
+  }
+  if ($Rid -ne "$os-$arch") {
+    throw 'Run consumers on the target architecture, or use -BuildOnly.'
+  }
 }
-$selfContained = if ($Aot -or $Framework -eq 'net8.0') { 'true' } else { 'false' }
+
+$selfContained = if ($Aot -or $Bundle -or $Framework -eq 'net8.0') { 'true' } else { 'false' }
 $reference = "<PackageReference Include='HDF.PInvoke' Version='$version' />"
 if ($Legacy -and $Framework -ne 'net472') {
-    $reference = @"
+  $reference = @"
 <PackageReference Include="HDF.PInvoke" Version="$version" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
     <Reference Include="HDF.PInvoke">
       <HintPath>`$(PkgHDF_PInvoke)/lib/netstandard2.0/HDF.PInvoke.dll</HintPath>
     </Reference>
 "@
 }
-if ($Framework -eq 'net472') { $reference += "`n    <PackageReference Include='Microsoft.NETFramework.ReferenceAssemblies' Version='1.0.3' PrivateAssets='all' />" }
+
+if ($Framework -eq 'net472') {
+  $reference += "`n    <PackageReference Include='Microsoft.NETFramework.ReferenceAssemblies' Version='1.0.3' PrivateAssets='all' />"
+}
+
 $work = Join-Path $PSScriptRoot "Artifacts/package-consumer/$Rid/$([Guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force $work | Out-Null
 $xmlWork = [Security.SecurityElement]::Escape($work)
 $xmlFeed = [Security.SecurityElement]::Escape("$PSScriptRoot/Artifacts/packages")
-if ($Aot) {
-    New-Item -ItemType Directory -Force "$work/BridgeLib" | Out-Null
-    $bridgeXml = @"
+if ($Aot -or $Bundle -or ($Framework -eq 'net472' -and !$FrameworkDefaults)) {
+  New-Item -ItemType Directory -Force "$work/BridgeLib" | Out-Null
+  $bridgeXml = @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-    <RestorePackagesPath>$xmlWork/packages</RestorePackagesPath>
+    <RestorePackagesPath>$xmlWork-packages</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="HDF.PInvoke" Version="$version" />
   </ItemGroup>
 </Project>
 "@
-    [IO.File]::WriteAllText("$work/BridgeLib/BridgeLib.csproj", $bridgeXml)
-    Copy-Item "$root/Tests/PackageConsumer/TransitiveBridge.cs" "$work/BridgeLib/TransitiveBridge.cs"
-    $reference += "`n    <Compile Remove='BridgeLib/**/*.cs' />`n    <ProjectReference Include='BridgeLib/BridgeLib.csproj' />"
+  [IO.File]::WriteAllText("$work/BridgeLib/BridgeLib.csproj", $bridgeXml)
+  Copy-Item "$root/Tests/PackageConsumer/TransitiveBridge.cs" "$work/BridgeLib/TransitiveBridge.cs"
+  $reference = $reference.Replace("<PackageReference Include='HDF.PInvoke' Version='$version' />", '')
+  $reference += "`n    <Compile Remove='BridgeLib/**/*.cs' />`n    <ProjectReference Include='BridgeLib/BridgeLib.csproj' />"
 }
+
 $searchPaths = if ($Legacy -and $Framework -ne 'net472') { '<AssemblySearchPaths>{HintPathFromItem};{RawFileName}</AssemblySearchPaths>' } else { '' }
 $aotProps = if ($Aot) { "<PublishAot>true</PublishAot>`n    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>`n    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>" } else { "<SelfContained>$selfContained</SelfContained>`n    <UseAppHost>$selfContained</UseAppHost>" }
+
+if ($Bundle) {
+  $extract = ($Bundle -eq 'Extract').ToString().ToLowerInvariant()
+  $aotProps += "<DefineConstants>`$(DefineConstants);BUNDLED_JIT</DefineConstants><PublishSingleFile>true</PublishSingleFile><PublishTrimmed>true</PublishTrimmed><TrimMode>full</TrimMode><IncludeNativeLibrariesForSelfExtract>$extract</IncludeNativeLibrariesForSelfExtract><AllowUnsafeBlocks>true</AllowUnsafeBlocks><TreatWarningsAsErrors>true</TreatWarningsAsErrors>"
+}
+
 # Prioritize the explicit legacy HintPath over NuGet's preferred modern asset during validation.
+$platformOverride = if ($BuildOnly -and $NoRuntimeIdentifier) {
+  $platformName = if ($Rid.StartsWith('win-')) { 'Windows' } else { 'Linux' }
+  "<HdfPInvokeNativePlatform>$platformName</HdfPInvokeNativePlatform>"
+}
+$platformTarget = if ($NoRuntimeIdentifier) {
+  $FrameworkPlatform
+} elseif ($Framework -eq 'net472' -and $Rid -eq 'win-arm64') {
+  'ARM64'
+} elseif ($Rid -eq 'win-x64' -and -not $Aot) {
+  'x64'
+} else {
+  'AnyCPU'
+}
+
 $xml = @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>$Framework</TargetFramework>
-    <PlatformTarget>$(if ($Rid -eq 'win-x64' -and -not $Aot) { 'x64' } else { 'AnyCPU' })</PlatformTarget>
+    <LangVersion>$(if ($Framework -eq 'net8.0') { '12.0' } else { '13.0' })</LangVersion>
+    $platformOverride
+    <Prefer32Bit>false</Prefer32Bit>
+    <PlatformTarget>$platformTarget</PlatformTarget>
     <OutputType>Exe</OutputType>
     $aotProps
     $searchPaths
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-    <RestorePackagesPath>$xmlWork/packages</RestorePackagesPath>
+    <RestorePackagesPath>$xmlWork-packages</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
     $reference
   </ItemGroup>
 </Project>
 "@
+if ($FrameworkDefaults) {
+  $xml = $xml -replace '(?m)^\s*<(Prefer32Bit|PlatformTarget)>[^\r\n]*\r?\n', ''
+  Copy-Item "$root/Tests/PackageConsumer/TransitiveBridge.cs" "$work/TransitiveBridge.cs"
+}
 [IO.File]::WriteAllText("$work/Consumer.csproj", $xml)
-if ($Aot) { Copy-Item "$root/Tests/PackageConsumer/AotProgram.cs" "$work/Program.cs" }
-elseif ($Framework -eq 'net472') { Copy-Item "$root/Tests/PackageConsumer/FrameworkProgram.cs" "$work/Program.cs" }
-else { Copy-Item "$root/Tests/HDF.PInvoke.Smoke/Program.cs", "$root/Tests/HDF.PInvoke.Smoke/LoaderScenarios.cs" -Destination $work }
+if ($Aot -or $Bundle) {
+  Copy-Item "$root/Tests/PackageConsumer/AotProgram.cs" "$work/Program.cs"
+} elseif ($Framework -eq 'net472') {
+  Copy-Item "$root/Tests/PackageConsumer/FrameworkProgram.cs" "$work/Program.cs"
+} else {
+  Copy-Item "$root/Tests/HDF.PInvoke.Smoke/Program.cs", "$root/Tests/HDF.PInvoke.Smoke/LoaderScenarios.cs" -Destination $work
+}
+
 $nuget = @"
 <configuration>
   <packageSources>
@@ -114,47 +187,123 @@ $nuget = @"
 </configuration>
 "@
 [IO.File]::WriteAllText("$work/NuGet.Config", $nuget)
-Run dotnet @('restore', "$work/Consumer.csproj", '-r', $Rid, '--configfile', "$work/NuGet.Config")
-$publishArgs = @('publish', "$work/Consumer.csproj", '-c', 'Release', '-r', $Rid, '--no-restore', '-o', "$work/publish")
-if (-not $Aot) { $publishArgs += @('--self-contained', $selfContained) }
-Run dotnet $publishArgs
-if (Get-ChildItem "$work/publish" -Recurse -Filter 'build-info.json' -ErrorAction SilentlyContinue) {
-    throw 'Package manifest leaked into publish output.'
-}
-if (-not $BuildOnly) {
-    if (-not $IsWindows) { Run chmod @('-R', 'a-w', "$work/publish") }
-    $savedOverride = $env:HDF5_NATIVE_PATH
-    $savedBinding = $env:HDF5_EXPECTED_BINDING
-    $env:HDF5_NATIVE_PATH = $null
-    Push-Location ([IO.Path]::GetTempPath())
-    try {
-        if ($Aot) {
-            $exe = if ($IsWindows) { "$work/publish/Consumer.exe" } else { "$work/publish/Consumer" }
-            Run $exe @()
-            Run $exe @('--dont-atexit')
-            Run $exe @('--recover-loader')
-            Run $exe @('--configure-first')
-            Run $exe @('--missing-direct')
-            Run $exe @('--registered-close')
-        }
-        elseif ($Framework -eq 'net472') {
-            Run "$work/publish/Consumer.exe" @()
-            Run "$work/publish/Consumer.exe" @('--dont-atexit')
-            Run "$work/publish/Consumer.exe" @('--recover-loader')
-            Run "$work/publish/Consumer.exe" @('--configure-first')
-            Run "$work/publish/Consumer.exe" @('--missing-direct')
-        }
-        else {
-            $env:HDF5_EXPECTED_BINDING = if ($Legacy) { 'legacy' } else { 'modern' }
-            foreach ($mode in @('--auto', '--recover-loader', '--registered-close', '--context', '--dont-atexit', '--late-dont-atexit', '--configure-first', '--concurrent-first')) {
-                Run dotnet @("$work/publish/Consumer.dll", $mode)
-            }
-        }
+if ($NoRuntimeIdentifier) {
+  # The SDK infers win-x64 for desktop projects with an explicit PlatformTarget. Exercise true RID-less deployment.
+  [string[]]$ridOverride = if ($FrameworkDefaults) { @() } else { @('-p:RuntimeIdentifier=') }
+  dotnet restore "$work/Consumer.csproj" @ridOverride --configfile "$work/NuGet.Config"
+  dotnet publish "$work/Consumer.csproj" @ridOverride -c Release --no-restore -o "$work/publish"
+  foreach ($name in $(if ($Rid.StartsWith('linux-')) { @('libhdf5.so', 'libhdf5_hl.so') } else { @('hdf5.dll', 'hdf5_hl.dll') })) {
+    if (-not (Test-Path "$work/publish/runtimes/$Rid/native/$name")) {
+      throw "Package targets did not deploy runtimes/$Rid/native/$name."
     }
-    finally { Pop-Location; $env:HDF5_NATIVE_PATH = $savedOverride; $env:HDF5_EXPECTED_BINDING = $savedBinding }
+  }
+  if ($FrameworkPlatform -ne 'AnyCPU') {
+    $other = if ($FrameworkPlatform -eq 'x64') { 'arm64' } else { 'x64' }
+    if (Get-ChildItem "$work/publish/runtimes" -Directory -Filter "*-$other") { throw "Unexpected $other native assets." }
+  }
+} else {
+  dotnet restore "$work/Consumer.csproj" -r $Rid --configfile "$work/NuGet.Config"
+  $publishArgs = @('publish', "$work/Consumer.csproj", '-c', 'Release', '-r', $Rid, '--no-restore', '-o', "$work/publish")
+  if (-not $Aot) { $publishArgs += @('--self-contained', $selfContained) }
+  dotnet @publishArgs
 }
-$consumer = if ($Aot) { if ($IsWindows) { "$work/publish/Consumer.exe" } else { "$work/publish/Consumer" } }
-elseif ($Framework -eq 'net472') { "$work/publish/Consumer.exe" }
+
+if ($Bundle) {
+  $libraries = if ($Rid.StartsWith('win-')) { 'hdf5.dll', 'hdf5_hl.dll' } elseif ($Rid.StartsWith('osx-')) { 'libhdf5.dylib', 'libhdf5_hl.dylib' } else { 'libhdf5.so', 'libhdf5_hl.so' }
+  foreach ($name in $libraries) {
+    $present = @(Get-ChildItem "$work/publish" -Recurse -File -Filter $name).Count -gt 0
+    if ($present -ne ($Bundle -eq 'SideBySide')) { throw "Unexpected native library layout for $Bundle ($name)." }
+  }
+}
+
+if (Get-ChildItem "$work/publish" -Recurse -Filter 'build-info.json' -ErrorAction SilentlyContinue) {
+  throw 'Package manifest leaked into publish output.'
+}
+
+if (-not $BuildOnly) {
+  if (-not $IsWindows) {
+    chmod -R a-w "$work/publish"
+  }
+  $savedRid = $env:HDF5_EXPECTED_RID
+  # An unmanifested AnyCPU Framework executable uses the x64 CLR on Windows ARM64.
+  $env:HDF5_EXPECTED_RID = if ($Framework -eq 'net472' -and $Rid -eq 'win-arm64' -and $NoRuntimeIdentifier -and $FrameworkPlatform -eq 'AnyCPU') {
+    'win-x64'
+  } else {
+    $Rid
+  }
+  $savedOverride = $env:HDF5_NATIVE_PATH
+  $savedBinding = $env:HDF5_EXPECTED_BINDING
+  $savedRollForward = $env:DOTNET_ROLL_FORWARD
+  $savedRuntimeMajor = $env:HDF5_EXPECTED_RUNTIME_MAJOR
+  $env:DOTNET_ROLL_FORWARD = $null
+  $env:HDF5_EXPECTED_RUNTIME_MAJOR = $null
+  $env:HDF5_NATIVE_PATH = $null
+  Push-Location ([IO.Path]::GetTempPath())
+  try {
+    if ($Aot -or $Bundle) {
+      $exe = if ($IsWindows) { "$work/publish/Consumer.exe" } else { "$work/publish/Consumer" }
+      & $exe
+      & $exe --dont-atexit
+      if ($Bundle -ne 'Extract') {
+        & $exe --recover-loader
+        & $exe --configure-first
+      }
+      & $exe --missing-direct
+      & $exe --registered-close
+      $shutdown = & $exe --implicit-close
+      if ($shutdown -notcontains 'PASS: HDF5 closed during managed process exit') { throw 'HDF5 close callback did not run at process exit.' }
+    } elseif ($Framework -eq 'net472') {
+      $frameworkHost = if ($IsLinux) { 'mono' } else { "$work/publish/Consumer.exe" }
+      [string[]]$frameworkArgs = if ($IsLinux) { @("$work/publish/Consumer.exe") } else { @() }
+      & $frameworkHost @frameworkArgs
+      $shutdown = & $frameworkHost @frameworkArgs --implicit-close
+      if ($shutdown -notcontains 'PASS: HDF5 closed during managed process exit') { throw 'HDF5 close callback did not run at process exit.' }
+      & $frameworkHost @frameworkArgs --appcontext
+      & $frameworkHost @frameworkArgs --dont-atexit
+      & $frameworkHost @frameworkArgs --recover-loader
+      # Without a runtime identifier the libraries are under runtimes/, not beside the executable.
+      if (-not $NoRuntimeIdentifier) {
+        & $frameworkHost @frameworkArgs --configure-first
+      }
+      & $frameworkHost @frameworkArgs --missing-direct
+    } else {
+      $env:HDF5_EXPECTED_BINDING = if ($Legacy) { 'legacy' } else { 'modern' }
+      if ($RollForward) {
+        # The net8.0 asset must keep working on runtimes newer than the consumer's target.
+        $newest = (dotnet --list-runtimes | Where-Object { $_ -match '^Microsoft\.NETCore\.App (\d+)\.' } | ForEach-Object { [int]$Matches[1] } | Measure-Object -Maximum).Maximum
+        if ($newest -le 10) {
+          throw 'Install a .NET runtime newer than 10 to test roll-forward.'
+        }
+        $env:DOTNET_ROLL_FORWARD = 'LatestMajor'
+        $env:HDF5_EXPECTED_RUNTIME_MAJOR = "$newest"
+      }
+      foreach ($mode in @('--auto', '--implicit-close', '--recover-loader', '--registered-close', '--context', '--dont-atexit', '--late-dont-atexit', '--configure-first', '--concurrent-first')) {
+        if ($selfContained -eq 'true') {
+          $env:HDF5_EXPECTED_RUNTIME_MAJOR = $Framework.Substring(3).Split('.')[0]
+          $exe = if ($IsWindows) { "$work/publish/Consumer.exe" } else { "$work/publish/Consumer" }
+          & $exe $mode
+        } else {
+          dotnet "$work/publish/Consumer.dll" $mode
+        }
+      }
+    }
+  } finally {
+    Pop-Location
+    $env:HDF5_EXPECTED_RID = $savedRid
+    $env:HDF5_NATIVE_PATH = $savedOverride
+    $env:HDF5_EXPECTED_BINDING = $savedBinding
+    $env:DOTNET_ROLL_FORWARD = $savedRollForward
+    $env:HDF5_EXPECTED_RUNTIME_MAJOR = $savedRuntimeMajor
+  }
+}
+
+$consumer = if ($Aot -or $Bundle -or $selfContained -eq 'true') {
+  if ($Rid.StartsWith('win-')) {
+    "$work/publish/Consumer.exe"
+  } else {
+    "$work/publish/Consumer"
+  }
+} elseif ($Framework -eq 'net472') { "$work/publish/Consumer.exe" }
 else { "$work/publish/Consumer.dll" }
 [IO.File]::WriteAllText("$PSScriptRoot/Artifacts/package-consumer/$Rid/latest.txt", $consumer)
-Write-Host "Package consumer: $consumer"
+Write-Information "Package consumer: $consumer" -InformationAction Continue

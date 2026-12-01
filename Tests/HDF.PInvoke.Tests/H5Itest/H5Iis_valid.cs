@@ -28,12 +28,14 @@ namespace UnitTests
         public void H5Iis_validTest1()
         {
             var gid = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(gid > 0);
             Assert.IsTrue(H5I.is_valid(gid) > 0);
             Assert.IsTrue(H5G.close(gid) >= 0);
             Assert.IsTrue(H5I.is_valid(gid) == 0);
 
             gid = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(gid > 0);
             Assert.IsTrue(H5I.is_valid(gid) > 0);
             Assert.IsTrue(H5G.close(gid) >= 0);

@@ -27,6 +27,7 @@ namespace UnitTests
         public void H5Fget_infoTest1()
         {
             var info = new H5F.info_t();
+
             Assert.IsTrue(H5F.get_info(m_v0_class_file, ref info) >= 0);
             Assert.IsTrue(H5F.get_info(m_v2_class_file, ref info) >= 0);
         }
@@ -38,6 +39,7 @@ namespace UnitTests
         public void H5Fget_infoTest2()
         {
             var info = new H5F.info_t();
+
             Assert.IsFalse(
                 H5F.get_info(Utilities.RandomInvalidHandle(), ref info) >= 0);
         }

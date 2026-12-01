@@ -29,12 +29,15 @@ namespace UnitTests
         public void H5Pget_layoutTestVDS1()
         {
             var vds = H5D.open(m_vds_class_file, "VDS");
+
             Assert.IsTrue(vds >= 0);
 
             var dcpl = H5D.get_create_plist(vds);
+
             Assert.IsTrue(dcpl >= 0);
 
             var layout = H5P.get_layout(dcpl);
+
             Assert.IsTrue(layout == H5D.layout_t.VIRTUAL);
 
             Assert.IsTrue(H5P.close(dcpl) >= 0);

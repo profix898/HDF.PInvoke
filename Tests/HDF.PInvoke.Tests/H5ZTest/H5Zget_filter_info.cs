@@ -27,6 +27,7 @@ namespace UnitTests
         public void H5Zget_filter_infoTest1()
         {
             uint filter_config = 0;
+
             Assert.IsTrue(H5Z.get_filter_info(H5Z.filter_t.DEFLATE,
                 ref filter_config) >= 0);
             Assert.IsTrue((filter_config & H5Z.CONFIG_ENCODE_ENABLED) == 1);

@@ -42,13 +42,16 @@ namespace HDF.PInvoke
         /// <param name="filter_mask">Mask for identifying the filters used
         /// with the chunk</param>
         /// <param name="offset">Logical position of the chunk’s first element
-        /// in the dataspace</param>
+        /// in the dataspace. Pass a reference to the first of at least rank contiguous coordinates; prefer the checked array overload.</param>
         /// <param name="buf">Buffer containing the chunk read from the dataset</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5DOread_chunk"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t read_chunk
-            (hid_t dset_id, hid_t dxpl_id, ref hsize_t offset, ref uint32_t filter_mask, IntPtr buf);
+        public static herr_t read_chunk(hid_t dset_id, hid_t dxpl_id, ref hsize_t offset, ref uint32_t filter_mask, IntPtr buf) =>
+            H5D.read_chunk(dset_id, dxpl_id, ref offset, ref filter_mask, buf);
+
+        /// <summary>Transfers a raw chunk using one offset per dataset dimension.</summary>
+        public static herr_t read_chunk(hid_t dset_id, hid_t dxpl_id, hsize_t[] offset, ref uint32_t filter_mask, IntPtr buf) =>
+            H5D.read_chunk(dset_id, dxpl_id, offset, ref filter_mask, buf);
 
         /// <summary>
         /// Writes a raw data chunk from a buffer directly to a dataset.
@@ -58,15 +61,18 @@ namespace HDF.PInvoke
         /// <param name="dxpl_id">UNUSED</param>
         /// <param name="filter_mask">Mask for identifying the filters in use</param>
         /// <param name="offset">Logical position of the chunk’s first element
-        /// in the dataspace</param>
+        /// in the dataspace. Pass a reference to the first of at least rank contiguous coordinates; prefer the checked array overload.</param>
         /// <param name="data_size">Size of the actual data to be written in
         /// bytes</param>
         /// <param name="buf">Buffer containing data to be written to the file</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5DOwrite_chunk"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t write_chunk
-            (hid_t dset_id, hid_t dxpl_id, uint32_t filter_mask, ref hsize_t offset, size_t data_size, IntPtr buf);
+        public static herr_t write_chunk(hid_t dset_id, hid_t dxpl_id, uint32_t filter_mask, ref hsize_t offset, size_t data_size, IntPtr buf) =>
+            H5D.write_chunk(dset_id, dxpl_id, filter_mask, ref offset, data_size, buf);
+
+        /// <summary>Transfers a raw chunk using one offset per dataset dimension.</summary>
+        public static herr_t write_chunk(hid_t dset_id, hid_t dxpl_id, uint32_t filter_mask, hsize_t[] offset, size_t data_size, IntPtr buf) =>
+            H5D.write_chunk(dset_id, dxpl_id, filter_mask, offset, data_size, buf);
 
         /// <summary>
         /// Appends data to a dataset along a specified dimension.

@@ -31,6 +31,7 @@ namespace UnitTests
                                                                 m_v0_test_file, "AA") >= 0);
 
             var gid = H5G.create(m_v0_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             Assert.IsTrue(H5O.exists_by_name(m_v0_test_file, "A/B") > 0);
@@ -46,6 +47,7 @@ namespace UnitTests
                 m_v2_test_file, "AA") >= 0);
 
             gid = H5G.create(m_v2_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             Assert.IsTrue(H5O.exists_by_name(m_v2_test_file, "A/B") > 0);

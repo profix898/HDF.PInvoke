@@ -29,6 +29,7 @@ namespace UnitTests
         public void H5Fget_intentTestSWMR1()
         {
             uint intent = 0;
+
             Assert.IsTrue(H5F.get_intent(m_v3_class_file, ref intent) >= 0);
             Assert.IsTrue((intent & H5F.ACC_SWMR_WRITE) > 0);
 

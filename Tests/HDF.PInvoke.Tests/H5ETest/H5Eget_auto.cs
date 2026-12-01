@@ -28,6 +28,7 @@ namespace UnitTests
         {
             H5E.auto_t cb = null;
             var client_data = IntPtr.Zero;
+
             Assert.IsTrue(
                 H5E.get_auto(H5E.DEFAULT, ref cb, ref client_data) >= 0);
         }

@@ -37,18 +37,22 @@ namespace UnitTests
 
             var dtype = H5T.create(H5T.class_t.STRING,
                 new IntPtr(wdata.Length));
+
             Assert.IsTrue(H5T.set_cset(dtype, H5T.cset_t.UTF8) >= 0);
             Assert.IsTrue(H5T.set_strpad(dtype, H5T.str_t.SPACEPAD) >= 0);
 
             var dset_v0 = H5D.create(m_v0_test_file, "dset", dtype,
                 m_space_scalar);
+
             Assert.IsTrue(dset_v0 >= 0);
 
             var dset_v2 = H5D.create(m_v2_test_file, "dset", dtype,
                 m_space_scalar);
+
             Assert.IsTrue(dset_v2 >= 0);
 
             var hnd = GCHandle.Alloc(wdata, GCHandleType.Pinned);
+
             Assert.IsTrue(H5D.write(dset_v0, dtype, H5S.ALL,
                 H5S.ALL, H5P.DEFAULT, hnd.AddrOfPinnedObject()) >= 0);
             Assert.IsTrue(H5D.write(dset_v2, dtype, H5S.ALL,
@@ -70,6 +74,7 @@ namespace UnitTests
             { "Ελληνικά", "日本語", "العربية" };
 
             var dtype = H5T.create(H5T.class_t.STRING, H5T.VARIABLE);
+
             Assert.IsTrue(H5T.set_cset(dtype, H5T.cset_t.UTF8) >= 0);
             Assert.IsTrue(H5T.set_strpad(dtype, H5T.str_t.SPACEPAD) >= 0);
 
@@ -77,6 +82,7 @@ namespace UnitTests
                 new hsize_t[] { (hsize_t)utf8strings.Count }, null);
 
             var dset = H5D.create(m_v0_test_file, "dset", dtype, dspace);
+
             Assert.IsTrue(dset >= 0);
 
             var hnds = new GCHandle[utf8strings.Count];
@@ -91,6 +97,7 @@ namespace UnitTests
             }
 
             var hnd = GCHandle.Alloc(wdata, GCHandleType.Pinned);
+
             Assert.IsTrue(H5D.write(dset, dtype, H5S.ALL, H5S.ALL, H5P.DEFAULT,
                 hnd.AddrOfPinnedObject()) >= 0);
             hnd.Free();

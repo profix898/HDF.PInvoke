@@ -38,9 +38,13 @@ internal static class LoaderScenarios
             return false;
         }
 
-        if (args[0] == "--recover-loader")
+        if (args[0] is "--recover-loader" or "--appcontext")
         {
-            NativeDependencies.Configure(Path.Combine(Path.GetTempPath(), "missing-hdf-" + Guid.NewGuid()));
+            Action<string> configure = args[0] == "--appcontext"
+                ? path => AppContext.SetData(NativeDependencies.NativePathSetting, path)
+                : NativeDependencies.Configure;
+
+            configure(Path.Combine(Path.GetTempPath(), "missing-hdf-" + Guid.NewGuid()));
             var rejected = false;
 
             try
@@ -64,7 +68,7 @@ internal static class LoaderScenarios
                 directory = AppContext.BaseDirectory;
             }
 
-            NativeDependencies.Configure(directory);
+            configure(directory);
 
             if (H5.open() < 0)
             {
@@ -72,11 +76,56 @@ internal static class LoaderScenarios
             }
 
             Console.WriteLine("PASS: corrected configuration recovers a failed direct initialization");
+
+            return true;
+        }
+
+        if (args[0] == "--conflicting-core")
+        {
+            NativeDependencies.Configure(args[1]);
+            if (H5.open() < 0) throw new Exception("Cannot initialize the selected core.");
+
+            var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+            var other = Path.Combine(directory.FullName, "hdf5.dll");
+            File.Copy(Path.Combine(args[1], "hdf5.dll"), other);
+            var library = System.Runtime.InteropServices.NativeLibrary.Load(other);
+
+            try
+            {
+                var size = UIntPtr.Zero;
+                H5LT.dtype_to_text(H5T.NATIVE_INT, IntPtr.Zero, H5LT.lang_t.DDL, ref size);
+                throw new Exception("A competing HDF5 core was accepted.");
+            }
+            catch (DllNotFoundException error) when (error.Message.IndexOf(other, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Console.WriteLine("PASS: named the conflicting Windows core library");
+                return true;
+            }
+            finally
+            {
+                System.Runtime.InteropServices.NativeLibrary.Free(library);
+                File.Delete(other);
+                directory.Delete();
+            }
+        }
+
+        if (args[0] == "--implicit-close")
+        {
+            if (H5.atclose(_ => Console.WriteLine("PASS: HDF5 closed during managed process exit"), IntPtr.Zero) < 0)
+            {
+                throw new Exception("Cannot register exit callback.");
+            }
+
             return true;
         }
 
         if (args[0] == "--registered-close")
         {
+            if (H5T.NATIVE_INT < 0)
+            {
+                throw new Exception("Native datatype initialization failed.");
+            }
+
             var callback = RegisterShutdownCallback();
 
             if (H5.close() < 0)
@@ -93,7 +142,14 @@ internal static class LoaderScenarios
                 throw new Exception("Shutdown retained a registered callback.");
             }
 
+            var list = H5P.create(H5P.FILE_ACCESS);
+            if (list < 0 || H5P.close(list) < 0 || H5T.get_size(H5T.NATIVE_INT).ToInt64() == 0 || H5E.FILE < 0)
+            {
+                throw new Exception("Predefined identifiers did not survive native shutdown.");
+            }
+
             Console.WriteLine("PASS: library shutdown releases registered callbacks");
+
             return true;
         }
 
@@ -114,6 +170,7 @@ internal static class LoaderScenarios
             }
 
             Console.WriteLine("PASS: configuration precedes first native call");
+
             return true;
         }
 
@@ -140,6 +197,7 @@ internal static class LoaderScenarios
             }
 
             Console.WriteLine("PASS: concurrent loader initialization");
+
             return true;
         }
 
@@ -161,6 +219,7 @@ internal static class LoaderScenarios
                 if (error is DllNotFoundException && error.Message.Contains(args[1], StringComparison.Ordinal))
                 {
                     Console.WriteLine("PASS: direct binding obeys explicit path without system fallback");
+
                     return true;
                 }
 
@@ -186,6 +245,7 @@ internal static class LoaderScenarios
             }
 
             Console.WriteLine("PASS: automatic shutdown opt-out ordering");
+
             return true;
         }
 
@@ -205,6 +265,7 @@ internal static class LoaderScenarios
                 }
 
                 Console.WriteLine("PASS: explicit invalid directory fails without fallback");
+
                 return true;
             }
 
@@ -220,6 +281,7 @@ internal static class LoaderScenarios
             catch (ArgumentException)
             {
                 Console.WriteLine("PASS: relative configuration rejected");
+
                 return true;
             }
 
@@ -242,6 +304,7 @@ internal static class LoaderScenarios
                 }
 
                 Console.WriteLine("PASS: incompatible HDF5 rejected before binding globals");
+
                 return true;
             }
 
@@ -271,6 +334,7 @@ internal static class LoaderScenarios
 
             context.Unload();
             Console.WriteLine("PASS: private managed AssemblyLoadContext resolves functions and globals");
+
             return true;
         }
 

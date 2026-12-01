@@ -233,9 +233,17 @@ namespace HDF.PInvoke
         /// dimension.</param>
         /// <returns>Returns a dataspace identifier if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Screate_simple"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial hid_t create_simple
-            (int rank, hsize_t[] dims, hsize_t[] maxdims);
+        /// <exception cref="ArgumentException">A supplied dimension array contains fewer entries than the rank.</exception>
+        public static hid_t create_simple(int rank, hsize_t[] dims, hsize_t[]? maxdims)
+        {
+            if (dims != null && dims.Length < rank) throw new ArgumentException("Supply one dimension per axis.", nameof(dims));
+            if (maxdims != null && maxdims.Length < rank) throw new ArgumentException("Supply one maximum dimension per axis.", nameof(maxdims));
+
+            fixed (hsize_t* dimensions = dims, maximum = maxdims)
+            {
+                return create_simple(rank, dimensions, maximum);
+            }
+        }
 
         /// <summary>
         /// Creates a new simple dataspace and opens it for access.
@@ -283,8 +291,13 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         public static herr_t encode
-            (hid_t obj_id, byte[] buf, ref size_t nalloc)
+            (hid_t obj_id, byte[]? buf, ref size_t nalloc)
         {
+            if (buf != null && (nalloc.ToInt64() < 0 || nalloc.ToInt64() > buf.LongLength))
+            {
+                throw new ArgumentOutOfRangeException(nameof(nalloc));
+            }
+
             fixed (byte* ptr = buf)
             {
                 return encode_native(obj_id, ptr, ref nalloc);
@@ -337,7 +350,7 @@ namespace HDF.PInvoke
         /// regular again, the final regular selection may be equivalent but
         /// not identical to the original regular selection.</remarks>
         public static herr_t H5Sget_regular_hyperslab
-            (hid_t space_id, hsize_t[] start, hsize_t[] stride, hsize_t[] count, hsize_t[] block)
+            (hid_t space_id, hsize_t[]? start, hsize_t[]? stride, hsize_t[]? count, hsize_t[]? block)
         {
             fixed (hsize_t* startPtr = start, stridePtr = stride, countPtr = count, blockPtr = block)
             {
@@ -474,7 +487,7 @@ namespace HDF.PInvoke
         /// <paramref name="maxdims"/> may be <code>NULL</code>.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Sget_simple_extent_dims"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int get_simple_extent_dims
-            (hid_t space_id, hsize_t[] dims, hsize_t[] maxdims);
+            (hid_t space_id, hsize_t[]? dims, hsize_t[]? maxdims);
 
         /// <summary>
         /// Retrieves dataspace dimension size and maximum size.
@@ -558,7 +571,7 @@ namespace HDF.PInvoke
         /// set to <code>NULL</code>, the offset for the dataspace is reset
         /// to 0.</remarks>
         public static herr_t offset_simple
-            (hid_t space_id, hssize_t[] offset)
+            (hid_t space_id, hssize_t[]? offset)
         {
             fixed (hssize_t* offsetPtr = offset)
             {
@@ -622,7 +635,7 @@ namespace HDF.PInvoke
         /// returns a negative value.</returns>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Sselect_hyperslab"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t select_hyperslab
-            (hid_t space_id, seloper_t op, hsize_t[] start, hsize_t[] stride, hsize_t[] count, hsize_t[] block);
+            (hid_t space_id, seloper_t op, hsize_t[] start, hsize_t[]? stride, hsize_t[] count, hsize_t[]? block);
 
         /// <summary>
         /// Selects a hyperslab region to add to the current selected region.
@@ -685,9 +698,13 @@ namespace HDF.PInvoke
         /// dataspace.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
+        /// <exception cref="ArgumentException">A supplied dimension array contains fewer entries than the rank.</exception>
         public static herr_t set_extent_simple
-            (hid_t space_id, int rank, hsize_t[] current_size, hsize_t[] maximum_size)
+            (hid_t space_id, int rank, hsize_t[] current_size, hsize_t[]? maximum_size)
         {
+            if (current_size != null && current_size.Length < rank) throw new ArgumentException("Supply one dimension per axis.", nameof(current_size));
+            if (maximum_size != null && maximum_size.Length < rank) throw new ArgumentException("Supply one maximum dimension per axis.", nameof(maximum_size));
+
             fixed (hsize_t* currentPtr = current_size, maxPtr = maximum_size)
             {
                 return set_extent_simple_native(space_id, rank, currentPtr, maxPtr);

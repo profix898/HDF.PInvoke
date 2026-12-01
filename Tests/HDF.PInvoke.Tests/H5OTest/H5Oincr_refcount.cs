@@ -28,6 +28,7 @@ namespace UnitTests
         public void H5Oincr_refcountTest1()
         {
             var gid = H5G.create(m_v0_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             // Don't try this at home!
@@ -36,6 +37,7 @@ namespace UnitTests
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create(m_v2_test_file, "A/B/C", m_lcpl);
+
             Assert.IsTrue(gid >= 0);
 
             // Don't try this at home!

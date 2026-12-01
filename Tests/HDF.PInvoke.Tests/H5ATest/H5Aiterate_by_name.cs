@@ -34,16 +34,19 @@ namespace UnitTests
         {
             var att = H5A.create(m_v2_test_file, "IEEE_F32BE",
                                                                 H5T.IEEE_F32BE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v2_test_file, "IEEE_F64BE", H5T.IEEE_F64BE,
                m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v2_test_file, "NATIVE_B8", H5T.NATIVE_B8,
                m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
             var al = new ArrayList();
@@ -64,6 +67,7 @@ namespace UnitTests
                 var buf = new byte[len];
                 Marshal.Copy(attr_name, buf, 0, len);
                 al.Add(Encoding.UTF8.GetString(buf));
+
                 return 0;
             };
 
@@ -71,9 +75,11 @@ namespace UnitTests
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, ref n, cb,
                 // the op_data argument is simply tested as a constant
                 new IntPtr(-99)) >= 0);
+
             // we should have 3 elements in the array list [now obsolete]
             Assert.IsTrue(al.Count == 3);
             Assert.IsFalse(al.ToArray().Any(s => s == null || String.IsNullOrEmpty(s.ToString())));
+
             // let's be specific
             Assert.IsTrue(al[0].ToString() == "IEEE_F32BE");
             Assert.IsTrue(al[1].ToString() == "IEEE_F64BE");
@@ -81,27 +87,33 @@ namespace UnitTests
 
             att = H5A.create(m_v0_test_file, "IEEE_F32BE",
                 H5T.IEEE_F32BE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v0_test_file, "IEEE_F64BE", H5T.IEEE_F64BE,
                m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             att = H5A.create(m_v0_test_file, "NATIVE_B8", H5T.NATIVE_B8,
                m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
             al.Clear();
             n = 0;
+
             Assert.IsTrue(H5A.iterate_by_name(m_v0_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE, ref n, cb,
                 new IntPtr(-99)) >= 0);
+
             // we should have 3 elements in the array list [now obsolete]
             Assert.IsTrue(al.Count == 3);
             Assert.IsFalse(al.ToArray().Any(s => s == null || String.IsNullOrEmpty(s.ToString())));
+
             // let's be specific
             Assert.IsTrue(al[0].ToString() == "IEEE_F32BE");
             Assert.IsTrue(al[1].ToString() == "IEEE_F64BE");
@@ -118,6 +130,7 @@ namespace UnitTests
             var hnd = GCHandle.Alloc(al);
             var op_data = (IntPtr)hnd;
             hsize_t n = 0;
+
             // the callback is defined in H5ATest.cs
             H5A.operator_t cb = DelegateMethod;
 

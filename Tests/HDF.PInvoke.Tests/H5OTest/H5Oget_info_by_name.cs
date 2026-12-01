@@ -30,6 +30,7 @@ namespace UnitTests
                                                                 H5G.close(H5G.create(m_v0_test_file, "A/B/C", m_lcpl)) >= 0);
 
             var info = new H5O.info_t();
+
             Assert.IsTrue(
                 H5O.get_info_by_name(m_v0_test_file, "A/B", ref info) >= 0);
             Assert.IsTrue(info.type == H5O.type_t.GROUP);
@@ -38,6 +39,7 @@ namespace UnitTests
                 H5G.close(H5G.create(m_v2_test_file, "A/B/C", m_lcpl)) >= 0);
 
             info = new H5O.info_t();
+
             Assert.IsTrue(
                 H5O.get_info_by_name(m_v2_test_file, "A/B", ref info) >= 0);
             Assert.IsTrue(info.type == H5O.type_t.GROUP);
@@ -50,6 +52,7 @@ namespace UnitTests
         public void H5Oget_info_by_nameTest2()
         {
             var info = new H5O.info_t();
+
             Assert.IsFalse(
                 H5O.get_info_by_name(Utilities.RandomInvalidHandle(), ".",
                 ref info) >= 0);

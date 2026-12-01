@@ -27,10 +27,12 @@ namespace UnitTests
         public void H5OcloseTest1()
         {
             var gid = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(gid >= 0);
             Assert.IsTrue(H5O.close(gid) >= 0);
 
             gid = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(gid >= 0);
             Assert.IsTrue(H5O.close(gid) >= 0);
         }
@@ -42,11 +44,13 @@ namespace UnitTests
         public void H5OcloseTest2()
         {
             var gid = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(gid >= 0);
             Assert.IsTrue(H5O.close(gid) >= 0);
             Assert.IsTrue(H5O.close(gid) < 0);
 
             gid = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(gid >= 0);
             Assert.IsTrue(H5O.close(gid) >= 0);
             Assert.IsTrue(H5O.close(gid) < 0);
@@ -59,6 +63,7 @@ namespace UnitTests
         public void H5OcloseTest3()
         {
             var gid = Utilities.RandomInvalidHandle();
+
             Assert.IsTrue(H5O.close(gid) < 0);
         }
 
@@ -69,6 +74,7 @@ namespace UnitTests
         public void H5OcloseTest4()
         {
             var space = H5S.create(H5S.class_t.SCALAR);
+
             Assert.IsTrue(space >= 0);
             Assert.IsTrue(H5O.close(space) < 0);
             Assert.IsTrue(H5S.close(space) >= 0);

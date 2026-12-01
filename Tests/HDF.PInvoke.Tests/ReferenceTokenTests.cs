@@ -28,40 +28,56 @@ namespace UnitTests
             {
                 Assert.IsTrue(H5R.create_object(file, "数据", H5P.DEFAULT, out var obj) >= 0);
                 references.Add(obj);
+
                 Assert.AreEqual(H5R.type_t.OBJECT2, H5R.get_type(ref obj));
                 Assert.IsTrue(H5R.copy(ref obj, out var copy) >= 0);
                 references.Add(copy);
+
                 Assert.IsTrue(H5R.equal(ref obj, ref copy) > 0);
                 Assert.IsTrue(H5R.get_obj_type3(ref obj, H5P.DEFAULT, out var kind) >= 0);
                 Assert.AreEqual(H5O.type_t.DATASET, kind);
                 var opened = H5R.open_object(ref copy);
+
                 Assert.IsTrue(opened >= 0);
+
                 H5O.close(opened);
+
                 Assert.IsTrue(H5S.select_hyperslab(space, H5S.seloper_t.SET, new ulong[] { 1 }, null, new ulong[] { 2 }, null) >= 0);
                 Assert.IsTrue(H5R.create_region(file, "数据", space, H5P.DEFAULT, out var region) >= 0);
                 references.Add(region);
+
                 Assert.AreEqual(H5R.type_t.DATASET_REGION2, H5R.get_type(ref region));
                 opened = H5R.open_region(ref region);
+
                 Assert.IsTrue(opened >= 0);
                 Assert.AreEqual(2L, H5S.get_select_npoints(opened));
+
                 H5S.close(opened);
+
                 Assert.IsTrue(H5R.create_attr(file, "数据", "标签", H5P.DEFAULT, out var attr) >= 0);
                 references.Add(attr);
+
                 Assert.AreEqual(H5R.type_t.ATTR, H5R.get_type(ref attr));
                 opened = H5R.open_attr(ref attr);
+
                 Assert.IsTrue(opened >= 0);
+
                 H5A.close(opened);
                 var bytes = new byte[1024];
                 fixed (byte* p = bytes)
                 {
                     var length = H5R.get_obj_name(ref obj, H5P.DEFAULT, (IntPtr)p, new UIntPtr((uint)bytes.Length)).ToInt32();
+
                     Assert.AreEqual("/数据", Encoding.UTF8.GetString(bytes, 0, length));
                     length = H5R.get_attr_name(ref attr, (IntPtr)p, new UIntPtr((uint)bytes.Length)).ToInt32();
+
                     Assert.AreEqual("标签", Encoding.UTF8.GetString(bytes, 0, length));
                     length = H5R.get_file_name(ref obj, (IntPtr)p, new UIntPtr((uint)bytes.Length)).ToInt32();
+
                     Assert.AreEqual(path, Encoding.UTF8.GetString(bytes, 0, length));
                 }
                 var stored = H5D.create(file, "references", H5T.STD_REF, scalar);
+
                 Assert.IsTrue(stored >= 0);
                 H5R.ref_t read = default;
 
@@ -70,6 +86,7 @@ namespace UnitTests
                     Assert.IsTrue(H5D.write(stored, H5T.STD_REF, H5S.ALL, H5S.ALL, H5P.DEFAULT, (IntPtr)(&obj)) >= 0);
                     Assert.IsTrue(H5D.read(stored, H5T.STD_REF, H5S.ALL, H5S.ALL, H5P.DEFAULT, (IntPtr)(&read)) >= 0);
                     Assert.IsTrue(H5R.equal(ref obj, ref read) > 0);
+
                     // Reclamation destroys reference resources but leaves caller-owned storage intact.
                     Assert.IsTrue(H5T.reclaim(H5T.STD_REF, scalar, H5P.DEFAULT, (IntPtr)(&read)) >= 0);
                 }
@@ -129,6 +146,7 @@ namespace UnitTests
 
                     var bytes = new byte[length];
                     Marshal.Copy(text, bytes, 0, length);
+
                     Assert.IsTrue(H5O.token_from_str(file, Encoding.UTF8.GetString(bytes), out decoded) >= 0);
                 }
                 finally
@@ -137,8 +155,11 @@ namespace UnitTests
                 }
 
                 var opened = H5O.open_by_token(file, decoded);
+
                 Assert.IsTrue(opened >= 0);
+
                 H5O.close(opened);
+
                 Assert.IsTrue(H5O.get_native_info(group, out var native, H5O.NATIVE_INFO_ALL) >= 0);
                 Assert.IsTrue(H5O.get_native_info_by_name(file, "组", out var nativeNamed, H5O.NATIVE_INFO_ALL) >= 0);
                 Assert.IsTrue(H5O.get_native_info_by_idx(file, ".", H5.index_t.NAME, H5.iter_order_t.INC, 0, out var nativeIndex, H5O.NATIVE_INFO_ALL) >= 0);
@@ -157,11 +178,14 @@ namespace UnitTests
                     }
 
                     links++;
+
                     return 0;
                 };
                 ulong position = 0;
+
                 Assert.IsTrue(H5L.iterate2(file, H5.index_t.NAME, H5.iter_order_t.INC, ref position, linkCallback, new IntPtr(42)) >= 0);
                 position = 0;
+
                 Assert.IsTrue(H5L.iterate_by_name2(file, ".", H5.index_t.NAME, H5.iter_order_t.INC, ref position, linkCallback, new IntPtr(42)) >= 0);
                 Assert.IsTrue(H5L.visit2(file, H5.index_t.NAME, H5.iter_order_t.INC, linkCallback, new IntPtr(42)) >= 0);
                 Assert.IsTrue(H5L.visit_by_name2(file, ".", H5.index_t.NAME, H5.iter_order_t.INC, linkCallback, new IntPtr(42)) >= 0);
@@ -175,11 +199,14 @@ namespace UnitTests
                     }
 
                     objects++;
+
                     return 0;
                 };
+
                 Assert.IsTrue(H5O.visit3(file, H5.index_t.NAME, H5.iter_order_t.INC, objectCallback, new IntPtr(42)) >= 0);
                 Assert.IsTrue(H5O.visit_by_name3(file, ".", H5.index_t.NAME, H5.iter_order_t.INC, objectCallback, new IntPtr(42)) >= 0);
                 Assert.AreEqual(4, objects);
+
                 GC.KeepAlive(linkCallback);
                 GC.KeepAlive(objectCallback);
             }

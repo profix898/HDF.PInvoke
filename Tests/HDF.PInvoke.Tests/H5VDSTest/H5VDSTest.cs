@@ -30,7 +30,7 @@ namespace UnitTests
         /// Creates the native resources shared by this test fixture.
         /// </summary>
         [ClassInitialize()]
-        public static void ClassInit(TestContext testContext)
+        public static void ClassInit(TestContext _)
         {
             createVDS();
         }
@@ -109,23 +109,29 @@ namespace UnitTests
             // create files
             m_a_class_file = Utilities.H5TempFile(ref m_a_class_file_name,
                 H5F.libver_t.LATEST, true);
+
             Assert.IsTrue(m_a_class_file >= 0);
             m_b_class_file = Utilities.H5TempFile(ref m_b_class_file_name,
                 H5F.libver_t.LATEST, true);
+
             Assert.IsTrue(m_b_class_file >= 0);
             m_c_class_file = Utilities.H5TempFile(ref m_c_class_file_name,
                 H5F.libver_t.LATEST, true);
+
             Assert.IsTrue(m_c_class_file >= 0);
             m_vds_class_file = Utilities.H5TempFile(ref m_vds_class_file_name);
+
             Assert.IsTrue(m_vds_class_file >= 0);
 
             //
             // create target datasets
             //
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             var fill_value = 1;
             var hnd = GCHandle.Alloc(fill_value, GCHandleType.Pinned);
+
             Assert.IsTrue(H5P.set_fill_value(dcpl, H5T.NATIVE_INT,
                 hnd.AddrOfPinnedObject()) >= 0);
 
@@ -135,16 +141,21 @@ namespace UnitTests
             // A
             fill_value = 1;
             var a = H5D.create(m_a_class_file, "A", H5T.STD_I32LE, src_dsp);
+
             Assert.IsTrue(a >= 0);
             Assert.IsTrue(H5D.close(a) >= 0);
+
             // B
             fill_value = 2;
             var b = H5D.create(m_b_class_file, "B", H5T.STD_I32LE, src_dsp);
+
             Assert.IsTrue(b >= 0);
             Assert.IsTrue(H5D.close(b) >= 0);
+
             // B
             fill_value = 3;
             var c = H5D.create(m_c_class_file, "C", H5T.STD_I32LE, src_dsp);
+
             Assert.IsTrue(c >= 0);
             Assert.IsTrue(H5D.close(c) >= 0);
 
@@ -160,18 +171,21 @@ namespace UnitTests
             hsize_t[] block = { 1, 6 };
 
             start[0] = 0;
+
             Assert.IsTrue(H5S.select_hyperslab(vds_dsp, H5S.seloper_t.SET,
                 start, null, count, block) >= 0);
             Assert.IsTrue(H5P.set_virtual(dcpl, vds_dsp,
                 m_a_class_file_name, "A", src_dsp) >= 0);
 
             start[0] = 1;
+
             Assert.IsTrue(H5S.select_hyperslab(vds_dsp, H5S.seloper_t.SET,
                 start, null, count, block) >= 0);
             Assert.IsTrue(H5P.set_virtual(dcpl, vds_dsp,
                 m_b_class_file_name, "B", src_dsp) >= 0);
 
             start[0] = 2;
+
             Assert.IsTrue(H5S.select_hyperslab(vds_dsp, H5S.seloper_t.SET,
                 start, null, count, block) >= 0);
             Assert.IsTrue(H5P.set_virtual(dcpl, vds_dsp,
@@ -179,6 +193,7 @@ namespace UnitTests
 
             var vds = H5D.create(m_vds_class_file, "VDS", H5T.STD_I32LE,
                 vds_dsp, H5P.DEFAULT, dcpl, H5P.DEFAULT);
+
             Assert.IsTrue(vds >= 0);
             Assert.IsTrue(H5D.close(vds) >= 0);
 

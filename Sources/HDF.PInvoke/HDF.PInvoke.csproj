@@ -4,13 +4,26 @@
     <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
     <RootNamespace>HDF.PInvoke</RootNamespace>
     <AssemblyName>HDF.PInvoke</AssemblyName>
+    <!-- Public signatures carry nullability annotations, checked against the hand-written binding code. -->
+    <Nullable>enable</Nullable>
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>HDF.PInvoke.snk</AssemblyOriginatorKeyFile>
-    <Version>2.2.0</Version>
-    <AssemblyVersion>2.2.0.0</AssemblyVersion>
-    <FileVersion>2.2.0.0</FileVersion>
-    <Description>.NET 8 and .NET Standard 2.0 bindings for HDF5 2.2, with native libraries for Windows and Linux x64/ARM64 and macOS ARM64.</Description>
+    <VersionPrefix>2.3.0</VersionPrefix>
+    <!-- Keep the assembly identity stable across wrapper patches in the 2.3 series. -->
+    <AssemblyVersion>2.3.0.0</AssemblyVersion>
+    <FileVersion>$(VersionPrefix).0</FileVersion>
+    <Description>.NET 8 and .NET Standard 2.0 bindings for HDF5 2.3, with native libraries for Windows and Linux x64/ARM64 and macOS ARM64.</Description>
     <Authors>The HDF Group;HDF.PInvoke contributors</Authors>
+    <PackageTags>hdf5;hdf;pinvoke;interop;native;scientific-data</PackageTags>
+    <PackageProjectUrl>https://github.com/profix898/HDF.PInvoke</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/profix898/HDF.PInvoke</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageIcon>HDF5.png</PackageIcon>
+    <PackageReleaseNotes>https://github.com/profix898/HDF.PInvoke/blob/master/Docs/RELEASE_NOTES.md</PackageReleaseNotes>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IsPackable>true</IsPackable>
     <EnablePackageValidation>true</EnablePackageValidation>
     <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
@@ -28,6 +41,9 @@
     <None Include="@(NativeManifest)" Pack="true" PackagePath="manifests/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/').Replace('/native/', ''))/%(Filename)%(Extension)" Visible="false" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
     <None Include="../../LICENSE.txt" Pack="true" PackagePath="/" />
+    <None Include="../../HDF5.png" Pack="true" PackagePath="/" Visible="false" />
+    <!-- NuGet imports these only into .NET Framework consumers, directly and through transitive references. -->
+    <None Include="Package/HDF.PInvoke.targets" Pack="true" PackagePath="build/net462/;buildTransitive/net462/" />
   </ItemGroup>
   <Target Name="RequireNativeRuntimes" BeforeTargets="GenerateNuspec">
     <ItemGroup>

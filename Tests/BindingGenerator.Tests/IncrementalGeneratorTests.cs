@@ -22,9 +22,10 @@ public sealed class IncrementalGeneratorTests
     public void GeneratesBindingsThroughCompilerPipeline()
     {
         var result = Create(new Input("/repo/HDF5/H5.cs", Import)).RunGenerators(Compilation).GetRunResult();
+
         Assert.AreEqual(0, result.Diagnostics.Length);
         Assert.AreEqual(1, result.GeneratedTrees.Length);
-        StringAssert.Contains(result.GeneratedTrees[0].ToString(), "_0Cache.Function()");
+        StringAssert.Contains(result.GeneratedTrees[0].ToString(), "_0Pointer");
         Assert.IsNull(result.Results[0].Exception);
     }
 
@@ -36,10 +37,12 @@ public sealed class IncrementalGeneratorTests
     [DataRow("class H5 {\npublic delegate string Callback();\n}", 1)]
     [DataRow("partial class H5 {\n[LibraryImport(Constants.DLLFileName, EntryPoint = \"x\"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] public static partial string Call();\n}", 1)]
     [DataRow("class H5 {\nstruct Unknown {\n[MarshalAs(UnmanagedType.LPUTF8Str)] public string Text;\n}\n}", 2)]
+    [DataRow("class H5 {\nstruct Unknown {\n[System.Runtime.InteropServices.MarshalAsAttribute(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] public string Text;\n}\n}", 2)]
     public void ReportsOriginalSourceLocations(string source, int line)
     {
         var result = Create(new Input("/repo/HDF5/Bad.cs", source)).RunGenerators(Compilation).GetRunResult();
         var diagnostic = result.Diagnostics.Single();
+
         Assert.AreEqual("HDFGEN001", diagnostic.Id);
         Assert.AreEqual("/repo/HDF5/Bad.cs", diagnostic.Location.GetLineSpan().Path);
         Assert.AreEqual(line, diagnostic.Location.GetLineSpan().StartLinePosition.Line);
@@ -51,6 +54,7 @@ public sealed class IncrementalGeneratorTests
     public void ReportsSyntaxErrors()
     {
         var result = Create(new Input("/repo/HDF5/Bad.cs", "class {")).RunGenerators(Compilation).GetRunResult();
+
         Assert.AreEqual("HDFGEN001", result.Diagnostics.Single().Id);
         Assert.IsNull(result.Results[0].Exception);
     }
@@ -66,6 +70,7 @@ public sealed class IncrementalGeneratorTests
     {
         var result = Create(new Input("/repo/HDF5/Bad.cs", "partial class H5 { " + attributes + " public static partial int Call(); }"))
                             .RunGenerators(Compilation).GetRunResult();
+
         Assert.AreEqual("HDFGEN001", result.Diagnostics.Single().Id);
         Assert.IsNull(result.Results[0].Exception);
     }
@@ -80,6 +85,7 @@ public sealed class IncrementalGeneratorTests
     {
         var source = Import.Replace("public static partial int Call();", declaration);
         var result = Create(new Input("/repo/HDF5/Bad.cs", source)).RunGenerators(Compilation).GetRunResult();
+
         Assert.AreEqual("HDFGEN001", result.Diagnostics.Single().Id);
         Assert.IsNull(result.Results[0].Exception);
     }
@@ -101,10 +107,12 @@ public sealed class IncrementalGeneratorTests
     {
         var file = new Input("/repo/HDF5/H5.cs", "#if CUSTOM\n" + Import + "\n#endif");
         var driver = Create(file).RunGenerators(Compilation);
+
         Assert.AreEqual("HDFGEN003", driver.GetRunResult().Diagnostics.Single().Id);
         driver = driver.WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: new[] { "CUSTOM" })).RunGenerators(Compilation);
+
         Assert.AreEqual(0, driver.GetRunResult().Diagnostics.Length);
-        StringAssert.Contains(driver.GetRunResult().GeneratedTrees.Single().ToString(), "_0Cache");
+        StringAssert.Contains(driver.GetRunResult().GeneratedTrees.Single().ToString(), "_0Pointer");
     }
 
     /// <summary>Does not regenerate unchanged files when the compilation or another source changes.</summary>
@@ -115,9 +123,15 @@ public sealed class IncrementalGeneratorTests
         var second = new Input("/repo/HDF5/Second.cs", Import.Replace("partial class H5", "partial class H5F"));
         var driver = Create(first, second).RunGenerators(Compilation);
         driver = driver.RunGenerators(Compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("class Unrelated {}")));
+
         Assert.IsTrue(Reasons(driver).All(reason => reason == IncrementalStepRunReason.Cached));
 
-        driver = driver.ReplaceAdditionalText(first, new Input(first.Path, Import.Replace("example", "changed"))).RunGenerators(Compilation);
+        var spaced = new Input(first.Path, Import.Replace("partial class", "partial    class"));
+        driver = driver.ReplaceAdditionalText(first, spaced).RunGenerators(Compilation);
+        CollectionAssert.AreEquivalent(new[] { IncrementalStepRunReason.Unchanged, IncrementalStepRunReason.Cached }, Reasons(driver));
+
+        driver = driver.ReplaceAdditionalText(spaced, new Input(first.Path, Import.Replace("example", "changed"))).RunGenerators(Compilation);
+
         CollectionAssert.AreEquivalent(new[] { IncrementalStepRunReason.Modified, IncrementalStepRunReason.Cached }, Reasons(driver));
     }
 
@@ -128,8 +142,10 @@ public sealed class IncrementalGeneratorTests
         var first = new Input("/repo/HDF5/One/H5.cs", Import);
         var second = new Input("/repo/HDF5/Two/H5.cs", Import.Replace("partial class H5", "partial class H5F"));
         var driver = Create(first, second).RunGenerators(Compilation);
+
         Assert.AreEqual(2, driver.GetRunResult().Results[0].GeneratedSources.Select(source => source.HintName).Distinct().Count());
         driver = driver.RemoveAdditionalTexts(ImmutableArray.Create<AdditionalText>(first)).RunGenerators(Compilation);
+
         Assert.AreEqual(1, driver.GetRunResult().GeneratedTrees.Length);
         StringAssert.Contains(driver.GetRunResult().GeneratedTrees.Single().ToString(), "class H5F");
     }
@@ -140,6 +156,7 @@ public sealed class IncrementalGeneratorTests
     {
         var first = Create(new Input("/one/HDF5/H5.cs", Import)).RunGenerators(Compilation).GetRunResult().Results[0].GeneratedSources.Single();
         var second = Create(new Input("/two/HDF5/H5.cs", Import)).RunGenerators(Compilation).GetRunResult().Results[0].GeneratedSources.Single();
+
         Assert.AreEqual(first.HintName, second.HintName);
         Assert.AreEqual(first.SourceText.ToString(), second.SourceText.ToString());
     }
@@ -150,6 +167,7 @@ public sealed class IncrementalGeneratorTests
     {
         var result = Create(new Input("/repo/HDF5/H5.cs", Import), new Input("/repo/other.txt", "not C#"))
                             .RunGenerators(Compilation).GetRunResult();
+
         Assert.AreEqual(0, result.Diagnostics.Length);
         Assert.AreEqual(1, result.GeneratedTrees.Length);
     }
@@ -160,6 +178,7 @@ public sealed class IncrementalGeneratorTests
     {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
+
         Assert.ThrowsExactly<OperationCanceledException>(() => BindingSource.Generate(Import, out _, cancellationToken: cancellation.Token));
     }
 
@@ -195,6 +214,7 @@ public sealed class IncrementalGeneratorTests
         public override AnalyzerConfigOptions GetOptions(AdditionalText textFile)
         {
             var start = textFile.Path.IndexOf("/HDF5/", StringComparison.Ordinal);
+
             return new Options(start < 0 ? null : textFile.Path.Substring(start + 1));
         }
     }
@@ -206,6 +226,7 @@ public sealed class IncrementalGeneratorTests
         public override bool TryGetValue(string key, out string value)
         {
             value = relativePath ?? string.Empty;
+
             return key == "build_metadata.AdditionalFiles.HdfBindingPath" && relativePath != null;
         }
     }

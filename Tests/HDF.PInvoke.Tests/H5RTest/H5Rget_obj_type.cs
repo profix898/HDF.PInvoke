@@ -32,6 +32,7 @@ namespace UnitTests
         {
             var path =
                                                                 Encoding.UTF8.GetBytes(String.Join("/", m_utf8strings));
+
             // make room for the trailling \0
             var name = new byte[path.Length + 1];
             Array.Copy(path, name, path.Length);
@@ -47,6 +48,7 @@ namespace UnitTests
                 H5R.type_t.OBJECT, -1) >= 0);
 
             var obj_type = H5O.type_t.UNKNOWN;
+
             Assert.IsTrue(
                 H5R.get_obj_type(m_v0_test_file, H5R.type_t.OBJECT,
                 hnd.AddrOfPinnedObject(), ref obj_type) >= 0);
@@ -64,6 +66,7 @@ namespace UnitTests
         {
             var path =
                                                                 Encoding.UTF8.GetBytes(String.Join("/", m_utf8strings));
+
             // make room for the trailling \0
             var name = new byte[path.Length + 1];
             Array.Copy(path, name, path.Length);
@@ -79,6 +82,7 @@ namespace UnitTests
                 H5R.type_t.OBJECT, -1) >= 0);
 
             var obj_type = H5O.type_t.UNKNOWN;
+
             Assert.IsTrue(
                 H5R.get_obj_type(m_v2_test_file, H5R.type_t.OBJECT,
                 hnd.AddrOfPinnedObject(), ref obj_type) >= 0);
@@ -96,19 +100,23 @@ namespace UnitTests
         {
             var path =
                                                                    Encoding.UTF8.GetBytes(String.Join("/", m_utf8strings));
+
             // make room for the trailling \0
             var name = new byte[path.Length + 1];
             Array.Copy(path, name, path.Length);
 
             var dims = new hsize_t[] { 10, 20 };
             var space = H5S.create_simple(2, dims, null);
+
             Assert.IsTrue(space >= 0);
             var dset = H5D.create(m_v0_test_file, name, H5T.STD_I32LE, space,
                 m_lcpl_utf8);
+
             Assert.IsTrue(dset >= 0);
             hsize_t[] start = { 5, 10 };
             hsize_t[] count = { 1, 1 };
             hsize_t[] block = { 2, 4 };
+
             Assert.IsTrue(
                 H5S.select_hyperslab(space, H5S.seloper_t.SET, start, null,
                 count, block) >= 0);
@@ -121,6 +129,7 @@ namespace UnitTests
                 H5R.type_t.DATASET_REGION, space) >= 0);
 
             var obj_type = H5O.type_t.UNKNOWN;
+
             Assert.IsTrue(
                 H5R.get_obj_type(m_v0_test_file, H5R.type_t.DATASET_REGION,
                 hnd.AddrOfPinnedObject(), ref obj_type) >= 0);
@@ -141,19 +150,23 @@ namespace UnitTests
         {
             var path =
                                                                    Encoding.UTF8.GetBytes(String.Join("/", m_utf8strings));
+
             // make room for the trailling \0
             var name = new byte[path.Length + 1];
             Array.Copy(path, name, path.Length);
 
             var dims = new hsize_t[] { 10, 20 };
             var space = H5S.create_simple(2, dims, null);
+
             Assert.IsTrue(space >= 0);
             var dset = H5D.create(m_v2_test_file, name, H5T.STD_I32LE, space,
                 m_lcpl_utf8);
+
             Assert.IsTrue(dset >= 0);
             hsize_t[] start = { 5, 10 };
             hsize_t[] count = { 1, 1 };
             hsize_t[] block = { 2, 4 };
+
             Assert.IsTrue(
                 H5S.select_hyperslab(space, H5S.seloper_t.SET, start, null,
                 count, block) >= 0);
@@ -166,6 +179,7 @@ namespace UnitTests
                 H5R.type_t.DATASET_REGION, space) >= 0);
 
             var obj_type = H5O.type_t.UNKNOWN;
+
             Assert.IsTrue(
                 H5R.get_obj_type(m_v2_test_file, H5R.type_t.DATASET_REGION,
                 hnd.AddrOfPinnedObject(), ref obj_type) >= 0);

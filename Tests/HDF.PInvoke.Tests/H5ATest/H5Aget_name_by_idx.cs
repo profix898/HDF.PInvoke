@@ -32,10 +32,12 @@ namespace UnitTests
         {
             var att = H5A.create(m_v2_test_file, "H5Aget_name",
                                                                 H5T.IEEE_F64LE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
             att = H5A.create(m_v2_test_file, "H5Aget_name_by_idx",
                 H5T.STD_I16LE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
@@ -46,8 +48,10 @@ namespace UnitTests
             size = H5A.get_name_by_idx(m_v2_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE,
                 0, nameBuilder, buf_size);
+
             Assert.IsTrue(size.ToInt32() == 11);
             var name = nameBuilder.ToString();
+
             // names should match
             Assert.AreEqual("H5Aget_name", name);
 
@@ -55,8 +59,10 @@ namespace UnitTests
             size = H5A.get_name_by_idx(m_v2_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE,
                 1, nameBuilder, buf_size);
+
             Assert.IsTrue(size.ToInt32() == 18);
             name = nameBuilder.ToString();
+
             // names should match
             Assert.AreEqual("H5Aget_name_by_idx", name);
 
@@ -66,8 +72,10 @@ namespace UnitTests
             size = H5A.get_name_by_idx(m_v2_test_file, ".",
                 H5.index_t.NAME, H5.iter_order_t.NATIVE,
                 1, nameBuilder, buf_size);
+
             Assert.IsTrue(size.ToInt32() == 18);
             name = nameBuilder.ToString();
+
             // names won't match
             Assert.AreNotEqual("H5Aget_name_by_idx", name);
             Assert.AreEqual("H5", name);
@@ -92,10 +100,12 @@ namespace UnitTests
         {
             var att = H5A.create(m_v0_test_file, "H5Aget_name",
                                                                 H5T.IEEE_F64LE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
             att = H5A.create(m_v0_test_file, "H5Aget_name_by_idx",
                 H5T.STD_I16LE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
@@ -105,11 +115,14 @@ namespace UnitTests
             Array.Copy(name, name_buf, name.Length);
             att = H5A.create(m_v0_test_file, name_buf, H5T.IEEE_F64BE,
                 m_space_scalar, m_acpl);
+
             Assert.IsTrue(att >= 0);
 
             var buf_size = H5A.get_name(att, IntPtr.Zero, (byte[])null) + 1;
+
             Assert.IsTrue(buf_size.ToInt32() > 1);
             var buf = new byte[buf_size.ToInt32()];
+
             Assert.IsTrue(
                 H5A.get_name_by_idx(m_v0_test_file,
                 Encoding.ASCII.GetBytes("." + "\0"), H5.index_t.NAME,
@@ -131,10 +144,12 @@ namespace UnitTests
         {
             var att = H5A.create(m_v2_test_file, "H5Aget_name",
                                                                 H5T.IEEE_F64LE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
             att = H5A.create(m_v2_test_file, "H5Aget_name_by_idx",
                 H5T.STD_I16LE, m_space_scalar);
+
             Assert.IsTrue(att >= 0);
             Assert.IsTrue(H5A.close(att) >= 0);
 
@@ -144,11 +159,14 @@ namespace UnitTests
             Array.Copy(name, name_buf, name.Length);
             att = H5A.create(m_v2_test_file, name_buf, H5T.IEEE_F64BE,
                 m_space_scalar, m_acpl);
+
             Assert.IsTrue(att >= 0);
 
             var buf_size = H5A.get_name(att, IntPtr.Zero, (byte[])null) + 1;
+
             Assert.IsTrue(buf_size.ToInt32() > 1);
             var buf = new byte[buf_size.ToInt32()];
+
             Assert.IsTrue(
                 H5A.get_name_by_idx(m_v2_test_file,
                 Encoding.ASCII.GetBytes("." + "\0"), H5.index_t.NAME,

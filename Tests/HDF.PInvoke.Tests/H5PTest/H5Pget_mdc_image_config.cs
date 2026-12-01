@@ -30,8 +30,10 @@ namespace UnitTests
         public void H5Pget_mdc_image_configTest1()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
             var conf = new H5AC.cache_image_config_t { version = H5AC.CURR_CACHE_IMAGE_CONFIG_VERSION };
+
             Assert.IsTrue(H5P.get_mdc_image_config(fapl, ref conf) >= 0);
             Assert.IsTrue(H5P.close(fapl) >= 0);
         }

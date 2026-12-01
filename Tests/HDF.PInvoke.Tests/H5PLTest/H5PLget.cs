@@ -28,13 +28,23 @@ namespace UnitTests
         [TestMethod]
         public void H5PLgetTest1()
         {
-            Assert.IsTrue(H5PL.append("foo") >= 0);
             uint32_t listsize = 0;
+
             Assert.IsTrue(H5PL.size(ref listsize) >= 0);
-            Assert.IsTrue(listsize >= 0);
             var sb = new StringBuilder();
             var size = new IntPtr(4);
-            Assert.IsFalse(H5PL.get(0, sb, size) == IntPtr.Zero);
+
+            Assert.IsTrue(H5PL.append("foo") >= 0);
+
+            try
+            {
+                Assert.AreEqual(3L, H5PL.get(listsize, sb, size).ToInt64());
+                Assert.AreEqual("foo", sb.ToString());
+            }
+            finally
+            {
+                H5PL.remove(listsize);
+            }
         }
 
         /// <summary>
@@ -44,11 +54,12 @@ namespace UnitTests
         public void H5PLgetTest2()
         {
             uint32_t listsize = 0;
+
             Assert.IsTrue(H5PL.size(ref listsize) >= 0);
-            Assert.IsTrue(listsize >= 0);
             var sb = new StringBuilder();
             var size = new IntPtr(4);
-            Assert.IsFalse(H5PL.get(0, sb, size) == IntPtr.Zero);
+
+            Assert.IsTrue(H5PL.get(listsize, sb, size).ToInt64() < 0);
         }
     }
 }

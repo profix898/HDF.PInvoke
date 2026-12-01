@@ -100,7 +100,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Allocates a NUL-terminated UTF-8 string buffer whose lifetime belongs to a native registration.
         /// </summary>
-        internal static unsafe IntPtr AllocateUtf8(string text)
+        internal static unsafe IntPtr AllocateUtf8(string? text)
         {
             if (text == null)
             {
@@ -121,6 +121,7 @@ namespace HDF.PInvoke
                 }
 
                 ((byte*)pointer)[byteCount] = 0;
+
                 return pointer;
             }
             catch
@@ -135,6 +136,13 @@ namespace HDF.PInvoke
         /// </summary>
         internal static int Register(ref H5L.class_t source)
         {
+            CallbackRoots.ValidateLifetime(source.create_func);
+            CallbackRoots.ValidateLifetime(source.move_func);
+            CallbackRoots.ValidateLifetime(source.copy_func);
+            CallbackRoots.ValidateLifetime(source.trav_func);
+            CallbackRoots.ValidateLifetime(source.del_func);
+            CallbackRoots.ValidateLifetime(source.query_func);
+
             var native = new ClassInfo
             {
                 version = source.version,
@@ -155,6 +163,7 @@ namespace HDF.PInvoke
                 lock (Registrations)
                 {
                     var status = RegisterNative(ref native);
+
                     GC.KeepAlive(source);
 
                     if (status >= 0)
@@ -162,6 +171,7 @@ namespace HDF.PInvoke
                         var index = (int)native.id;
                         Marshal.FreeHGlobal(Registrations[index].Comment);
                         Registrations[index] = new Registration { Comment = native.comment, Callbacks = source };
+                        CallbackRoots.ArmShutdown();
                         retained = true;
                     }
 

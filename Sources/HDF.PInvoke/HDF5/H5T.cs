@@ -141,7 +141,13 @@ namespace HDF.PInvoke
             /// <summary>
             /// no particular order (strings, bits,..)
             /// </summary>
-            ONE = 4
+            NONE = 4,
+
+            /// <summary>
+            /// Misspelled alias of <see cref="NONE"/>.
+            /// </summary>
+            [Obsolete("Use NONE.")]
+            ONE = NONE
         }
 
         /// <summary>
@@ -284,6 +290,11 @@ namespace HDF.PInvoke
             /// reserved for later use.
             /// </summary>
             RESERVED_14 = 14,
+
+            /// <summary>
+            /// reserved for later use.
+            /// </summary>
+            RESERVED_15 = 15
         }
 
         /// <summary>
@@ -811,8 +822,18 @@ namespace HDF.PInvoke
         /// <param name="buf">Buffer for the datatype object to be decoded.</param>
         /// <returns>Returns an object identifier (non-negative) if successful;
         /// otherwise returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Tdecode1"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial hid_t decode(byte[] buf);
+        public static hid_t decode(byte[] buf)
+        {
+            if (buf == null || buf.Length == 0)
+            {
+                return -1;
+            }
+
+            fixed (byte* ptr = buf)
+            {
+                return decode2((IntPtr)ptr, (UIntPtr)buf.Length);
+            }
+        }
 
         /// <summary>
         /// Determines whether a datatype contains any datatypes of the given
@@ -838,8 +859,13 @@ namespace HDF.PInvoke
         /// <param name="nalloc">The size of the buffer allocated or needed.</param>
         /// <returns>A nonnegative value on success, or a negative value on failure.</returns>
         public static herr_t encode
-            (hid_t obj_id, byte[] buf, ref size_t nalloc)
+            (hid_t obj_id, byte[]? buf, ref size_t nalloc)
         {
+            if (buf != null && (nalloc.ToInt64() < 0 || nalloc.ToInt64() > buf.LongLength))
+            {
+                throw new ArgumentOutOfRangeException(nameof(nalloc));
+            }
+
             fixed (byte* ptr = buf)
             {
                 return encode_native(obj_id, ptr, ref nalloc);
@@ -952,9 +978,17 @@ namespace HDF.PInvoke
         /// <param name="pcdata">Receives a native-owned pointer to conversion data. Do not free it; its lifetime is controlled by HDF5.</param>
         /// <returns>Returns a pointer to a suitable conversion function if
         /// successful. Otherwise returns <code>NULL</code>.</returns>
+        /// <remarks>Use H5T.convert to perform conversions. HDF5 can return an internal converter with a different signature from an application converter.</remarks>
+        public static conv_t? find(hid_t src_id, hid_t dst_id, out IntPtr pcdata)
+        {
+            pcdata = default;
+
+            return find_native(src_id, dst_id, ref pcdata);
+        }
+
+        /// <summary>Calls the native entry point after preparing its managed arguments.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Tfind"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial conv_t find
-            (hid_t src_id, hid_t dst_id, out IntPtr pcdata);
+        private static partial conv_t? find_native(hid_t src_id, hid_t dst_id, ref IntPtr pcdata);
 
         /// <summary>
         /// Flushes all buffers associated with a committed datatype to disk.
@@ -976,7 +1010,7 @@ namespace HDF.PInvoke
         /// <returns>Returns the non-negative number of dimensions of the array
         /// type if successful; otherwise returns a negative value.</returns>
         public static int get_array_dims
-            (hid_t adtype_id, hsize_t[] dims)
+            (hid_t adtype_id, hsize_t[]? dims)
         {
             fixed (hsize_t* dimsPtr = dims)
             {
@@ -1381,9 +1415,24 @@ namespace HDF.PInvoke
         /// destination datatypes</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
+        /// <remarks>String inputs use UTF-8. The conversion function stays rooted until a successful H5.close, because native HDF5 keeps its address in the conversion path table; it must not throw through native code. Pass the same delegate instance to <see cref="unregister"/>.</remarks>
+        public static herr_t register(pers_t type, string name, hid_t src_id, hid_t dst_id, conv_t func)
+        {
+            CallbackRoots.ValidateLifetime(func);
+            var status = register_native(type, name, src_id, dst_id, func);
+            if (status >= 0)
+            {
+                CallbackRoots.Retain(func);
+            }
+
+            GC.KeepAlive(func);
+
+            return status;
+        }
+
+        /// <summary>Registers the conversion function address; the public forwarder owns its managed lifetime.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Tregister", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t register(pers_t type, string name, hid_t src_id, hid_t dst_id, conv_t func);
+        private static partial herr_t register_native(pers_t type, string name, hid_t src_id, hid_t dst_id, conv_t func);
 
         /// <summary>
         /// Sets character set to be used in a string or character datatype.
@@ -1558,7 +1607,7 @@ namespace HDF.PInvoke
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Tunregister", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t unregister
-            (pers_t type, string name, hid_t src_id, hid_t dst_id, conv_t func);
+            (pers_t type, string? name, hid_t src_id, hid_t dst_id, conv_t? func);
 
         /// <summary>
         /// Creates a new variable-length array datatype.

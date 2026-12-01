@@ -13,10 +13,10 @@ namespace HDF.PInvoke
         /// </summary>
         internal struct Scratch : IDisposable
         {
-            internal readonly byte[] Buffer;
+            internal readonly byte[]? Buffer;
             internal readonly int Capacity;
 
-            internal Scratch(byte[] buffer, int capacity)
+            internal Scratch(byte[]? buffer, int capacity)
             {
                 Buffer = buffer;
                 Capacity = capacity;
@@ -39,7 +39,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Validates the requested native byte capacity and acquires temporary storage when a target builder is supplied.
         /// </summary>
-        internal static Scratch Rent(StringBuilder target, IntPtr byteCount)
+        internal static Scratch Rent(StringBuilder? target, IntPtr byteCount)
         {
             // Native capacities count UTF-8 bytes, not UTF-16 characters.
             var size = byteCount.ToInt64();
@@ -60,6 +60,7 @@ namespace HDF.PInvoke
 #else
             var rented = System.Buffers.ArrayPool<byte>.Shared.Rent(capacity);
             rented.AsSpan(0, capacity).Clear();
+
             return new Scratch(rented, capacity);
 #endif
         }
@@ -67,7 +68,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Replaces the target text with the UTF-8 bytes preceding the first NUL terminator.
         /// </summary>
-        internal static void CopyTo(byte* pointer, int capacity, StringBuilder target)
+        internal static void CopyTo(byte* pointer, int capacity, StringBuilder? target)
         {
             if (pointer == null || capacity <= 0 || target == null)
             {
@@ -104,7 +105,7 @@ namespace HDF.PInvoke
                 return;
             }
 
-            char[] rentedChars = null;
+            char[]? rentedChars = null;
             Span<char> chars = span.Length <= 512
                 ? stackalloc char[512]
                 : (rentedChars = System.Buffers.ArrayPool<char>.Shared.Rent(span.Length));

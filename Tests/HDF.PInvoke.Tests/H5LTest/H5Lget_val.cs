@@ -38,12 +38,14 @@ namespace UnitTests
                 Encoding.ASCII.GetBytes("/A/B/C/D" + "\0"), m_lcpl) >= 0);
 
             var info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v0_test_file, "/A/B/C/D", ref info) >= 0);
             Assert.IsTrue(info.type == H5L.type_t.SOFT);
             Assert.IsTrue(info.corder_valid == 0);
             Assert.IsTrue(info.cset == H5T.cset_t.ASCII);
             var size = info.u.val_size.ToInt32();
+
             Assert.IsTrue(size == 70);
 
             // the library appends a null terminator (weired!)
@@ -52,6 +54,7 @@ namespace UnitTests
             var buf = new byte[size];
 
             var hnd = GCHandle.Alloc(buf, GCHandleType.Pinned);
+
             Assert.IsTrue(H5L.get_val(m_v0_test_file, "/A/B/C/D",
                 hnd.AddrOfPinnedObject(), new IntPtr(buf.Length)) >= 0);
             hnd.Free();
@@ -66,12 +69,14 @@ namespace UnitTests
                 Encoding.ASCII.GetBytes("/A/B/C/D" + "\0"), m_lcpl) >= 0);
 
             info = new H5L.info_t();
+
             Assert.IsTrue(
                 H5L.get_info(m_v2_test_file, "/A/B/C/D", ref info) >= 0);
             Assert.IsTrue(info.type == H5L.type_t.SOFT);
             Assert.IsTrue(info.corder_valid == 0);
             Assert.IsTrue(info.cset == H5T.cset_t.ASCII);
             size = info.u.val_size.ToInt32();
+
             Assert.IsTrue(size == 70);
 
             // the library appends a null terminator
@@ -80,6 +85,7 @@ namespace UnitTests
             buf = new byte[size - 1];
 
             hnd = GCHandle.Alloc(buf, GCHandleType.Pinned);
+
             Assert.IsTrue(H5L.get_val(m_v2_test_file, "/A/B/C/D",
                 hnd.AddrOfPinnedObject(), new IntPtr(buf.Length)) >= 0);
             hnd.Free();

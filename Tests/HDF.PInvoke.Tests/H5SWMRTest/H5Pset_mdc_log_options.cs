@@ -30,6 +30,7 @@ namespace UnitTests
         public void H5Fset_mdc_log_optionsTestSWMR1()
         {
             var fapl = H5P.create(H5P.FILE_ACCESS);
+
             Assert.IsTrue(fapl >= 0);
 
             hbool_t is_enabled = 1;

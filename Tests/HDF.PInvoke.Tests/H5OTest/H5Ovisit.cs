@@ -43,16 +43,19 @@ namespace UnitTests
             var al = new ArrayList();
             var hnd = GCHandle.Alloc(al);
             var op_data = (IntPtr)hnd;
+
             // the callback is defined in H5LTest.cs
             H5O.iterate_t cb = DelegateMethod;
 
             Assert.IsTrue(H5O.visit(m_v0_test_file, H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, cb, op_data) >= 0);
+
             // we should have 5 elements in the array list
             Assert.IsTrue(al.Count == 5);
 
             Assert.IsTrue(H5O.visit(m_v2_test_file, H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, cb, op_data) >= 0);
+
             // we should have 10 (5 + 5) elements in the array list
             Assert.IsTrue(al.Count == 10);
 
@@ -66,6 +69,7 @@ namespace UnitTests
         public void H5OvisitTest2()
         {
             var path = String.Join("/", m_utf8strings);
+
             Assert.IsTrue(H5G.create(m_v0_test_file,
                 Encoding.UTF8.GetBytes(path + "\0"), m_lcpl_utf8) >= 0);
             Assert.IsTrue(H5G.create(m_v2_test_file,
@@ -74,16 +78,19 @@ namespace UnitTests
             var al = new ArrayList();
             var hnd = GCHandle.Alloc(al);
             var op_data = (IntPtr)hnd;
+
             // the callback is defined in H5LTest.cs
             H5O.iterate_t cb = DelegateMethod;
 
             Assert.IsTrue(H5O.visit(m_v0_test_file, H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, cb, op_data) >= 0);
+
             // we should have 6 elements in the array list
             Assert.IsTrue(al.Count == 6);
 
             Assert.IsTrue(H5O.visit(m_v2_test_file, H5.index_t.NAME,
                 H5.iter_order_t.NATIVE, cb, op_data) >= 0);
+
             // we should have 12 (6 + 6) elements in the array list
             Assert.IsTrue(al.Count == 12);
 

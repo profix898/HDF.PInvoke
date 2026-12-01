@@ -27,6 +27,7 @@ namespace UnitTests
         public void H5TcreateTest1()
         {
             var dtype = H5T.create(H5T.class_t.STRING, H5T.VARIABLE);
+
             Assert.IsTrue(dtype >= 0);
             Assert.IsTrue(H5T.is_variable_str(dtype) > 0);
             Assert.IsTrue(H5T.close(dtype) >= 0);

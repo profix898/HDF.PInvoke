@@ -29,10 +29,12 @@ namespace UnitTests
         public void H5GopenTest1()
         {
             var group = H5G.open(m_v0_class_file, ".");
+
             Assert.IsTrue(group >= 0);
             Assert.IsTrue(H5G.close(group) >= 0);
 
             group = H5G.open(m_v2_class_file, ".");
+
             Assert.IsTrue(group >= 0);
             Assert.IsTrue(H5G.close(group) >= 0);
         }
@@ -44,9 +46,11 @@ namespace UnitTests
         public void H5GopenTest2()
         {
             var group = H5G.open(Utilities.RandomInvalidHandle(), ".");
+
             Assert.IsTrue(group < 0);
 
             group = H5G.open(Utilities.RandomInvalidHandle(), "A");
+
             Assert.IsTrue(group < 0);
         }
     }

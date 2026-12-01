@@ -31,25 +31,31 @@ namespace UnitTests
         public void H5Iget_nameTest1()
         {
             var gid = H5G.create(m_v0_test_file, "AAAAAAAAAAAAAAAAAAAAA");
+
             Assert.IsTrue(gid > 0);
 
             var buf_size = H5I.get_name(gid, (StringBuilder)null,
                 IntPtr.Zero) + 1;
+
             Assert.IsTrue(buf_size.ToInt32() > 1);
             var nameBuilder = new StringBuilder(buf_size.ToInt32());
             var size = H5I.get_name(gid, nameBuilder, buf_size);
+
             Assert.IsTrue(size.ToInt32() > 0);
             Assert.IsTrue(nameBuilder.ToString() == "/AAAAAAAAAAAAAAAAAAAAA");
 
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create(m_v2_test_file, "AAAAAAAAAAAAAAAAAAAAA");
+
             Assert.IsTrue(gid > 0);
 
             buf_size = H5I.get_name(gid, (StringBuilder)null, IntPtr.Zero) + 1;
+
             Assert.IsTrue(buf_size.ToInt32() > 1);
             nameBuilder = new StringBuilder(buf_size.ToInt32());
             size = H5I.get_name(gid, nameBuilder, buf_size);
+
             Assert.IsTrue(size.ToInt32() > 0);
             Assert.IsTrue(nameBuilder.ToString() == "/AAAAAAAAAAAAAAAAAAAAA");
 
@@ -64,6 +70,7 @@ namespace UnitTests
         {
             var size = H5I.get_name(Utilities.RandomInvalidHandle(), null,
                                                                 IntPtr.Zero);
+
             Assert.IsFalse(size.ToInt32() >= 0);
         }
     }

@@ -13,7 +13,7 @@ The NuGet package includes the native HDF5 libraries and two sets of managed bin
 | Platform     | Runtime identifiers                  | Requirements                                                          |
 | ------------ | ------------------------------------ | --------------------------------------------------------------------- |
 | Windows      | `win-x64`, `win-arm64`               | Microsoft Visual C++ v14 Redistributable for the process architecture |
-| Linux        | `linux-x64`, `linux-arm64`           | Ubuntu 24.04/glibc 2.39 build baseline                                |
+| Linux        | `linux-x64`, `linux-arm64`           | glibc 2.28 or later                                                   |
 | Alpine Linux | `linux-musl-x64`, `linux-musl-arm64` | Alpine 3.24/musl build baseline                                       |
 | macOS        | `osx-arm64`                          | macOS 13 or later                                                     |
 
@@ -23,10 +23,10 @@ Windows applications require the [Microsoft Visual C++ v14 Redistributable](http
 
 ## Quick start
 
-In a .NET 8 or later project, install the package with:
+For an unreleased build, download the package from the `nuget-packages` GitHub Actions artifact and add its directory as a local NuGet source. Install it in your .NET 8 or later project with the following command.
 
 ```sh
-dotnet add package HDF.PInvoke --version 2.2.0
+dotnet add package HDF.PInvoke --version 2.3.0
 ```
 
 To read a numeric dataset, open the file read-only, open the dataset by its path, and use its dataspace to size the destination array. This example assumes an existing file named `example.h5` with a dataset at `/temperatures`.
@@ -75,11 +75,13 @@ The assembly enables `DisableRuntimeMarshalling` and uses source-generated `Libr
 
 ## Legacy .NET
 
-For .NET Framework 4.7.2+ on Windows x64 and standalone Mono, use the package’s `netstandard2.0` asset. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for setup and native loading. Unity and IL2CPP are not supported.
+For .NET Framework 4.7.2+ on Windows x64 or ARM64 and standalone Mono, use the package’s `netstandard2.0` asset. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for setup and native loading. Unity and IL2CPP are not supported.
 
 ## Threads, SWMR and compression
 
 The bundled core/high-level library is not thread-safe: serialize all HDF5 calls within a process, including calls involving different files. Close individual resources and call `H5.close()` only after all users of the library have finished. HDF5 can be built with `HDF5_ENABLE_THREADSAFE=ON`, but upstream does not support combining that option with the high-level library; a supported thread-safe variant would be a separate core-only build. The native thread-safe option protects library state and is not a promise of parallel execution.
+
+HDF5 2.3 also supports experimental internal worker threads for eligible chunked dataset reads. Applications can configure the worker count with `H5TS.set_internal_threads` and opt out for a transfer with `H5P.set_io_threads`. Continue serializing application calls to HDF5 even when internal workers are enabled.
 
 **Single-writer/multiple-reader (SWMR) is available in this build.** It coordinates one writer process and multiple reader processes accessing the same file. Create groups/datasets before starting SWMR writing, use 1.10-or-newer format bounds, call `H5F.start_swmr_write`, open readers with `H5F.ACC_SWMR_READ`, and use writer flushes/reader refreshes to publish and observe changes. SWMR has operation/datatype restrictions and requires appropriate filesystem write semantics. It does not make concurrent calls within one process safe. See the [upstream SWMR guide](https://portal.hdfgroup.org/documentation/hdf5/latest/_s_w_m_r_t_n.html).
 
@@ -87,9 +89,9 @@ The bundled core/high-level library is not thread-safe: serialize all HDF5 calls
 
 ## Versioning and file compatibility
 
-NuGet package 2.2.0 includes native HDF5 2.2.0. The package major and minor numbers follow the native library. The patch number counts wrapper releases. The [release notes](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/RELEASE_NOTES.md) identify the bundled native version.
+NuGet package 2.3.0 includes native HDF5 2.3.0. The package major and minor numbers follow the native library. The patch number counts wrapper releases. The [release notes](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/RELEASE_NOTES.md) identify the bundled native version.
 
-**Reading older files.** HDF5 2.2 can read files written by HDF5 1.8 and 1.10 when the required filters and external data are available.
+**Reading older files.** HDF5 2.3 can read files written by HDF5 1.8 and 1.10 when the required filters and external data are available.
 
 **Writing files for HDF5 1.10 readers.** Set the upper file-format bound to `V110` on a file-access property list and pass it to `H5F.create`. The lower bound `EARLIEST` lets HDF5 use older structures where possible.
 
@@ -110,21 +112,21 @@ try
 finally { H5P.close(fapl); }
 ```
 
-With HDF5 2.2, `H5F.libver_t.LATEST` equals `V200` and permits 2.x format structures. Omitting the upper argument to `H5P.set_libver_bounds` also selects `LATEST`. Use an explicit `V110` upper bound when 1.10 readability is required. Features that need newer structures can fail under that bound. Changing bounds does not convert an existing file. See the [HDF Group's compatibility guidance](https://portal.hdfgroup.org/documentation/hdf5/latest/_accessibility.html).
+With HDF5 2.3, `H5F.libver_t.LATEST` equals `V200` and permits 2.x format structures. Omitting the upper argument to `H5P.set_libver_bounds` also selects `LATEST`. Use an explicit `V110` upper bound when 1.10 readability is required. Features that need newer structures can fail under that bound. Changing bounds does not convert an existing file. See the [HDF Group's compatibility guidance](https://portal.hdfgroup.org/documentation/hdf5/latest/_accessibility.html).
 
 ## Breaking changes since the 1.10.x wrapper series
 
-Version 2.2 is not a guaranteed source-compatible replacement. See the [migration guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/MIGRATION.md) for concrete signature, callback and structure changes that can require source edits before recompilation.
+Applications migrating from 1.10.x must recompile against 2.3. See the [migration guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/MIGRATION.md) for concrete signature, callback and structure changes that can require source edits before recompilation.
 
 - **Recompile consumers.** Version 2 is not a binary replacement for the 1.x assembly. The package provides net8.0 and netstandard2.0 assets; .NET Framework consumers use the latter.
-- **Use the supplied HDF5 2.2.x libraries.** The loader rejects other native release families. Old `bin32`/`bin64` deployments and app.config configuration are removed.
+- **Use the supplied HDF5 2.3.x libraries.** The loader rejects other native release families. Old `bin32`/`bin64` deployments and app.config configuration are removed.
 - **Remove the old explicit loading call.** `NativeDependencies.ResolvePathToExternalDependencies()` is removed from both targets. Normal loading is automatic; use `Configure(path)` for a private native directory and `H5.open()` for explicit initialization.
 - **Review interop declarations in calling code.** Native booleans are `byte` (0 or 1), IDs are 64-bit, and platform-dependent C fields use `System.Runtime.InteropServices.CLong`/`CULong`. Several structures, enums and callback signatures were corrected.
 - **Strings are UTF-8 across platforms.** Buffer lengths are byte counts. Raw `byte[]` name arguments remain C buffers and need a NUL terminator, such as `Encoding.UTF8.GetBytes(name + "\0")`. Keep callbacks alive for as long as native code may call them.
-- **Optional native features are checked.** Unavailable driver APIs throw `PlatformNotSupportedException`.
+- **Optional native features are checked.** Unavailable driver and internal thread APIs throw `PlatformNotSupportedException`.
 - **Platform scope changed.** The seven runtime identifiers listed above are packaged by default. Current application APIs are catalogued in [API_COVERAGE.md](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/API_COVERAGE.md); MPI, map operations and driver/connector-author interfaces are outside the packaged application surface.
 
-For a private native installation, call `NativeDependencies.Configure(absoluteDirectory)` before any HDF5 use. Normal package consumers should leave this unset. See [advanced documentation](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md) for configuration, loading and troubleshooting.
+For a private native installation, call `NativeDependencies.Configure(absoluteDirectory)` before any HDF5 use. Only the seven listed runtime identifiers are supported. Private builds on other platforms require independent ABI and runtime validation. See [advanced documentation](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md) for configuration, loading and troubleshooting.
 
 ## Contributing
 

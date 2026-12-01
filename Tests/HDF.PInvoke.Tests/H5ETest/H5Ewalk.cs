@@ -28,11 +28,13 @@ namespace UnitTests
         public void H5EwalkTest1()
         {
             H5E.auto_t auto_cb = ErrorDelegateMethod;
+
             Assert.IsTrue(
                 H5E.set_auto(H5E.DEFAULT, auto_cb, IntPtr.Zero) >= 0);
 
             H5E.walk_t walk_cb = WalkDelegateMethod;
             var client_data = IntPtr.Zero;
+
             Assert.IsTrue(
                 H5E.walk(H5E.DEFAULT, H5E.direction_t.H5E_WALK_DOWNWARD,
                 walk_cb, IntPtr.Zero) >= 0);
@@ -45,6 +47,7 @@ namespace UnitTests
         public void H5EwalkTest2()
         {
             H5E.auto_t auto_cb = ErrorDelegateMethod;
+
             Assert.IsTrue(
                 H5E.set_auto(H5E.DEFAULT, auto_cb, IntPtr.Zero) >= 0);
 
@@ -87,6 +90,7 @@ namespace UnitTests
             )
         {
             Assert.IsTrue(err_desc.line > 0);
+
             return 0;
         }
     }

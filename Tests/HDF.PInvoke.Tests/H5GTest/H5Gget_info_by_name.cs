@@ -29,6 +29,7 @@ namespace UnitTests
         public void H5Gget_info_by_nameTest1()
         {
             var info = new H5G.info_t();
+
             Assert.IsTrue(
                 H5G.get_info_by_name(m_v0_class_file, ".", ref info) >= 0);
             Assert.IsTrue(
@@ -46,13 +47,16 @@ namespace UnitTests
         public void H5Gget_info_by_nameTest2()
         {
             var group = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(group >= 0);
             var info = new H5G.info_t();
+
             Assert.IsTrue(
                 H5G.get_info_by_name(m_v0_test_file, "A", ref info) >= 0);
             Assert.IsTrue(H5G.close(group) >= 0);
 
             group = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(group >= 0);
             Assert.IsTrue(
                 H5G.get_info_by_name(m_v2_test_file, "A", ref info) >= 0);

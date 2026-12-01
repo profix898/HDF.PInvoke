@@ -30,6 +30,7 @@ namespace UnitTests
         public void H5DrefreshTestSWMR1()
         {
             var dst = H5D.open(m_v3_class_file, "int6x6");
+
             Assert.IsTrue(dst >= 0);
             Assert.IsTrue(H5D.refresh(dst) >= 0);
             Assert.IsTrue(H5D.close(dst) >= 0);

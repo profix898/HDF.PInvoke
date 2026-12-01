@@ -30,16 +30,19 @@ namespace UnitTests
         /// Creates the native resources shared by this test fixture.
         /// </summary>
         [ClassInitialize()]
-        public static void ClassInit(TestContext testContext)
+        public static void ClassInit(TestContext _)
         {
             // create test files which persists across file tests
             m_v3_class_file = Utilities.H5TempFileSWMR(ref m_v3_class_file_name);
+
             Assert.IsTrue(m_v3_class_file >= 0);
 
             m_lcpl = H5P.create(H5P.LINK_CREATE);
+
             Assert.IsTrue(H5P.set_create_intermediate_group(m_lcpl, 1) >= 0);
 
             m_lcpl_utf8 = H5P.copy(m_lcpl);
+
             Assert.IsTrue(
                 H5P.set_char_encoding(m_lcpl_utf8, H5T.cset_t.UTF8) >= 0);
 
@@ -51,14 +54,17 @@ namespace UnitTests
             var cbuf = new int[36];
 
             var dsp = H5S.create_simple(2, dims, maxdims);
+
             Assert.IsTrue(dsp >= 0);
 
             var dcpl = H5P.create(H5P.DATASET_CREATE);
+
             Assert.IsTrue(dcpl >= 0);
             Assert.IsTrue(H5P.set_chunk(dcpl, 2, chunk_dims) >= 0);
 
             var dst = H5D.create(m_v3_class_file, "int6x6",
                 H5T.NATIVE_INT, dsp, H5P.DEFAULT, dcpl);
+
             Assert.IsTrue(dst >= 0);
 
             var hnd = GCHandle.Alloc(cbuf, GCHandleType.Pinned);
@@ -85,10 +91,12 @@ namespace UnitTests
 
             m_v3_test_file_no_swmr =
                 Utilities.H5TempFileNoSWMR(ref m_v3_test_file_name_no_swmr);
+
             Assert.IsTrue(m_v3_test_file_no_swmr >= 0);
 
             m_v3_test_file_swmr =
                 Utilities.H5TempFileSWMR(ref m_v3_test_file_name_swmr);
+
             Assert.IsTrue(m_v3_test_file_swmr >= 0);
         }
 
@@ -101,6 +109,7 @@ namespace UnitTests
             // close the test-local files
             Assert.IsTrue(H5F.close(m_v3_test_file_no_swmr) >= 0);
             File.Delete(m_v3_test_file_name_no_swmr);
+
             Assert.IsTrue(H5F.close(m_v3_test_file_swmr) >= 0);
             File.Delete(m_v3_test_file_name_swmr);
         }
@@ -175,6 +184,7 @@ namespace UnitTests
         {
             var append_ct = Marshal.ReadInt32(op_data);
             Marshal.WriteInt32(op_data, ++append_ct);
+
             return 0;
         }
 
@@ -189,6 +199,7 @@ namespace UnitTests
         {
             var flush_ct = Marshal.ReadInt32(op_data);
             Marshal.WriteInt32(op_data, ++flush_ct);
+
             return 0;
         }
     }

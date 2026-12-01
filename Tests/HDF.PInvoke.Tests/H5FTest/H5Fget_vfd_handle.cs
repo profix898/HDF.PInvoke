@@ -27,6 +27,7 @@ namespace UnitTests
         public void H5Fget_vfd_handleTest1()
         {
             var hnd = IntPtr.Zero;
+
             Assert.IsTrue(
                 H5F.get_vfd_handle(m_v0_class_file, H5P.DEFAULT, ref hnd) >= 0);
             Assert.IsTrue(hnd != IntPtr.Zero);
@@ -42,6 +43,7 @@ namespace UnitTests
         public void H5Fget_vfd_handleTest2()
         {
             var hnd = new IntPtr();
+
             Assert.IsFalse(
                 H5F.get_vfd_handle(Utilities.RandomInvalidHandle(),
                 H5P.DEFAULT, ref hnd) >= 0);

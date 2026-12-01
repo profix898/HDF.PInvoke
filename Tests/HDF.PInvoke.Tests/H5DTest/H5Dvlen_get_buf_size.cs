@@ -35,15 +35,19 @@ namespace UnitTests
             // write a VLEN dataset
 
             var vlen = H5T.vlen_create(H5T.NATIVE_INT);
+
             Assert.IsTrue(vlen >= 0);
 
             hsize_t[] dims = { 10 };
             var space = H5S.create_simple(1, dims, null);
+
             Assert.IsTrue(space >= 0);
 
             var dset = H5D.create(m_v0_test_file, "vlen", vlen, space);
+
             Assert.IsTrue(space >= 0);
             var dset1 = H5D.create(m_v2_test_file, "vlen", vlen, space);
+
             Assert.IsTrue(space >= 0);
 
             var wdata = new H5T.hvl_t[dims[0]];
@@ -59,6 +63,7 @@ namespace UnitTests
             }
 
             var wdata_hndl = GCHandle.Alloc(wdata, GCHandleType.Pinned);
+
             Assert.IsTrue(H5D.write(dset, vlen, H5S.ALL, H5S.ALL, H5P.DEFAULT,
                 wdata_hndl.AddrOfPinnedObject()) >= 0);
             Assert.IsTrue(H5D.write(dset1, vlen, H5S.ALL, H5S.ALL, H5P.DEFAULT,
@@ -71,6 +76,7 @@ namespace UnitTests
             }
 
             hsize_t size = 0;
+
             Assert.IsTrue(H5S.select_all(space) >= 0);
             Assert.IsTrue(
                 H5D.vlen_get_buf_size(dset, vlen, space, ref size) >= 0);

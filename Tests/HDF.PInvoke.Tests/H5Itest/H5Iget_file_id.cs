@@ -28,18 +28,22 @@ namespace UnitTests
         public void H5Iget_file_idTest1()
         {
             var gid = H5G.create(m_v0_test_file, "A");
+
             Assert.IsTrue(gid > 0);
 
             var file = H5I.get_file_id(gid);
+
             Assert.IsTrue(file >= 0);
             Assert.IsTrue(file == m_v0_test_file);
 
             Assert.IsTrue(H5G.close(gid) >= 0);
 
             gid = H5G.create(m_v2_test_file, "A");
+
             Assert.IsTrue(gid > 0);
 
             file = H5I.get_file_id(gid);
+
             Assert.IsTrue(file >= 0);
             Assert.IsTrue(file == m_v2_test_file);
 

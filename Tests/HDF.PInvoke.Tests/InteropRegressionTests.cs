@@ -19,6 +19,7 @@ namespace UnitTests
         public void ChunkCountFailureRemainsNegative()
         {
             ulong chunks = 0;
+
             Assert.IsTrue(H5D.get_num_chunks(-1, H5S.ALL, ref chunks) < 0);
         }
 
@@ -29,6 +30,7 @@ namespace UnitTests
         public void ErrorDetectionSettingRoundTrips()
         {
             var properties = H5P.create(H5P.DATASET_XFER);
+
             Assert.IsTrue(properties >= 0);
 
             try
@@ -50,6 +52,7 @@ namespace UnitTests
         public void IdentifierTypeReferenceCountRoundTrips()
         {
             var type = H5I.register_type((IntPtr)64, 0, null);
+
             Assert.IsTrue((int)type >= 0);
 
             try
@@ -71,11 +74,14 @@ namespace UnitTests
         public void ConversionDataIsReturnedAsNativeOwnedPointer()
         {
             var converter = H5T.find(H5T.NATIVE_INT, H5T.NATIVE_DOUBLE, out var pointer);
+
             Assert.IsNotNull(converter);
             Assert.AreNotEqual(IntPtr.Zero, pointer);
             var data = Marshal.PtrToStructure<H5T.cdata_t>(pointer);
+
             Assert.AreEqual(0, (int)data.command);
             Assert.AreEqual(0, (int)data.need_bkg);
+
             GC.KeepAlive(converter);
         }
 
@@ -93,6 +99,7 @@ namespace UnitTests
                 Assert.IsTrue(H5P.set_file_space_strategy(creation, H5F.fspace_strategy_t.PAGE, 0, 1) >= 0);
                 Assert.IsTrue(H5P.set_page_buffer_size(access, (IntPtr)16384, 0, 0) >= 0);
                 file = H5F.create(path, H5F.ACC_TRUNC, creation, access);
+
                 Assert.IsTrue(file >= 0);
                 var counts = new uint[5][];
 
@@ -115,8 +122,10 @@ namespace UnitTests
                 {
                     var saved = counts[i];
                     counts[i] = new uint[1];
+
                     Assert.ThrowsExactly<ArgumentException>(() => H5F.get_page_buffering_stats(file, counts[0], counts[1], counts[2], counts[3], counts[4]));
                     counts[i] = null;
+
                     Assert.ThrowsExactly<ArgumentNullException>(() => H5F.get_page_buffering_stats(file, counts[0], counts[1], counts[2], counts[3], counts[4]));
                     counts[i] = saved;
                 }
@@ -145,13 +154,17 @@ namespace UnitTests
             {
                 observed[0] = ((ulong*)dimensions)[0];
                 observed[1] = ((ulong*)dimensions)[1];
+
                 return 0;
             };
             var dimensions = stackalloc ulong[] { 4, 7 };
+
             // Call the unmanaged thunk, so the test exercises reverse P/Invoke marshalling.
             var invoke = (delegate* unmanaged[Cdecl]<long, ulong*, IntPtr, int>)Marshal.GetFunctionPointerForDelegate(callback);
+
             Assert.AreEqual(0, invoke(0, dimensions, IntPtr.Zero));
             CollectionAssert.AreEqual(new ulong[] { 4, 7 }, observed);
+
             GC.KeepAlive(callback);
         }
 
@@ -174,8 +187,10 @@ namespace UnitTests
             var values = stackalloc uint[] { 10, 20, 30 };
             var invoke = (delegate* unmanaged[Cdecl]<uint, IntPtr, uint*, IntPtr, IntPtr*, IntPtr*, IntPtr>)Marshal.GetFunctionPointerForDelegate(callback);
             IntPtr capacity = (IntPtr)4, buffer = IntPtr.Zero;
+
             Assert.AreEqual((IntPtr)4, invoke(0, (IntPtr)3, values, (IntPtr)4, &capacity, &buffer));
             CollectionAssert.AreEqual(new uint[] { 10, 20, 30 }, observed);
+
             GC.KeepAlive(callback);
         }
 
@@ -190,6 +205,7 @@ namespace UnitTests
             {
                 observed = new[] { parent, group, child, name };
                 *(uint*)flagsPtr = 23;
+
                 return 0;
             };
             var utf8 = System.Text.Encoding.UTF8.GetBytes("/grüppe/数据\0");
@@ -200,6 +216,7 @@ namespace UnitTests
             {
                 var invoke = (delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, uint*, long, IntPtr, int>)Marshal.GetFunctionPointerForDelegate(callback);
                 uint flags = 0;
+
                 Assert.AreEqual(0, invoke(text, text, text, text, &flags, 0, IntPtr.Zero));
                 CollectionAssert.AreEqual(new[] { text, text, text, text }, observed);
                 Assert.AreEqual(23u, flags);
@@ -207,6 +224,7 @@ namespace UnitTests
             finally
             {
                 Marshal.FreeCoTaskMem(text);
+
                 GC.KeepAlive(callback);
             }
         }
@@ -225,9 +243,11 @@ namespace UnitTests
             };
             var invoke = (delegate* unmanaged[Cdecl]<IntPtr, IntPtr, void>)Marshal.GetFunctionPointerForDelegate(callback);
             invoke((IntPtr)123, (IntPtr)456);
+
             Assert.AreEqual(typeof(void), typeof(H5MM.free_t).GetMethod("Invoke").ReturnType);
             Assert.AreEqual((IntPtr)123, observedMemory);
             Assert.AreEqual((IntPtr)456, observedContext);
+
             GC.KeepAlive(callback);
         }
     }

@@ -48,6 +48,7 @@ namespace UnitTests
                 {
                     var setter = typeof(H5LT).GetMethod("set_attribute_" + suffix);
                     var getter = typeof(H5LT).GetMethod("get_attribute_" + suffix);
+
                     Assert.IsTrue((int)setter.Invoke(null, new object[] { file, "/", "值", (IntPtr)source, new UIntPtr(2u) }) >= 0);
                     Assert.IsTrue((int)getter.Invoke(null, new object[] { file, "/", "值", (IntPtr)destination }) >= 0);
                     CollectionAssert.AreEqual(input, output);
@@ -56,6 +57,7 @@ namespace UnitTests
                     if (make != null)
                     {
                         Array.Clear(output, 0, output.Length);
+
                         Assert.IsTrue((int)make.Invoke(null, new object[] { file, "数据", 1, (IntPtr)(&dimensions), (IntPtr)source }) >= 0);
                         Assert.IsTrue((int)typeof(H5LT).GetMethod("read_dataset_" + suffix).Invoke(null, new object[] { file, "数据", (IntPtr)destination }) >= 0);
                         CollectionAssert.AreEqual(input, output);
@@ -80,6 +82,7 @@ namespace UnitTests
             {
                 int value = 42, actual = 0;
                 ulong dimensions = 1;
+
                 Assert.IsTrue(H5LT.make_dataset(file, "data", 1, (IntPtr)(&dimensions), H5T.NATIVE_INT, (IntPtr)(&value)) >= 0);
                 Assert.IsTrue(H5LT.read_dataset(file, "data", H5T.NATIVE_INT, (IntPtr)(&actual)) >= 0);
                 Assert.AreEqual(value, actual);
@@ -99,8 +102,11 @@ namespace UnitTests
                 Assert.IsTrue(H5LT.get_attribute_info(file, "data", "number", (IntPtr)(&dimensions), out kind, out size) >= 0);
                 Assert.AreEqual(4UL, size.ToUInt64());
                 var data = H5D.open(file, "data");
+
                 Assert.IsTrue(H5LT.find_attribute(data, "number") > 0);
+
                 H5D.close(data);
+
                 Assert.IsTrue(H5LT.make_dataset_string(file, "text", "Grüße") >= 0);
                 Assert.IsTrue(H5LT.set_attribute_string(file, "data", "label", "标签") >= 0);
                 var bytes = new byte[512];
@@ -111,11 +117,18 @@ namespace UnitTests
                     Assert.IsTrue(H5LT.get_attribute_string(file, "data", "label", (IntPtr)p) >= 0);
                     Assert.AreEqual("标签", Decode(bytes));
                     size = UIntPtr.Zero;
+
                     Assert.IsTrue(H5LT.dtype_to_text(H5T.IEEE_F64LE, IntPtr.Zero, H5LT.lang_t.DDL, ref size) >= 0);
+                    var destination = (IntPtr)p;
+                    var small = new UIntPtr(1);
+                    Assert.ThrowsExactly<ArgumentException>(() => H5LT.dtype_to_text(H5T.IEEE_F64LE, destination, H5LT.lang_t.DDL, ref small));
+                    Assert.AreEqual(size, small);
                     Assert.IsTrue(size.ToUInt64() < (ulong)bytes.Length);
                     size = new UIntPtr((uint)bytes.Length);
+
                     Assert.IsTrue(H5LT.dtype_to_text(H5T.IEEE_F64LE, (IntPtr)p, H5LT.lang_t.DDL, ref size) >= 0);
                     var type = H5LT.text_to_dtype(Decode(bytes), H5LT.lang_t.DDL);
+
                     Assert.IsTrue(type >= 0);
 
                     try
@@ -127,14 +140,17 @@ namespace UnitTests
                         H5T.close(type);
                     }
                 }
+
                 Assert.IsTrue(H5F.flush(file, H5F.scope_t.GLOBAL) >= 0);
                 var length = H5F.get_file_image(file, IntPtr.Zero, IntPtr.Zero);
+
                 Assert.IsTrue(length.ToInt64() > 0);
                 var image = new byte[length.ToInt32()];
                 fixed (byte* p = image)
                 {
                     Assert.AreEqual(length, H5F.get_file_image(file, (IntPtr)p, length));
                     var copy = H5LT.open_file_image((IntPtr)p, new UIntPtr((uint)image.Length), 0);
+
                     Assert.IsTrue(copy >= 0);
 
                     try
@@ -191,13 +207,16 @@ namespace UnitTests
                     }
 
                     visits++;
+
                     return 0;
                 };
                 var index = 0;
+
                 Assert.IsTrue(H5DS.iterate_scales(data, 0, ref index, callback, new IntPtr(42)) >= 0);
                 Assert.AreEqual(1, visits);
                 Assert.IsTrue(H5DS.detach_scale(data, scale, 0) >= 0);
                 Assert.AreEqual(0, H5DS.is_attached(data, scale, 0));
+
                 GC.KeepAlive(callback);
             }
             finally

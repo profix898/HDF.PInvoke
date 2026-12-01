@@ -10,4 +10,9 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(HdfLegacy)' == 'true' And ('$(MSBuildProjectName)' == 'HDF.PInvoke.Tests' Or '$(MSBuildProjectName)' == 'HDF.PInvoke.Smoke')">
+    <BaseIntermediateOutputPath>obj/legacy/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/legacy/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
 </Project>

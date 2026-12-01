@@ -36,6 +36,7 @@ namespace UnitTests
                 new IntPtr(nameBuilder.Capacity)).ToInt32() >= 0);
 
             var name = nameBuilder.ToString();
+
             // names should match
             Assert.AreEqual(m_v0_test_file_name, name);
 
@@ -44,6 +45,7 @@ namespace UnitTests
                 new IntPtr(nameBuilder.Capacity)).ToInt32() >= 0);
 
             name = nameBuilder.ToString();
+
             // names should match
             Assert.AreEqual(m_v2_test_file_name, name);
         }

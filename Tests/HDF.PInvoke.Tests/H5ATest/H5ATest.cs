@@ -30,21 +30,26 @@ namespace UnitTests
         /// Creates the native resources shared by this test fixture.
         /// </summary>
         [ClassInitialize()]
-        public static void ClassInit(TestContext testContext)
+        public static void ClassInit(TestContext _)
         {
             // create test files which persists across file tests
             m_v0_class_file = Utilities.H5TempFile(ref m_v0_class_file_name,
                 H5F.libver_t.EARLIEST);
+
             Assert.IsTrue(m_v0_class_file >= 0);
             m_v2_class_file = Utilities.H5TempFile(ref m_v2_class_file_name);
+
             Assert.IsTrue(m_v2_class_file >= 0);
 
             m_space_null = H5S.create(H5S.class_t.NULL);
+
             Assert.IsTrue(m_space_null >= 0);
             m_space_scalar = H5S.create(H5S.class_t.SCALAR);
+
             Assert.IsTrue(m_space_scalar >= 0);
 
             m_acpl = H5P.create(H5P.ATTRIBUTE_CREATE);
+
             Assert.IsTrue(m_acpl >= 0);
             Assert.IsTrue(H5P.set_char_encoding(m_acpl, H5T.cset_t.UTF8) >= 0);
         }
@@ -60,9 +65,11 @@ namespace UnitTests
             // create test-local files
             m_v0_test_file = Utilities.H5TempFile(ref m_v0_test_file_name,
                 H5F.libver_t.EARLIEST);
+
             Assert.IsTrue(m_v0_test_file >= 0);
 
             m_v2_test_file = Utilities.H5TempFile(ref m_v2_test_file_name);
+
             Assert.IsTrue(m_v2_test_file >= 0);
         }
 
@@ -86,6 +93,7 @@ namespace UnitTests
         public static void ClassCleanup()
         {
             Assert.IsTrue(H5P.close(m_acpl) >= 0);
+
             // close the global test files
             Assert.IsTrue(H5F.close(m_v0_class_file) >= 0);
             Assert.IsTrue(H5F.close(m_v2_class_file) >= 0);
@@ -181,6 +189,7 @@ namespace UnitTests
             var buf = new byte[len];
             Marshal.Copy(attr_name, buf, 0, len);
             al.Add(Encoding.UTF8.GetString(buf));
+
             return 0;
         }
     }

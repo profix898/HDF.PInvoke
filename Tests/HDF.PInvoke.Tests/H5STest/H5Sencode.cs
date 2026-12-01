@@ -32,12 +32,15 @@ namespace UnitTests
         {
             hsize_t[] dims = { 1, 2, 3 };
             var space = H5S.create_simple(dims.Length, dims, dims);
+
             Assert.IsTrue(space > 0);
 
             var nalloc = new IntPtr();
+
             Assert.IsTrue(H5S.encode(space, null, ref nalloc) >= 0);
 
             var buf = new byte[nalloc.ToInt32()];
+
             Assert.IsTrue(H5S.encode(space, buf, ref nalloc) >= 0);
 
             Assert.IsTrue(H5S.close(space) >= 0);
@@ -50,6 +53,7 @@ namespace UnitTests
         public void H5SencodeTest2()
         {
             var nalloc = IntPtr.Zero;
+
             Assert.IsFalse(H5S.encode(Utilities.RandomInvalidHandle(),
                 null, ref nalloc) >= 0);
         }

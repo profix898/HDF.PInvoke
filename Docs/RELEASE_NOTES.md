@@ -1,17 +1,15 @@
 # Release notes
 
-## 2.2.0
+## 2.3.0
 
-- Check every multicast shutdown callback target when rejecting collectible assemblies.
-- Validate modern span buffer capacities, native datatype widths, sparse memory selections and coordinate ranks before native access; retain pointer overloads for explicitly managed buffers.
-- Retry growing UTF-8 string getters without truncation and avoid leaking registration text when callback conversion fails.
-- Wrapped native HDF5 2.2.0 with statically linked zlib/Deflate across `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `linux-musl-x64`, `linux-musl-arm64` and `osx-arm64`; removed Paket, legacy `bin32`/`bin64` deployments, `app.config` probing and HDF5 1.8 conditional compilation.
-- Multi-targeted `net8.0` and `netstandard2.0` from shared `[LibraryImport]` declarations, supporting modern .NET (`[assembly: DisableRuntimeMarshalling]`, source-generated P/Invoke stubs, stack-buffered UTF-8 marshalling, zero-cleared pooled `StringBuilder` decoding, zero-copy `Span<T>`/`ReadOnlySpan<T>` overloads, truncation-free UTF-8 `string` getters, trimming, single-file deployment and `PublishAot=true` NativeAOT), .NET Framework 4.7.2+ and standalone Mono.
-- Unified native loading across function imports and exported globals (`H5P`, `H5T`, `H5E`) with automatic RID probing, unversioned Unix/macOS shared-library SONAMEs, `NativeDependencies.Configure(path)` for private installations, and `H5.dont_atexit()` ordering before native initialization; removed `NativeDependencies.ResolvePathToExternalDependencies()`.
-- Expanded HDF5 2.2 application API coverage across multi-dataset and direct-chunk I/O, modern owning references, token-aware object/link APIs, advanced selection utilities, VOL connector discovery, event sets (`H5ES`) and asynchronous entry points, rooted `H5.atclose` callbacks, and the `H5DO`, `H5DS`, `H5IM`, `H5LD`, `H5LT`, `H5PL`, `H5PT` and `H5TB` high-level families.
-- Corrected ABI and marshalling contracts relative to 1.10.x: 1-byte `hbool_t` values, UTF-8 string marshalling, `System.Runtime.InteropServices.CLong`/`CULong` C integer fields (type-forwarded on `net8.0` and polyfilled in `netstandard2.0`), typed `ref H5AC.cache_config_t` and `ref H5AC.cache_image_config_t` parameters on `H5P.get/set_mdc_config` and `H5P.get/set_mdc_image_config`, managed `string` filter names on `H5Z.class_t`, `out IntPtr` on `H5T.find`, blittable pointer-based `H5D.append_cb_t`/`H5I.free_t`/`H5L.*_func_t`/`H5L.elink_traverse_t`/`H5P.prp_cb*_t`/`H5T.conv_t`/`H5Z.func_t` callbacks (removing unused `H5L.*_ascii_t` delegates), `void`-returning `H5MM.free_t`, validated five-array `H5F.get_page_buffering_stats` outputs, and `int` status on `H5D.get_num_chunks`.
-- Added blittable bridges and lifetime management for synchronous callbacks and registration structures (`H5E.walk`, `H5D.iterate`, `H5D.scatter`, `H5A.iterate*`, `H5L.iterate*`/`visit*`, `H5O.visit*`, `H5P.iterate`, `H5L.register`/`unregister`, `H5Z.register`/`unregister` and `H5P.get/set_file_image_callbacks`), capturing managed exceptions across synchronous callbacks and retaining registered link and filter strings and delegates until replacement, unregistration or `H5.close()`.
-- Added header-derived ABI layout probes, compiler-hosted legacy binding generation with diagnostics (`HDFGEN001`–`HDFGEN003`), package archive validation, and clean JIT, NativeAOT and .NET Framework package-consumer verification.
+HDF.PInvoke 2.3.0 provides C# bindings for native HDF5 2.3.0. One NuGet package contains both managed targets and the HDF5 core and high-level libraries with zlib/Deflate for Windows x64/ARM64, Linux x64/ARM64 (glibc 2.28+ and musl), and macOS ARM64.
+
+- **Modern .NET.** The `net8.0` bindings use source-generated native calls and UTF-8 marshalling. Dataset and attribute I/O accept spans over application buffers. The bindings support trimming, single-file deployment and NativeAOT.
+- **Legacy .NET.** The `netstandard2.0` bindings support .NET Framework 4.7.2+ and standalone Mono. The package deploys the native libraries for SDK-style .NET Framework applications, including projects without an explicit runtime identifier. See the [legacy guide](LEGACY.md).
+- **HDF5 APIs.** The bindings cover multi-dataset and direct-chunk I/O, object tokens and references, selection utilities, event sets, and the high-level dataset, dimension-scale, image, packet-table and table APIs. HDF5 2.3 exposes internal worker controls for eligible dataset reads and capability flags for version-three filter registrations. See the [API inventory](API_COVERAGE.md).
+- **Loading and callbacks.** Native calls and predefined identifiers use the same HDF5 core. Applications can configure a private installation before first use. Registered callbacks stay rooted for their native lifetime. With automatic shutdown enabled, the wrapper closes HDF5 during managed process exit when persistent callbacks are registered. For callback ownership, buffer sizing and loader behavior, see the [advanced guide](ADVANCED.md).
+
+Applications migrating from the published 1.10.11 wrapper must recompile. Review native boolean widths, C integer fields, UTF-8 strings, callback signatures and any custom native deployment. The [migration guide](MIGRATION.md) lists the affected APIs and the changes callers need to make.
 
 ## 1.10.11
 

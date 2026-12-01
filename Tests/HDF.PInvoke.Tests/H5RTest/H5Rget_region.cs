@@ -32,19 +32,23 @@ namespace UnitTests
         {
             var path =
                                                                    Encoding.UTF8.GetBytes(String.Join("/", m_utf8strings));
+
             // make room for the trailling \0
             var name = new byte[path.Length + 1];
             Array.Copy(path, name, path.Length);
 
             var dims = new hsize_t[] { 10, 20 };
             var space = H5S.create_simple(2, dims, null);
+
             Assert.IsTrue(space >= 0);
             var dset = H5D.create(m_v0_test_file, name, H5T.STD_I32LE, space,
                 m_lcpl_utf8);
+
             Assert.IsTrue(dset >= 0);
             hsize_t[] start = { 5, 10 };
             hsize_t[] count = { 1, 1 };
             hsize_t[] block = { 2, 4 };
+
             Assert.IsTrue(
                 H5S.select_hyperslab(space, H5S.seloper_t.SET, start, null,
                 count, block) >= 0);
@@ -59,11 +63,13 @@ namespace UnitTests
             var size = H5R.get_name(m_v0_test_file,
                 H5R.type_t.DATASET_REGION, hnd.AddrOfPinnedObject(),
                 (byte[])null, IntPtr.Zero);
+
             Assert.IsTrue(size.ToInt32() == name.Length);
 
             var buf = new byte[size.ToInt32() + 1];
             size = H5R.get_name(m_v0_test_file, H5R.type_t.DATASET_REGION,
                 hnd.AddrOfPinnedObject(), buf, new IntPtr(buf.Length));
+
             Assert.IsTrue(size.ToInt32() == name.Length);
 
             // we need to account for the leading "/", which was not included
@@ -75,6 +81,7 @@ namespace UnitTests
 
             var sel = H5R.get_region(dset, H5R.type_t.DATASET_REGION,
                 hnd.AddrOfPinnedObject());
+
             Assert.IsTrue(sel >= 0);
 
             hnd.Free();
@@ -96,19 +103,23 @@ namespace UnitTests
         {
             var path =
                                                                    Encoding.UTF8.GetBytes(String.Join("/", m_utf8strings));
+
             // make room for the trailling \0
             var name = new byte[path.Length + 1];
             Array.Copy(path, name, path.Length);
 
             var dims = new hsize_t[] { 10, 20 };
             var space = H5S.create_simple(2, dims, null);
+
             Assert.IsTrue(space >= 0);
             var dset = H5D.create(m_v2_test_file, name, H5T.STD_I32LE, space,
                 m_lcpl_utf8);
+
             Assert.IsTrue(dset >= 0);
             hsize_t[] start = { 5, 10 };
             hsize_t[] count = { 1, 1 };
             hsize_t[] block = { 2, 4 };
+
             Assert.IsTrue(
                 H5S.select_hyperslab(space, H5S.seloper_t.SET, start, null,
                 count, block) >= 0);
@@ -123,11 +134,13 @@ namespace UnitTests
             var size = H5R.get_name(m_v2_test_file,
                 H5R.type_t.DATASET_REGION, hnd.AddrOfPinnedObject(),
                 (byte[])null, IntPtr.Zero);
+
             Assert.IsTrue(size.ToInt32() == name.Length);
 
             var buf = new byte[size.ToInt32() + 1];
             size = H5R.get_name(m_v2_test_file, H5R.type_t.DATASET_REGION,
                 hnd.AddrOfPinnedObject(), buf, new IntPtr(buf.Length));
+
             Assert.IsTrue(size.ToInt32() == name.Length);
 
             // we need to account for the leading "/", which was not included
@@ -139,6 +152,7 @@ namespace UnitTests
 
             var sel = H5R.get_region(dset, H5R.type_t.DATASET_REGION,
                 hnd.AddrOfPinnedObject());
+
             Assert.IsTrue(sel >= 0);
 
             hnd.Free();

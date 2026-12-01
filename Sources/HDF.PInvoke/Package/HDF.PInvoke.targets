@@ -1,0 +1,23 @@
+<Project>
+  <!--
+    .NET Framework projects only receive runtimes/<rid>/native assets when a matching RuntimeIdentifier is set.
+    Copy the Windows natives into the layout the HDF.PInvoke loader probes so AnyCPU, test and library
+    projects work without one. Set HdfPInvokeCopyNativeRuntimes=false to deploy the libraries yourself.
+  -->
+  <PropertyGroup>
+    <HdfPInvokeNativePlatform Condition="'$(HdfPInvokeNativePlatform)' == '' And '$(OS)' == 'Windows_NT'">Windows</HdfPInvokeNativePlatform>
+    <HdfPInvokeNativePlatform Condition="'$(HdfPInvokeNativePlatform)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">Linux</HdfPInvokeNativePlatform>
+    <HdfPInvokeCopyNativeRuntimes Condition="'$(HdfPInvokeCopyNativeRuntimes)' == '' And '$(TargetFrameworkIdentifier)' == '.NETFramework' And '$(HdfPInvokeNativePlatform)' == 'Windows' And ('$(RuntimeIdentifier)' == '' Or (('$(RuntimeIdentifier)' == 'win-x86' Or '$(RuntimeIdentifier)' == 'win7-x86') And '$(_UsingDefaultRuntimeIdentifier)' == 'true'))">true</HdfPInvokeCopyNativeRuntimes>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(HdfPInvokeCopyNativeRuntimes)' == 'true' And '$(HdfPInvokeNativePlatform)' == 'Windows'">
+    <None Condition="'$(PlatformTarget)' != 'ARM64'" Include="$(MSBuildThisFileDirectory)../../runtimes/win-x64/native/*.dll" Link="runtimes/win-x64/native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Condition="'$(PlatformTarget)' != 'x64'" Include="$(MSBuildThisFileDirectory)../../runtimes/win-arm64/native/*.dll" Link="runtimes/win-arm64/native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <!-- Standalone Mono on x64 Linux uses the same RID-directory probe as .NET Framework. -->
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework' And '$(RuntimeIdentifier)' == '' And '$(HdfPInvokeNativePlatform)' == 'Linux' And '$(HdfPInvokeCopyNativeRuntimes)' != 'false'">
+    <None Condition="'$(PlatformTarget)' != 'ARM64'" Include="$(MSBuildThisFileDirectory)../../runtimes/linux-x64/native/*.so" Link="runtimes/linux-x64/native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Condition="'$(PlatformTarget)' != 'x64'" Include="$(MSBuildThisFileDirectory)../../runtimes/linux-arm64/native/*.so" Link="runtimes/linux-arm64/native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Condition="'$(PlatformTarget)' != 'ARM64'" Include="$(MSBuildThisFileDirectory)../../runtimes/linux-musl-x64/native/*.so" Link="runtimes/linux-musl-x64/native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Condition="'$(PlatformTarget)' != 'x64'" Include="$(MSBuildThisFileDirectory)../../runtimes/linux-musl-arm64/native/*.so" Link="runtimes/linux-musl-arm64/native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

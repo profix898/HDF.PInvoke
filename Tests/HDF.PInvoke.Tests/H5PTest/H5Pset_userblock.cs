@@ -29,6 +29,7 @@ namespace UnitTests
         public void H5Pset_userblockTest1()
         {
             var fcpl = H5P.create(H5P.FILE_CREATE);
+
             Assert.IsTrue(fcpl >= 0);
             Assert.IsTrue(H5P.set_userblock(fcpl, 1024) >= 0);
             Assert.IsTrue(H5P.close(fcpl) >= 0);
@@ -41,19 +42,23 @@ namespace UnitTests
         public void H5Pset_userblockTest2()
         {
             var fcpl = H5P.create(H5P.FILE_CREATE);
+
             Assert.IsTrue(fcpl >= 0);
             Assert.IsTrue(H5P.set_userblock(fcpl, 1024) >= 0);
 
             var fname = Path.GetTempFileName();
             var file = H5F.create(fname, H5F.ACC_TRUNC, fcpl);
+
             Assert.IsTrue(file >= 0);
             Assert.IsTrue(H5F.close(file) >= 0);
 
             hsize_t size = 0;
+
             Assert.IsTrue(H5P.get_userblock(fcpl, ref size) >= 0);
             Assert.IsTrue(size == 1024);
 
             File.Delete(fname);
+
             Assert.IsTrue(H5P.close(fcpl) >= 0);
         }
 
@@ -64,6 +69,7 @@ namespace UnitTests
         public void H5Pset_userblockTest3()
         {
             var fcpl = H5P.create(H5P.FILE_CREATE);
+
             Assert.IsTrue(fcpl >= 0);
             Assert.IsTrue(H5P.set_userblock(fcpl, 0) >= 0);
             Assert.IsFalse(H5P.set_userblock(fcpl, 111) >= 0);

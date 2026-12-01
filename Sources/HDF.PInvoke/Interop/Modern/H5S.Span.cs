@@ -72,6 +72,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(dims.Length, (ulong)rank, nameof(dims), true);
             SpanValidation.Capacity(maxdims.Length, (ulong)rank, nameof(maxdims), true);
 
@@ -99,6 +100,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(start.Length, (ulong)rank, nameof(start));
             SpanValidation.Capacity(stride.Length, (ulong)rank, nameof(stride), true);
             SpanValidation.Capacity(count.Length, (ulong)rank, nameof(count));
@@ -127,6 +129,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(start.Length, (ulong)rank, nameof(start), true);
             SpanValidation.Capacity(stride.Length, (ulong)rank, nameof(stride), true);
             SpanValidation.Capacity(count.Length, (ulong)rank, nameof(count), true);
@@ -153,6 +156,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(start.Length, (ulong)rank, nameof(start));
             SpanValidation.Capacity(end.Length, (ulong)rank, nameof(end));
 
@@ -178,6 +182,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(coord.Length, checked((ulong)num_elements.ToInt64() * (ulong)rank), nameof(coord));
 
             fixed (ulong* coordPtr = coord)
@@ -202,6 +207,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(buf.Length, checked(numpoints * (ulong)rank), nameof(buf));
 
             fixed (ulong* bufPtr = buf)
@@ -226,6 +232,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(buf.Length, checked(2ul * numblocks * (ulong)rank), nameof(buf));
 
             fixed (ulong* bufPtr = buf)
@@ -248,6 +255,7 @@ namespace HDF.PInvoke
             {
                 return -1;
             }
+
             SpanValidation.Capacity(offset.Length, (ulong)rank, nameof(offset), true);
 
             fixed (long* offsetPtr = offset)

@@ -565,7 +565,7 @@ namespace HDF.PInvoke
         /// comment, not including the <code>NULL</code> terminator, or zero
         /// (0) if the object has no comment. The value returned may be larger
         /// than <code>size</code>. Otherwise returns a negative value.</returns>
-        public static ssize_t get_comment(hid_t obj_id, StringBuilder comment, size_t size)
+        public static ssize_t get_comment(hid_t obj_id, StringBuilder? comment, size_t size)
         {
             using (var scratch = Utf8Buffer.Rent(comment, size))
             {
@@ -605,7 +605,7 @@ namespace HDF.PInvoke
         /// comment, not including the <code>NULL</code> terminator, or zero
         /// (0) if the object has no comment. The value returned may be larger
         /// than <paramref name="size"/>. Otherwise returns a negative value.</returns>
-        public static ssize_t get_comment_by_name(hid_t loc_id, byte[] name, StringBuilder comment, size_t size,
+        public static ssize_t get_comment_by_name(hid_t loc_id, byte[] name, StringBuilder? comment, size_t size,
             hid_t lapl_id = H5P.DEFAULT)
         {
             using (var scratch = Utf8Buffer.Rent(comment, size))
@@ -647,7 +647,7 @@ namespace HDF.PInvoke
         /// (0) if the object has no comment. The value returned may be larger
         /// than <paramref name="size"/>. Otherwise returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        public static ssize_t get_comment_by_name(hid_t loc_id, string name, StringBuilder comment, size_t size,
+        public static ssize_t get_comment_by_name(hid_t loc_id, string name, StringBuilder? comment, size_t size,
             hid_t lapl_id = H5P.DEFAULT)
         {
             using (var scratch = Utf8Buffer.Rent(comment, size))
