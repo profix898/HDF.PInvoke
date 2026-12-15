@@ -303,7 +303,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Delegate for H5Dgather() callback
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Gather
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html
         /// </summary>
         /// <param name="dst_buf">Pointer to the destination buffer which has
         /// been filled with the next set of elements gathered.</param>
@@ -323,7 +323,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Delegate for H5Diterate() callback
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Iterate
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html
         /// </summary>
         /// <param name="elem">Pointer to the memory buffer containing the
         /// current data element</param>
@@ -351,7 +351,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Delegate for H5Dscatter()
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Scatter
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html
         /// </summary>
         /// <param name="src_buf">Pointer to the buffer holding the next set of
         /// elements to scatter. </param>
@@ -370,7 +370,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Closes the specified dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Close
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#gae47c3f38db49db127faf221624c30609
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to close access to.
         /// </param>
@@ -381,7 +381,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new dataset and links it into the file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Create2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#gabf62045119f4e9c512d87d77f2f992df
         /// </summary>
         /// <param name="loc_id">Location identifier</param>
         /// <param name="name">Dataset name</param>
@@ -398,7 +398,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new dataset and links it into the file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Create2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#gabf62045119f4e9c512d87d77f2f992df
         /// </summary>
         /// <param name="loc_id">Location identifier</param>
         /// <param name="name">Dataset name</param>
@@ -416,7 +416,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a dataset in a file without linking it into the file structure.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-CreateAnon
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga15a77e82383d821fee8ecbf9ab8408cb
         /// </summary>
         /// <param name="file_id">Identifier of the file or group within which
         /// to create the dataset.</param>
@@ -434,7 +434,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Fills dataspace elements with a fill value in a memory buffer.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Fill
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga8d4a57e2b2b8c95cfecf6f75bdaa8343
         /// </summary>
         /// <param name="fill">Pointer to the fill value to be used.</param>
         /// <param name="fill_type">Fill value datatype identifier.</param>
@@ -452,7 +452,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Flushes all buffers associated with a dataset to disk.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Dflush.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga4a2175a62baa1e35ad2467bb1fdff1f7
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to be flushed.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -469,7 +469,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gathers data from a selection within a memory buffer.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Gather
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html
         /// </summary>
         /// <param name="src_space_id">Identifier for the dataspace describing
         /// both the dimensions of the source buffer and the selection within
@@ -510,7 +510,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the dataset access property list associated with a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-GetAccessPlist
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga252c0ddac7a7817bd757190e7398353b
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to get access
         /// property list of.</param>
@@ -651,7 +651,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Returns an identifier for a copy of the dataset creation property
         /// list for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-GetCreatePlist
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga8848f14f4aba8e6160c3d8bb7f1be163
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to query.</param>
         /// <returns>Returns a dataset creation property list identifier if
@@ -661,7 +661,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves number of chunks that have nonempty intersection with a specified selection.
-        /// See https://portal.hdfgroup.org/display/HDF5/H5D_GET_NUM_CHUNKS
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga8e15897dcc5799d6c09806644b492d7a
         /// </summary>
         /// <param name="dset_id">Dataset identifier.</param>
         /// <param name="fspace_id">File dataspace selection identifier.</param>
@@ -673,7 +673,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns dataset address in file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-GetOffset
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga70ce7ab523b06c6c6a93fb28e916c2b3
         /// </summary>
         /// <param name="dset_id">Dataset identifier.</param>
         /// <returns>Returns the offset in bytes; otherwise returns
@@ -683,7 +683,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns an identifier for a copy of the dataspace for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-GetSpace
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#gad42a46be153d895d8c28a11ebf5a0d0a
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to query.</param>
         /// <returns>Returns a dataspace identifier if successful; otherwise
@@ -693,7 +693,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether space has been allocated for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-GetSpaceStatus
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga7639ef5c12cb906c71670ce73b856a4c
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to query.</param>
         /// <param name="allocation">Space allocation status.</param>
@@ -705,7 +705,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the amount of storage allocated for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-GetStorageSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#gafb249479a493e80891f0c7f5d8a91b00
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to query.</param>
         /// <returns>Returns the amount of storage space, in bytes, allocated
@@ -716,7 +716,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns an identifier for a copy of the datatype for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-GetType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga7cd04b8332e8a0939b9973fbc500cadb
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to query.</param>
         /// <returns>Returns a datatype identifier if successful; otherwise
@@ -726,7 +726,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Iterates over all selected elements in a dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Iterate
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html
         /// </summary>
         /// <param name="buf">Pointer to the buffer in memory containing the
         /// elements to iterate over</param>
@@ -860,7 +860,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an existing dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Open2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga04198c4cf0b849ed3a8921f6c7169ee2
         /// </summary>
         /// <param name="file_id">Location identifier</param>
         /// <param name="name">Dataset name</param>
@@ -873,21 +873,57 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an existing dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Open2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html
         /// </summary>
         /// <param name="file_id">Location identifier</param>
         /// <param name="name">Dataset name</param>
         /// <param name="dapl_id">Dataset access property list</param>
         /// <returns>Returns a dataset identifier if successful; otherwise
         /// returns a negative value.</returns>
-        /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
+        /// <remarks>The dataset name is encoded as UTF-8 for the duration of the call.</remarks>
+#if NETSTANDARD2_0
+        public static hid_t open(hid_t file_id, string name, hid_t dapl_id = H5P.DEFAULT)
+        {
+            if (name == null)
+            {
+                return open_native(file_id, null, dapl_id);
+            }
+
+            // A UTF-16 code unit needs at most three UTF-8 bytes, including replacement fallback.
+            const int shortNameLimit = 85;
+            var encoding = System.Text.Encoding.UTF8;
+            fixed (char* source = name)
+            {
+                if (name.Length <= shortNameLimit)
+                {
+                    byte* utf8 = stackalloc byte[shortNameLimit * 3 + 1];
+                    var length = encoding.GetBytes(source, name.Length, utf8, shortNameLimit * 3);
+                    utf8[length] = 0;
+                    return open_native(file_id, utf8, dapl_id);
+                }
+
+                var lengthInBytes = encoding.GetByteCount(name);
+                var buffer = new byte[checked(lengthInBytes + 1)];
+                fixed (byte* utf8 = buffer)
+                {
+                    encoding.GetBytes(source, name.Length, utf8, lengthInBytes);
+                    return open_native(file_id, utf8, dapl_id);
+                }
+            }
+        }
+
+        /// <summary>Opens a dataset using a synchronous, borrowed UTF-8 name buffer.</summary>
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dopen2"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        private static partial hid_t open_native(hid_t file_id, byte* name, hid_t dapl_id);
+#else
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dopen2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t open
             (hid_t file_id, string name, hid_t dapl_id = H5P.DEFAULT);
+#endif
 
         /// <summary>
         /// Reads raw data from a dataset into a buffer.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Read
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga8287d5a7be7b8e55ffeff68f7d26811c
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset read from.</param>
         /// <param name="mem_type_id">Identifier of the memory datatype.</param>
@@ -905,7 +941,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Reads a raw data chunk directly from a dataset in a file into a buffer.
-        /// See https://support.hdfgroup.org/HDF5/doc/HL/RM_HDF5Optimized.html#H5DOread_chunk
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#gad3b9b3024ca4ab7eb7fe6872088398f3
         /// </summary>
         /// <param name="dset_id">Identifier for the dataset to be read</param>
         /// <param name="dxpl_id">Transfer property list identifier for this
@@ -990,7 +1026,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Refreshes all buffers associated with a dataset.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Drefresh.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga3c1ea7e5db3f62d9cf03dd62d1fb08da
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to be refreshed.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -1000,7 +1036,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Scatters data into a selection within a memory buffer.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Scatter
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga3525b15235ba1fd415f988899e48dc5c
         /// </summary>
         /// <param name="op">Callback function which provides data to be
         /// scattered.</param>
@@ -1026,7 +1062,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Changes the sizes of a dataset’s dimensions.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-SetExtent
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html
         /// </summary>
         /// <param name="dset_id">Dataset identifier</param>
         /// <param name="size">Array containing the new magnitude of each
@@ -1048,7 +1084,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Changes the sizes of a dataset’s dimensions.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-SetExtent
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#gad31e1e0129f4520c531ce524de2a056f
         /// </summary>
         /// <param name="dset_id">Dataset identifier</param>
         /// <param name="size">Array containing the new magnitude of each
@@ -1061,7 +1097,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Determines the number of bytes required to store variable-length
         /// (VL) data.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-VLGetBuf
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga0e97bbd8a8ee4a8b5b78ccce8547ce76
         /// </summary>
         /// <param name="dataset_id">Identifier of the dataset to query.</param>
         /// <param name="type_id">Datatype identifier.</param>
@@ -1076,7 +1112,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Reclaims variable-length (VL) datatype memory buffers.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-VLReclaim
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga222a2fd93868e2524b2e42c3c6146119
         /// </summary>
         /// <param name="type_id">Identifier of the datatype.</param>
         /// <param name="space_id">Identifier of the dataspace.</param>
@@ -1091,7 +1127,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Writes raw data from a buffer to a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5D.html#Dataset-Write
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga98f44998b67587662af8b0d8a0a75906
         /// </summary>
         /// <param name="dset_id">Identifier of the dataset to write to.</param>
         /// <param name="mem_type_id">Identifier of the memory datatype.</param>
@@ -1109,7 +1145,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Writes a raw data chunk from a buffer directly to a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/HL/RM_HDF5Optimized.html
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d.html#ga416ccd200929b11386a10e9024977109
         /// </summary>
         /// <param name="dset_id">Identifier for the dataset to write to</param>
         /// <param name="dxpl_id">UNUSED</param>

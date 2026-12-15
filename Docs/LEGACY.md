@@ -4,7 +4,7 @@ The `netstandard2.0` assembly provides the HDF.PInvoke API to runtimes that cann
 
 ## .NET Framework applications
 
-Use an SDK-style project with PackageReference. The validated Windows configuration targets .NET Framework 4.7.2 and runs on the installed .NET Framework 4.8 family runtime on Windows x64 or ARM64. For native ARM64 execution, use an ARM64 platform target with the .NET Framework 4.8.1 runtime. An AnyCPU executable without an ARM64 preference in its application manifest normally runs under x64 emulation on Windows ARM64 and needs the x64 native libraries. For x64, select x64 and publish with the matching runtime identifier:
+Use an SDK-style project with PackageReference. The validated Windows configuration targets .NET Framework 4.7.2 and runs on the installed .NET Framework 4.8 family runtime on Windows x64 or ARM64. For native ARM64 execution, use an ARM64 platform target with the .NET Framework 4.8.1 runtime. An AnyCPU executable without an ARM64 preference in its application manifest normally runs under x64 emulation on Windows ARM64 and needs the x64 native libraries. For x64, use the following project and publish with the matching runtime identifier. Replace `PACKAGE_VERSION` with the complete version of the package you downloaded.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -14,7 +14,7 @@ Use an SDK-style project with PackageReference. The validated Windows configurat
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="HDF.PInvoke" Version="2.3.0" />
+    <PackageReference Include="HDF.PInvoke" Version="PACKAGE_VERSION" />
   </ItemGroup>
 </Project>
 ```
@@ -158,7 +158,7 @@ Use the supplied typed `H5F` and `H5P` methods for metadata-cache configurations
 
 ### UTF-8 strings and memory ownership
 
-[UTF8Marshaler](../Sources/HDF.PInvoke/Interop/Legacy/UTF8Marshaler.cs) implements `ICustomMarshaler`. The generator replaces UTF-8 parameter annotations with this custom marshaler so the legacy path does not depend on modern built-in UTF-8 marshalling behavior. Encoding and decoding operate directly on native buffers without temporary byte arrays.
+[UTF8Marshaler](../Sources/HDF.PInvoke/Interop/Legacy/UTF8Marshaler.cs) implements `ICustomMarshaler`. The generator replaces UTF-8 parameter annotations with this custom marshaler so the legacy path does not depend on modern built-in UTF-8 marshalling behavior. Encoding and decoding operate directly on native buffers without temporary byte arrays. The synchronous `H5D.open` string overload bypasses the custom marshaler. It encodes names up to 85 UTF-16 code units into a 256-byte stack buffer and pins an exactly sized, NUL-terminated byte array for longer names. The native call consumes the name before either buffer goes out of scope.
 
 For a managed-to-native input string, the marshaler allocates a NUL-terminated buffer with `Marshal.AllocHGlobal`, encodes UTF-8 into it, and releases it through `Marshal.FreeHGlobal` when the call's marshalling cleanup runs. A null string becomes a null pointer; an empty string becomes a non-null pointer to a terminator. These temporary input buffers are not suitable for an API that retains a pointer after returning.
 

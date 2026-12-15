@@ -88,7 +88,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Closes the specified group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-Close
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#ga8dbe20b390d2504f0bd3589ed8f4e221
         /// </summary>
         /// <param name="group_id">Group identifier to release.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -98,7 +98,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new group and links it into the file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-Create2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#ga86d93295965f750ef25dea2505a711d9
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="name">Absolute or relative name of the link to the
@@ -114,7 +114,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new group and links it into the file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-Create2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#ga86d93295965f750ef25dea2505a711d9
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="name">Absolute or relative name of the link to the
@@ -131,7 +131,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new empty group without linking it into the file structure.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-CreateAnon
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#gab52641f0736281faaaae4e3039bbb344
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying the file
         /// in which the new group is to be created</param>
@@ -145,7 +145,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets a group creation property list identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-GetCreatePlist
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#ga0b959a53cbffa48f5d68ce33b43b7ed8
         /// </summary>
         /// <param name="group_id"> Identifier of the group.</param>
         /// <returns>Returns an identifier for the group’s creation property
@@ -155,7 +155,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Flushes all buffers associated with a group to disk.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Gflush.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#ga1d55dbf931f8003bb329c4340b8fe4d6
         /// </summary>
         /// <param name="group_id">Identifier of the group to be flushed.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -165,7 +165,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves information about a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-GetInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#gad4be126ab7bbf2001435e8e70089f3d3
         /// </summary>
         /// <param name="loc_id">Group identifier</param>
         /// <param name="ginfo">Struct in which group information is returned
@@ -179,7 +179,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves information about a group, according to the group’s
         /// position within an index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-GetInfoByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#ga985f27ad1a164d99fa1f58c6de60ab00
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="group_name">Name of group containing group for which
@@ -199,7 +199,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves information about a group, according to the group’s
         /// position within an index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-GetInfoByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#ga985f27ad1a164d99fa1f58c6de60ab00
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="group_name">Name of group containing group for which
@@ -219,7 +219,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves information about a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-GetInfoByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#gadedd0c73c98f2ada69305f2992c3300e
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="name">Name of group for which information is to be
@@ -234,7 +234,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves information about a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-GetInfoByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#gadedd0c73c98f2ada69305f2992c3300e
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="name">Name of group for which information is to be
@@ -250,7 +250,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an existing group with a group access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-Open2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#gadab91e2dd7a7e253dcc0e4fe04b81403
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying the
         /// location of the group to be opened</param>
@@ -264,7 +264,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an existing group with a group access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5G.html#Group-Open2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#gadab91e2dd7a7e253dcc0e4fe04b81403
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying the
         /// location of the group to be opened</param>
@@ -279,7 +279,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Refreshes all buffers associated with a group.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Grefresh.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_g.html#ga0a8bdd0eb1b001222c27d3d39a909840
         /// </summary>
         /// <param name="group_id">Identifier of the group to be refreshed.</param>
         /// <returns>Returns a non-negative value if successful; otherwise

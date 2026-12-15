@@ -34,7 +34,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Reads a raw data chunk directly from a dataset in a file into a buffer.
-        /// See https://support.hdfgroup.org/HDF5/doc/HL/RM_HDF5Optimized.html#H5DOread_chunk
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d_o.html
         /// </summary>
         /// <param name="dset_id">Identifier for the dataset to be read</param>
         /// <param name="dxpl_id">Transfer property list identifier for this
@@ -55,7 +55,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Writes a raw data chunk from a buffer directly to a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/HL/RM_HDF5Optimized.html
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d_o.html
         /// </summary>
         /// <param name="dset_id">Identifier for the dataset to write to</param>
         /// <param name="dxpl_id">UNUSED</param>
@@ -76,7 +76,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Appends data to a dataset along a specified dimension.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5DOappend.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d_o.html#ga1fcbd6fc898ccb603e85e75f9507a76c
         /// </summary>
         /// <param name="dset_id">Dataset identifier.</param>
         /// <param name="dxpl_id">Dataset transfer property list identifier.</param>

@@ -319,7 +319,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Copies a link from one location to another.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Copy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gafd4624f1c040d5f1df36cb1e6986aac6
         /// </summary>
         /// <param name="src_loc">Location identifier of the source link</param>
         /// <param name="src_name">Name of the link to be copied</param>
@@ -336,7 +336,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Copies a link from one location to another.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Copy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gafd4624f1c040d5f1df36cb1e6986aac6
         /// </summary>
         /// <param name="src_loc">Location identifier of the source link</param>
         /// <param name="src_name">Name of the link to be copied</param>
@@ -354,7 +354,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an external link, a soft link to an object in a different file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-CreateExternal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga15dfaeb9b1c0b3136533cb97ee45e683
         /// </summary>
         /// <param name="file_name">Name of the target file containing the
         /// target object</param>
@@ -375,7 +375,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an external link, a soft link to an object in a different file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-CreateExternal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga15dfaeb9b1c0b3136533cb97ee45e683
         /// </summary>
         /// <param name="file_name">Name of the target file containing the
         /// target object</param>
@@ -396,7 +396,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a hard link to an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-CreateHard
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga69d50f7acdfd2f1dc7c4372397e63bd2
         /// </summary>
         /// <param name="cur_loc">The file or group identifier for the target
         /// object.</param>
@@ -414,7 +414,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a hard link to an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-CreateHard
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga69d50f7acdfd2f1dc7c4372397e63bd2
         /// </summary>
         /// <param name="cur_loc">The file or group identifier for the target
         /// object.</param>
@@ -433,7 +433,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a soft link to an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-CreateSoft
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga894444623b58ce1ac3bd35538245ac78
         /// </summary>
         /// <param name="link_target">Path to the target object, which is not
         /// required to exist.</param>
@@ -450,7 +450,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a soft link to an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-CreateSoft
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga894444623b58ce1ac3bd35538245ac78
         /// </summary>
         /// <param name="link_target">Path to the target object, which is not
         /// required to exist.</param>
@@ -468,7 +468,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a link of a user-defined type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-CreateUD
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gadaf9732947c45cd4d2442e7f58873fc2
         /// </summary>
         /// <param name="link_loc_id">Link location identifier</param>
         /// <param name="link_name">Link name</param>
@@ -485,7 +485,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a link of a user-defined type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-CreateUD
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gadaf9732947c45cd4d2442e7f58873fc2
         /// </summary>
         /// <param name="link_loc_id">Link location identifier</param>
         /// <param name="link_name">Link name</param>
@@ -503,7 +503,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes a link from a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Delete
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga5b4e7f59f5d4bdae94fd8ce6875295cf
         /// </summary>
         /// <param name="loc_id">Identifier of the file or group containing
         /// the object.</param>
@@ -516,7 +516,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes a link from a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Delete
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga5b4e7f59f5d4bdae94fd8ce6875295cf
         /// </summary>
         /// <param name="loc_id">Identifier of the file or group containing
         /// the object.</param>
@@ -530,7 +530,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes the n-th link in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-DeleteByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gaaf5f820856afdd34f9070a797a246805
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -547,7 +547,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes the n-th link in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-DeleteByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gaaf5f820856afdd34f9070a797a246805
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -565,7 +565,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determine whether a link with the specified name exists in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Exists
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga171be6e41dc1a464edc402df0ebdf801
         /// </summary>
         /// <param name="loc_id">Identifier of the file or group to query.</param>
         /// <param name="name">The name of the link to check.</param>
@@ -577,7 +577,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determine whether a link with the specified name exists in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Exists
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga171be6e41dc1a464edc402df0ebdf801
         /// </summary>
         /// <param name="loc_id">Identifier of the file or group to query.</param>
         /// <param name="name">The name of the link to check.</param>
@@ -590,7 +590,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns information about a link.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gacc2ad7f2b402c4bf9bb122d7f43b98dc
         /// </summary>
         /// <param name="loc_id">File or group identifier.</param>
         /// <param name="name">Name of the link for which information is being
@@ -605,7 +605,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns information about a link.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gacc2ad7f2b402c4bf9bb122d7f43b98dc
         /// </summary>
         /// <param name="loc_id">File or group identifier.</param>
         /// <param name="name">Name of the link for which information is being
@@ -622,7 +622,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves metadata for a link in a group, according to the order
         /// within a field or index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetInfoByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga7ed207f47e0e0f768f0d540c73e37e2a
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -641,7 +641,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves metadata for a link in a group, according to the order
         /// within a field or index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetInfoByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga7ed207f47e0e0f768f0d540c73e37e2a
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -661,7 +661,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves name of the nth link in a group, according to the order
         /// within a specified field or index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetNameByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -691,7 +691,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves name of the nth link in a group, according to the order
         /// within a specified field or index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetNameByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -734,7 +734,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves name of the nth link in a group, according to the order
         /// within a specified field or index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetNameByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga453ea40c3bb85ec8120dd17deed2bd90
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -753,7 +753,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the value of a symbolic link.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetVal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga8eaacc372afc314e44521dfc1f66dcf4
         /// </summary>
         /// <param name="loc_id">File or group identifier.</param>
         /// <param name="name">Link whose value is to be returned.</param>
@@ -770,7 +770,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the value of a symbolic link.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetVal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga8eaacc372afc314e44521dfc1f66dcf4
         /// </summary>
         /// <param name="loc_id">File or group identifier.</param>
         /// <param name="name">Link whose value is to be returned.</param>
@@ -789,7 +789,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves value of the nth link in a group, according to the order
         /// within an index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetValByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gaf7be56de947e09a8d084e9d13a90bf3c
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -809,7 +809,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves value of the nth link in a group, according to the order
         /// within an index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-GetValByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gaf7be56de947e09a8d084e9d13a90bf3c
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -829,7 +829,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a class of user-defined links is registered.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-IsRegistered
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="id">User-defined link class identifier</param>
         /// <returns>Returns a positive value if the link class has been
@@ -841,7 +841,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Iterates through links in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Iterate
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="grp_id">Identifier specifying subject group</param>
         /// <param name="idx_type">Type of index which determines the order</param>
@@ -872,7 +872,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Iterates through links in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-IterateByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -903,7 +903,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Iterates through links in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-IterateByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of subject group</param>
@@ -935,7 +935,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Moves a link within an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Move
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga0bbc7f9bf25c8aca9dd8433a325c8acb
         /// </summary>
         /// <param name="src_loc">Original file or group identifier.</param>
         /// <param name="src_name">Original link name.</param>
@@ -953,7 +953,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Moves a link within an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Move
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#ga0bbc7f9bf25c8aca9dd8433a325c8acb
         /// </summary>
         /// <param name="src_loc">Original file or group identifier.</param>
         /// <param name="src_name">Original link name.</param>
@@ -972,7 +972,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Registers a user-defined link class or changes behavior of an existing class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Register
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="cls">Pointer to a buffer containing the struct
         /// describing the user-defined link class</param>
@@ -983,7 +983,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Decodes external link information.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-UnpackELinkVal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html#gade0c3b274c185d148f000172fbdc3220
         /// </summary>
         /// <param name="ext_linkval">Buffer containing external link
         /// information</param>
@@ -1001,7 +1001,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Unregisters a class of user-defined links.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Unregister
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="id">User-defined link class identifier</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -1011,7 +1011,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Recursively visits all links starting from a specified group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-Visit
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="grp_id">Identifier of the group at which the recursive
         /// iteration begins.</param>
@@ -1037,7 +1037,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Recursively visits all links starting from a specified group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-VisitByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="loc_id">Identifier of a file or group</param>
         /// <param name="group_name">Name of the group, generally relative to
@@ -1065,7 +1065,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Recursively visits all links starting from a specified group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5L.html#Link-VisitByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_l.html
         /// </summary>
         /// <param name="loc_id">Identifier of a file or group</param>
         /// <param name="group_name">Name of the group, generally relative to

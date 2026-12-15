@@ -163,7 +163,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Adds a path to the list of paths that will be searched in the
         /// destination file for a matching committed datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-AddMergeCommittedDtypePath
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpypl_id">Object copy property list identifier.</param>
         /// <param name="path">The path to be added.</param>
@@ -176,7 +176,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Adds a path to the list of paths that will be searched in the
         /// destination file for a matching committed datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-AddMergeCommittedDtypePath
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpypl_id">Object copy property list identifier.</param>
         /// <param name="path">The path to be added.</param>
@@ -189,7 +189,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Verifies that all required filters are available.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-AllFiltersAvail
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier.</param>
@@ -201,7 +201,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Terminates access to a property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Close
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of the property list to which
         /// access is terminated.</param>
@@ -212,7 +212,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Closes an existing property list class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-CloseClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="cls">Property list class to close</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -222,7 +222,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Copies an existing property list to create a new property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Copy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of property list to duplicate.</param>
         /// <returns>Returns a property list identifier if successful;
@@ -232,7 +232,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Copies a property from one list or class to another.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-CopyProp
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dst_id">Identifier of the destination property list or
         /// class</param>
@@ -248,7 +248,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new property list as an instance of a property list class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Create
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="cls_id">The class of the property list to create.</param>
         /// <returns>Returns a property list identifier (<code>plist</code>)
@@ -258,7 +258,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new property list class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-CreateClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="parent_class">Property list class to inherit from or
         /// <code>NULL</code></param>
@@ -301,7 +301,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Compares two property lists or classes for equality.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Equal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="id1">First property object to be compared</param>
         /// <param name="id2">Second property object to be compared</param>
@@ -312,7 +312,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Queries whether a property name exists in a property list or class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Exist
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="id">Identifier for the property to query</param>
         /// <param name="name">Name of property to check for</param>
@@ -325,7 +325,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether fill value is defined.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-FillValueDefined
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="status">Status of fill value in property list.</param>
@@ -338,7 +338,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Clears the list of paths stored in the object copy property list
         /// <paramref name="ocpypl_id"/>.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-FreeMergeCommittedDtypePaths
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpypl_id">Object copy property list identifier.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -349,7 +349,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Queries the value of a property.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Get
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plid">Identifier of the property list to query</param>
         /// <param name="name">Name of property to query</param>
@@ -365,7 +365,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the current settings for alignment properties from a file
         /// access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetAlignment
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of a file access property list.</param>
         /// <param name="threshold">Pointer to location of return threshold
@@ -379,7 +379,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the timing for storage space allocation.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetAllocTime
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="alloc_time">When to allocate dataset storage space.</param>
@@ -392,7 +392,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the values of the append property that is set up in the
         /// dataset access property list.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5Pget_append_flush.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl_id">Dataset access property list identifier.</param>
         /// <param name="ndims">The number of elements for
@@ -429,7 +429,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves tracking and indexing settings for attribute creation order.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetAttrCreationOrder
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpl_id">Object (group or dataset) creation property
         /// list identifier</param>
@@ -443,7 +443,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves attribute storage phase change thresholds.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetAttrPhaseChange
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpl_id">Object creation property list identifier</param>
         /// <param name="max_compact">Maximum number of attributes to be stored
@@ -458,7 +458,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets B-tree split ratios for a dataset transfer property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetBTreeRatios
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">The dataset transfer property list identifier.</param>
         /// <param name="left">The B-tree split ratio for left-most nodes.</param>
@@ -473,7 +473,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Reads buffer settings.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetBuffer
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier for the dataset transfer property
         /// list.</param>
@@ -489,7 +489,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Queries the raw data chunk cache parameters.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetCache
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Identifier of the file access property list.</param>
         /// <param name="mdc_nelmts">UNUSED.</param>
@@ -507,7 +507,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the character encoding used to create a link or attribute
         /// name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetCharEncoding
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Link creation or attribute creation property
         /// list identifier</param>
@@ -521,7 +521,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the size of chunks for the raw data of a chunked layout
         /// dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetChunk
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Identifier of property list to query.</param>
         /// <param name="max_ndims">Length of the <paramref name="dims"/>
@@ -556,7 +556,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the raw data chunk cache parameters.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetChunkCache
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl_id">Dataset access property list identifier.</param>
         /// <param name="rdcc_nslots">Number of chunk slots in the raw data
@@ -573,7 +573,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the edge chunk option setting from a dataset creation
         /// property list.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/PartialEdgeChunks/H5Pget_chunk_opts.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">Dataset creation property list identifier.</param>
         /// <param name="opts">Edge chunk option flag.</param>
@@ -585,7 +585,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the property list class identifier for a property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of property list to query.</param>
         /// <returns>Returns a property list class identifier if successful.
@@ -595,7 +595,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the name of a class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetClassName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="pcid">Identifier of the property class to query</param>
         /// <returns>If successful returns a pointer to an allocated string
@@ -607,7 +607,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the parent class of a property class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetClassParent
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="pcid">Identifier of the property class to query</param>
         /// <returns>If successful, returns a valid parent class object
@@ -617,7 +617,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the properties to be used when an object is copied.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetCopyObject
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocp_plist_id">Object copy property list identifier</param>
         /// <param name="copy_options">Copy option(s) set in the object copy
@@ -630,7 +630,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets information about the write tracking feature used by the core VFD.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetCoreWriteTracking
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="is_enabled">Whether the feature is enabled.</param>
@@ -644,7 +644,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Determines whether property is set to enable creating missing
         /// intermediate groups.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetCreateIntermediateGroup
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lcpl_id">Link creation property list identifier</param>
         /// <param name="crt_intermed_group">Flag specifying whether to create
@@ -657,7 +657,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves a data transform expression.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetDataTransform
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Identifier of the property list or class</param>
         /// <param name="expression">Pointer to memory where the transform
@@ -692,7 +692,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the setting for whether or not a file will create minimized dataset object headers.
-        /// See https://portal.hdfgroup.org/display/HDF5/H5P_GET_DSET_NO_ATTRS_HINT
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier</param>
         /// <param name="minimize">Flag indicating whether the library will or will not
@@ -704,7 +704,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns low-lever driver identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetDriver
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">File access or data transfer property list
         /// identifier.</param>
@@ -715,7 +715,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns a pointer to file driver information.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetDriverInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">File access or data transfer property list
         /// identifier.</param>
@@ -729,7 +729,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether error-detection is enabled for dataset reads.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetEdcCheck
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Dataset transfer property list identifier.</param>
         /// <returns>Returns <code>H5Z_ENABLE_EDC</code> or
@@ -741,7 +741,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the prefix for external raw data storage files as set in
         /// the dataset access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetEfilePrefix
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl">Dataset access property list identifier.</param>
         /// <param name="prefix">Dataset external storage prefix.</param>
@@ -767,7 +767,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the external link traversal file access flag from the
         /// specified link access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetELinkAccFlags
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">Link access property list identifier</param>
         /// <param name="flags">File access flag for link traversal.</param>
@@ -780,7 +780,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the external link traversal callback function from the
         /// specified link access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetELinkCb
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">Link access property list identifier.</param>
         /// <param name="func">User-defined external link traversal callback
@@ -809,7 +809,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the file access property list identifier associated with
         /// the link access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetELinkFapl
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">Link access property list identifier.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -819,7 +819,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the size of the external link open file cache.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetELinkFileCacheSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier</param>
         /// <param name="efc_size">External link open file cache size in number
@@ -832,7 +832,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves prefix applied to external link paths.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetELinkPrefix
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">Link access property list identifier</param>
         /// <param name="prefix">Prefix applied to external link paths</param>
@@ -857,7 +857,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Queries data required to estimate required local heap or object
         /// header size.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetEstLinkInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="gcpl_id">Group creation property list identifier</param>
         /// <param name="est_num_entries">Estimated number of links to be
@@ -871,7 +871,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns information about an external file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetExternal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of a dataset creation property list.</param>
         /// <param name="idx">External file index.</param>
@@ -900,7 +900,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the number of external files for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetExternalCount
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of a dataset creation property list.</param>
         /// <returns>Returns the number of external files if successful;
@@ -910,7 +910,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves a data offset from the file access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFamilyOffset
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="offset">Offset in bytes within the HDF5 file.</param>
@@ -922,7 +922,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Queries core file driver properties.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFaplCore
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="increment">Size, in bytes, of memory increments.</param>
@@ -967,7 +967,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns file access property list information.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFaplFamily
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="memb_size">Size in bytes of each file member.</param>
@@ -981,7 +981,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the file close degree.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFcloseDegree
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="fc_degree"> Pointer to a location to which to return
@@ -996,7 +996,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves a copy of the file image designated as the initial
         /// content and structure of a file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFileImage
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="buf_ptr_ptr">On input, <code>NULL</code> or a pointer
@@ -1012,7 +1012,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves callback routines for working with file images.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFileImageCallbacks
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="callbacks_ptr">Pointer to the instance of the
@@ -1055,7 +1055,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the file space management strategy and/or free-space
         /// section threshold for an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FileSpace/H5Pget_file_space.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl">The file creation property list identifier.</param>
         /// <param name="strategy">The current file space management strategy
@@ -1070,7 +1070,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the file space page size for a file creation property
         /// list.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFileSpacePageSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl">The file creation property list identifier.</param>
         ///
@@ -1084,7 +1084,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the file space handling strategy, persisting free-space
         /// condition and threshold value for a file creation property list.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFileSpaceStrategy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl">The file creation property list identifier.</param>
         /// <param name="strategy">The current file space management strategy
@@ -1099,7 +1099,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the time when fill value are written to a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFillTime
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="fill_time">Setting for the timing of writing fill
@@ -1112,7 +1112,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves a dataset fill value.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFillValue
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="type_id">Datatype identifier for the value passed via
@@ -1127,7 +1127,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns information about a filter in a pipeline.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFilter2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier.</param>
@@ -1161,7 +1161,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns information about a filter in a pipeline.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFilter2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier.</param>
@@ -1192,7 +1192,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns information about the specified filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetFilterById2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier.</param>
@@ -1234,7 +1234,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns garbage collecting references setting.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetGCReferences
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">File access property list identifier.</param>
         /// <param name="gc_ref">Flag returning the state of reference garbage
@@ -1248,7 +1248,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves number of I/O vectors to be read/written in hyperslab I/O.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetHyperVectorSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dxpl_id">Dataset transfer property list identifier.</param>
         /// <param name="vector_size">Number of I/O vectors to accumulate in
@@ -1261,7 +1261,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Queries the 1/2 rank of an indexed storage B-tree.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetIstoreK
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list identifier</param>
         /// <param name="ik">Pointer to location to return the chunked storage
@@ -1274,7 +1274,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the layout of the raw data for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetLayout
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier for property list to query.</param>
         /// <returns>Returns the layout type (a non-negative value) of a
@@ -1286,7 +1286,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves library version bounds settings that indirectly control
         /// the format versions used when creating objects.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetLibverBounds
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier</param>
         /// <param name="libver_low">The earliest version of the library that
@@ -1302,7 +1302,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Queries whether link creation order is tracked and/or indexed in a
         /// group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetLinkCreationOrder
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="gcpl_id">Group creation property list identifier</param>
         /// <param name="crt_order_flags">Creation order flag(s)</param>
@@ -1315,7 +1315,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Queries the settings for conversion between compact and dense
         /// groups.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetLinkPhaseChange
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="gcpl_id">Group creation property list identifier</param>
         /// <param name="max_compact">Maximum number of links for compact
@@ -1330,7 +1330,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the anticipated size of the local heap for original-style
         /// groups.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetLocalHeapSizeHint
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="gcpl_id">Group creation property list identifier</param>
         /// <param name="size_hint">Anticipated size of local heap</param>
@@ -1343,7 +1343,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the callback function from the specified object copy
         /// property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetMcdtSearchCb
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpypl_id">Object copy property list identifier</param>
         /// <param name="func">User-defined callback function</param>
@@ -1371,7 +1371,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Get the current initial metadata cache configuration from the
         /// indicated File Access Property List.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetMdcConfig
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Identifier of the file access property list.</param>
         /// <param name="config_ptr">Reference to the instance of
@@ -1386,7 +1386,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the metadata cache image configuration values for a file
         /// access property list.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetMDCImageConfig
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">Identifier of the file access property list.</param>
         /// <param name="config_ptr">Reference to the instance of
@@ -1400,7 +1400,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets metadata cache logging options.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Pget_mdc_log_options.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="is_enabled">Whether logging is enabled.</param>
@@ -1458,7 +1458,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the current metadata block size setting.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetMetaBlockSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="size">Minimum size, in bytes, of metadata block
@@ -1472,7 +1472,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the number of read attempts from a file access property
         /// list.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Pget_metadata_read_attempts.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl">Identifier for a file access property list.</param>
         /// <param name="attempts"> The number of read attempts.</param>
@@ -1484,7 +1484,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the number of filters in the pipeline.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetNFilters
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Property list identifier.</param>
         /// <returns>Returns the number of filters in the pipeline if
@@ -1494,7 +1494,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the maximum number of link traversals.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetNLinks
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">File access property list identifier</param>
         /// <param name="nlinks">Maximum number of links to traverse</param>
@@ -1506,7 +1506,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Queries the number of properties in a property list or class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetNProps
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Identifier for property object to query</param>
         /// <param name="nprops">Number of properties in object</param>
@@ -1518,7 +1518,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether times associated with an object are being recorded.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetObjTrackTimes
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpl_id">Object creation property list identifier</param>
         /// <param name="track_times">Boolean value, 1 or 0, specifying whether
@@ -1532,7 +1532,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the object flush property values from the file access
         /// property list.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5Pget_object_flush_cb.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">Identifier for a file access property list.</param>
         /// <param name="func">The user-defined callback function.</param>
@@ -1560,7 +1560,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the maximum size for the page buffer and the minimum
         /// percentage for metadata and raw data pages.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetPageBufferSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier</param>
         /// <param name="buf_size">Maximum size, in bytes, of the page buffer</param>
@@ -1578,7 +1578,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the configuration settings for a shared message index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetSharedMesgIndex
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list identifier.</param>
         /// <param name="index_num">Index being configured.</param>
@@ -1594,7 +1594,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves number of shared object header message indexes in file
         /// creation property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetSharedMesgNIndexes
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list</param>
         /// <param name="nindexes">Number of shared object header message
@@ -1607,7 +1607,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves shared object header message phase change information.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetSharedMesgPhaseChange
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list identifier</param>
         /// <param name="max_list">Threshold above which storage of a shared
@@ -1622,7 +1622,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns maximum data sieve buffer size.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetSieveBufSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="size">Maximum size, in bytes, of data sieve buffer.</param>
@@ -1634,7 +1634,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Queries the size of a property value in bytes.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="id">Identifier of property object to query</param>
         /// <param name="name">Name of property to query</param>
@@ -1648,7 +1648,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the size of the offsets and lengths used in an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetSizes
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of property list to query.</param>
         /// <param name="sizeof_addr">Pointer to location to return offset size
@@ -1663,7 +1663,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the current small data block size setting.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetSmallData
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="size">Maximum size, in bytes, of the small data block.</param>
@@ -1676,7 +1676,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the size of the symbol table B-tree 1/2 rank and the
         /// symbol table leaf node 1/2 size.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetSymK
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list identifier</param>
         /// <param name="ik">Pointer to location to return the symbol table's
@@ -1691,7 +1691,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets user-defined datatype conversion callback function.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetTypeConvCb
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Dataset transfer property list identifier.</param>
         /// <param name="func">User-defined type conversion callback function.</param>
@@ -1718,7 +1718,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the size of a user block.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetUserblock
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier for property list to query.</param>
         /// <param name="size">Pointer to location to return user-block size.</param>
@@ -1731,7 +1731,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the version information of various objects for a file
         /// creation property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-GetVersion
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of the file creation property list.</param>
         /// <param name="super">Pointer to location to return super block
@@ -1750,7 +1750,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the number of mappings for the virtual dataset.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pget_virtual_count.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">The identifier of the virtual dataset
         /// creation property list.</param>
@@ -1763,7 +1763,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the name of a source dataset used in the mapping.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pget_virtual_dsetname.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">The identifier of the virtual dataset
         /// creation property list.</param>
@@ -1790,7 +1790,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the name of a source dataset used in the mapping.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pget_virtual_dsetname.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">The identifier of the virtual dataset
         /// creation property list.</param>
@@ -1828,7 +1828,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the filename of a source dataset used in the mapping.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pget_virtual_filename.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">The identifier of the virtual dataset
         /// creation property list.</param>
@@ -1865,7 +1865,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves prefix applied to VDS source file paths
-        /// See https://portal.hdfgroup.org/display/HDF5/H5P_GET_VIRTUAL_PREFIX
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl">Dataset access property list identifier.</param>
         /// <param name="prefix">Prefix applied to VDS source file paths.</param>
@@ -1902,7 +1902,7 @@ namespace HDF.PInvoke
         /// Returns the maximum number of missing source files and/or datasets
         /// with the printf-style names when getting the extent for an
         /// unlimited virtual dataset.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pget_virtual_printf_gap.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset access property list identifier for
         /// the virtual dataset</param>
@@ -1918,7 +1918,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Gets a dataspace identifier for the selection within the source
         /// dataset used in the mapping.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pget_virtual_srcspace.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">The identifier of the virtual dataset
         /// creation property list.</param>
@@ -1932,7 +1932,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the view of a virtual dataset accessed with
         /// <paramref name="dapl_id"/>.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pget_virtual_view.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl_id">Dataset access property list identifier for
         /// the virtual dataset</param>
@@ -1947,7 +1947,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Gets a dataspace identifier for the selection within the virtual
         /// dataset used in the mapping.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pget_virtual_vspace.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">The identifier of the virtual dataset
         /// creation property list.</param>
@@ -1996,7 +1996,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Registers a temporary property with a property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Insert2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plid">Property list identifier to create temporary
         /// property within</param>
@@ -2047,7 +2047,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a property list is a member of a class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-IsAClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Property list identifier</param>
         /// <param name="pclass">Property list class identifier</param>
@@ -2058,7 +2058,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Iterates over properties in a property class or list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Iterate
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="id">Identifier of property object to iterate over</param>
         /// <param name="idx">Index of the property to begin with</param>
@@ -2084,7 +2084,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Modifies a filter in the filter pipeline.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-ModifyFilter
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier</param>
@@ -2116,7 +2116,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Registers a permanent property with a property list class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Register2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="cls">Property list class to register permanent property within</param>
         /// <param name="name">Name of property to register</param>
@@ -2171,7 +2171,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes a property from a property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Remove
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plid">Identifier of the property list to modify</param>
         /// <param name="name">Name of property to remove</param>
@@ -2183,7 +2183,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Delete one or more filters in the filter pipeline.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-RemoveFilter
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier.</param>
@@ -2196,7 +2196,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets a property list value.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Set
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plid">Property list identifier to modify</param>
         /// <param name="name">Name of property to modify</param>
@@ -2210,7 +2210,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets alignment properties of a file access property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetAlignment
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier for a file access property list.</param>
         /// <param name="threshold">Threshold value.</param>
@@ -2223,7 +2223,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the timing for storage space allocation.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetAllocTime
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="alloc_time">When to allocate dataset storage space.</param>
@@ -2236,7 +2236,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets two actions to perform when the size of a dataset’s dimension
         /// being appended reaches a specified boundary.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5Pset_append_flush.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl_id">Dataset access property list identifier.</param>
         /// <param name="ndims">The number of elements for boundary.</param>
@@ -2269,7 +2269,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets tracking and indexing of attribute creation order.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetAttrCreationOrder
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpl_id">Object creation property list identifier</param>
         /// <param name="crt_order_flags">Flags specifying whether to track and
@@ -2282,7 +2282,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets attribute storage phase change thresholds.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetAttrPhaseChange
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpl_id">Object creation property list identifier</param>
         /// <param name="max_compact">Maximum number of attributes to be stored
@@ -2297,7 +2297,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets B-tree split ratios for a dataset transfer property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetBTreeRatios
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">The dataset transfer property list identifier.</param>
         /// <param name="left">The B-tree split ratio for left-most nodes.</param>
@@ -2312,7 +2312,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets type conversion and background buffers.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetBuffer
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier for the dataset transfer property
         /// list.</param>
@@ -2331,7 +2331,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the raw data chunk cache parameters.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetCache
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">File access property list identifier.</param>
         /// <param name="mdc_nelmts">UNSUSED</param>
@@ -2348,7 +2348,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the character encoding used to encode link and attribute names.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetCharEncoding
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Link creation or attribute creation property
         /// list identifier</param>
@@ -2361,7 +2361,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the size of the chunks used to store a chunked layout dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetChunk
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="ndims">The number of dimensions of each chunk.</param>
@@ -2386,7 +2386,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the size of the chunks used to store a chunked layout dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetChunk
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="ndims">The number of dimensions of each chunk.</param>
@@ -2399,7 +2399,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the edge chunk option in a dataset creation property list.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/PartialEdgeChunks/H5Pset_chunk_opts.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">Dataset creation property list identifier.</param>
         /// <param name="opts">Edge chunk option flag.</param>
@@ -2411,7 +2411,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the raw data chunk cache parameters.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetChunkCache
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl_id">Dataset access property list identifier.</param>
         /// <param name="rdcc_nslots">The number of chunk slots in the raw data
@@ -2427,7 +2427,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets properties to be used when an object is copied.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetCopyObject
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpypl_id">Object copy property list identifier</param>
         /// <param name="copy_options">Copy option(s) to be set</param>
@@ -2459,7 +2459,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Specifies in property list whether to create missing intermediate
         /// groups.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetCreateIntermediateGroup
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lcpl_id">Link creation property list identifier</param>
         /// <param name="crt_intermed_group">Flag specifying whether to create
@@ -2485,7 +2485,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets deflate (GNU gzip) compression method and compression level.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetDeflate
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier.</param>
@@ -2497,7 +2497,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets a file driver.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetDriver
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">File access or data transfer property list
         /// identifier.</param>
@@ -2512,7 +2512,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the flag to create minimized dataset object headers.
-        /// See https://portal.hdfgroup.org/display/HDF5/H5P_SET_DSET_NO_ATTRS_HINT
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier</param>
         /// <param name="minimize">Flag indicating whether the library will or will not
@@ -2530,7 +2530,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets whether to enable error-detection when reading a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetEdcCheck
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Dataset transfer property list identifier.</param>
         /// <param name="check">Specifies whether error checking is enabled or
@@ -2544,7 +2544,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the external dataset storage file prefix in the dataset access
         /// property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetEfilePrefix
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl">Dataset access property list identifier.</param>
         /// <param name="prefix">Dataset external storage prefix.</param>
@@ -2558,7 +2558,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the external link traversal file access flag in a link access
         /// property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetELinkAccFlags
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">Link access property list identifier</param>
         /// <param name="flags">The access flag for external link traversal.</param>
@@ -2571,7 +2571,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the external link traversal callback function in a link access
         /// property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetELinkCb
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">Link access property list identifier.</param>
         /// <param name="func">User-defined external link traversal callback
@@ -2601,7 +2601,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets a file access property list for use in accessing a file
         /// pointed to by an external link.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetELinkFapl
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">Link access property list identifier</param>
         /// <param name="fapl_id">File access property list identifier</param>
@@ -2614,7 +2614,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the number of files that can be held open in an external link
         /// open file cache.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetELinkFileCacheSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier</param>
         /// <param name="efc_size">External link open file cache size in number
@@ -2627,7 +2627,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets prefix to be applied to external link paths.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetELinkPrefix
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">Link access property list identifier</param>
         /// <param name="prefix">Prefix to be applied to external link paths</param>
@@ -2640,7 +2640,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets estimated number of links and length of link names in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetEstLinkInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="gcpl_id">Group creation property list identifier</param>
         /// <param name="est_num_entries">Estimated number of links to be
@@ -2654,7 +2654,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Controls the library's behavior of evicting metadata associated with a closed object.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetEvictOnClose
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of a file access property list.</param>
         /// <param name="evict_on_close">Boolean flag, whether the HDF5 object
@@ -2672,7 +2672,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Adds an external file to the list of external files.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetExternal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of a dataset creation property list.</param>
         /// <param name="name">Name of an external file.</param>
@@ -2719,7 +2719,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the file access property list to use the family driver.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFaplFamily
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="memb_size">Size in bytes of each file member.</param>
@@ -2762,7 +2762,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets up the logging virtual file driver (<code>H5FD_LOG</code>) for
         /// use.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFaplLog
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="logfile">Name of the log file.</param>
@@ -2778,7 +2778,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Modifies the file access property list to use the
         /// <code>H5FD_SEC2</code> driver.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFaplSec2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <returns>Returns a non-negative value if successful. Otherwise
@@ -2788,7 +2788,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Emulates the old split file driver.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFaplSplit
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="meta_ext">Metadata filename extension.</param>
@@ -2806,7 +2806,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the standard I/O driver.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFaplStdio
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <returns>Returns a non-negative value if successful. Otherwise
@@ -2841,7 +2841,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the file close degree.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFcloseDegree
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="fc_degree">The file close degree property.</param>
@@ -2853,7 +2853,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets an initial file image in a memory buffer.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFileImage
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier</param>
         /// <param name="buf_ptr">Pointer to the initial file image, or
@@ -2868,7 +2868,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the callbacks for working with file images.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFileImageCallbacks
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier</param>
         /// <param name="callbacks_ptr">Pointer to an instance of the
@@ -2929,7 +2929,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the file space management strategy and/or free-space section
         /// threshold for an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FileSpace/H5Pset_file_space.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl">The file creation property list identifier.</param>
         /// <param name="strategy">The strategy for file space management.</param>
@@ -2943,7 +2943,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the file space page size for a file creation property list.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFileSpacePageSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl">The file creation property list identifier.</param>
         ///
@@ -2957,7 +2957,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the file space handling strategy and persisting free-space
         /// values for a file creation property list.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFileSpaceStrategy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl">The file creation property list identifier.</param>
         /// <param name="strategy">The file space handling strategy to be used.</param>
@@ -2978,7 +2978,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the time when fill values are written to a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFillTime
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="fill_time">When to write fill values to a dataset.</param>
@@ -2990,7 +2990,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the fill value for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFillValue
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="type_id">Datatype of <paramref name="value"/>.</param>
@@ -3004,7 +3004,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Adds a filter to the filter pipeline.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFilter
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier.</param>
@@ -3038,7 +3038,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets user-defined filter callback function.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFilterCallback
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Dataset transfer property list identifier.</param>
         /// <param name="func">User-defined filter callback function.</param>
@@ -3066,7 +3066,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets up use of the Fletcher32 checksum filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetFletcher32
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset or group creation property list
         /// identifier.</param>
@@ -3088,7 +3088,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets number of I/O vectors to be read/written in hyperslab I/O.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetHyperVectorSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dxpl_id">Dataset transfer property list identifier.</param>
         /// <param name="vector_size">Number of I/O vectors to accumulate in
@@ -3102,7 +3102,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the size of the parameter used to control the B-trees for
         /// indexing chunked datasets.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetIstoreK
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list identifier</param>
         /// <param name="ik">1/2 rank of chunked storage B-tree</param>
@@ -3113,7 +3113,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the type of storage used to store the raw data for a dataset.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetLayout
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of property list to query.</param>
         /// <param name="layout">Type of storage layout for raw data.</param>
@@ -3126,7 +3126,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets bounds on library versions, and indirectly format versions,
         /// to be used when creating objects.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetLibverBounds
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">File access property list identifier</param>
         /// <param name="low">The earliest version of the library that will be
@@ -3145,7 +3145,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets creation order tracking and indexing for links in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetLinkCreationOrder
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="gcpl_id">Group creation property list identifier</param>
         /// <param name="crt_order_flags">Creation order flag(s)</param>
@@ -3157,7 +3157,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the parameters for conversion between compact and dense groups.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetLinkPhaseChange
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="gcpl_id">Group creation property list identifier</param>
         /// <param name="max_compact">Maximum number of links for compact
@@ -3171,7 +3171,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Specifies the anticipated maximum size of a local heap.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetLocalHeapSizeHint
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="gcpl_id">Group creation property list identifier</param>
         /// <param name="size_hint">Anticipated maximum size in bytes of
@@ -3186,7 +3186,7 @@ namespace HDF.PInvoke
         /// Sets the callback function that <code>H5Ocopy</code> will invoke
         /// before searching the entire destination file for a matching
         /// committed datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetMcdtSearchCb
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpypl_id">Object copy property list identifier</param>
         /// <param name="func">User-defined callback function</param>
@@ -3215,7 +3215,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Set the initial metadata cache configuration in the indicated File
         /// Access Property List to the supplied value.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetMdcConfig
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Identifier of the file access property list.</param>
         /// <param name="config_ptr">Reference to the instance of
@@ -3237,7 +3237,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the metadata cache image option for a file access property list.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetMDCImageConfig
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">Identifier of the file access property list.</param>
         /// <param name="config_ptr">Reference to the instance of
@@ -3259,7 +3259,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets metadata cache logging options.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Pset_mdc_log_options.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="is_enabled">Whether logging is enabled.</param>
@@ -3278,7 +3278,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the minimum metadata block size.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetMetaBlockSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="size">Minimum size, in bytes, of metadata block
@@ -3292,7 +3292,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the number of read attempts from a file access property
         /// list.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Pset_metadata_read_attempts.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl">Identifier for a file access property list.</param>
         /// <param name="attempts">The number of read attempts.</param>
@@ -3304,7 +3304,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets up the use of the N-Bit filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetNbit
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -3314,7 +3314,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets maximum number of soft or user-defined link traversals.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetNLinks
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="lapl_id">File access property list identifier</param>
         /// <param name="nlinks">Maximum number of links to traverse</param>
@@ -3326,7 +3326,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the recording of times associated with an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetObjTrackTimes
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="ocpl_id">Object creation property list identifier</param>
         /// <param name="track_times">Boolean value, 1 or 0, specifying whether
@@ -3345,7 +3345,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets a callback function to invoke when an object flush occurs in
         /// the file.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5Pset_object_flush_cb.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Identifier for a file access property list.</param>
         /// <param name="func">The user-defined callback function.</param>
@@ -3374,7 +3374,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the maximum size for the page buffer and the minimum
         /// percentage for metadata and raw data pages.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetPageBufferSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier</param>
         /// <param name="buf_size">Maximum size, in bytes, of the page buffer</param>
@@ -3392,7 +3392,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets up the use of the scale-offset filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetScaleoffset
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <param name="scale_type">Flag indicating compression method.</param>
@@ -3406,7 +3406,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Configures the specified shared object header message index.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetSharedMesgIndex
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list identifier.</param>
         /// <param name="index_num">Index being configured</param>
@@ -3421,7 +3421,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets number of shared object header message indexes.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetSharedMesgNIndexes
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">File creation property list</param>
         /// <param name="nindexes">Number of shared object header message
@@ -3434,7 +3434,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets shared object header message storage phase change thresholds.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetSharedMesgPhaseChange
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list identifier</param>
         /// <param name="max_list">Threshold above which storage of a shared
@@ -3449,7 +3449,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets up use of the shuffle filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetShuffle
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Dataset creation property list identifier.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -3459,7 +3459,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the maximum size of the data sieve buffer.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetSieveBufSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="size">Maximum size, in bytes, of data sieve buffer.</param>
@@ -3472,7 +3472,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the byte size of the offsets and lengths used to address
         /// objects in an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetSizes
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of property list to modify.</param>
         /// <param name="sizeof_addr">Size of an object offset in bytes.</param>
@@ -3485,7 +3485,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the size of a contiguous block reserved for small data.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetSmallData
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fapl_id">File access property list identifier.</param>
         /// <param name="size">Maximum size, in bytes, of the small data block.</param>
@@ -3497,7 +3497,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the size of parameters used to control the symbol table nodes.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetSymK
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="fcpl_id">File creation property list identifier</param>
         /// <param name="ik">Symbol table tree rank</param>
@@ -3510,7 +3510,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets up use of the SZIP compression filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetSzip
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Dataset creation property list identifier.</param>
         /// <param name="options_mask">A bit-mask conveying the desired SZIP
@@ -3525,7 +3525,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets user-defined datatype conversion callback function.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetTypeConvCb
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Dataset transfer property list identifier.</param>
         /// <param name="func">User-defined type conversion callback function.</param>
@@ -3553,7 +3553,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets user block size.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetUserblock
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier of property list to modify.</param>
         /// <param name="size">Size of the user-block in bytes.</param>
@@ -3564,7 +3564,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the mapping between virtual and source datasets.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pset_virtual.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dcpl_id">The identifier of the dataset creation
         /// property list that will be used when creating the virtual dataset.</param>
@@ -3586,7 +3586,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets prefix to be applied to VDS source file paths.
-        /// See https://portal.hdfgroup.org/display/HDF5/H5P_SET_VIRTUAL_PREFIX
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl">Dataset access property list identifier.</param>
         /// <param name="prefix">Prefix to be applied to VDS source file paths.</param>
@@ -3601,7 +3601,7 @@ namespace HDF.PInvoke
         /// Sets the maximum number of missing source files and/or datasets
         /// with the printf-style names when getting the extent of an unlimited
         /// virtual dataset.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pset_virtual_printf_gap.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="dapl_id">Dataset access property list identifier for
         /// the virtual dataset</param>
@@ -3617,7 +3617,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the view of the virtual dataset (VDS) to include or exclude
         /// missing mapped elements.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Pset_virtual_view.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist_id">Identifier of the virtual dataset access
         /// property list.</param>
@@ -3632,7 +3632,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Sets the memory manager for variable-length datatype allocation in
         /// <code>H5Dread</code> and <code>H5Dvlen_reclaim</code>.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-SetVLMemManager
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Identifier for the dataset transfer property list.</param>
         /// <param name="alloc">User's allocate routine, or <code>NULL</code>
@@ -3667,7 +3667,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes a property from a property list class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5P.html#Property-Unregister
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="cls">Property list class from which to remove
         /// permanent property</param>

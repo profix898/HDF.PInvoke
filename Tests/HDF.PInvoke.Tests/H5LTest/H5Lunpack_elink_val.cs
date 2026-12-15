@@ -111,7 +111,7 @@ namespace UnitTests
         {
             // v0 file format
 
-            var bytes = Encoding.UTF8.GetBytes(m_utf8strings[0]);
+            var bytes = Encoding.UTF8.GetBytes(m_utf8strings[0] + "\0");
 
             Assert.IsTrue(
                 H5L.create_external(m_v0_class_file_name,
@@ -194,7 +194,7 @@ namespace UnitTests
         {
             // v0 file format
 
-            var bytes = Encoding.UTF8.GetBytes((m_utf8strings[0] + "_unpack"));
+            var bytes = Encoding.UTF8.GetBytes(m_utf8strings[0] + "_unpack\0");
 
             Assert.IsTrue(
                 H5G.close(H5G.create(m_v0_class_file, bytes, m_lcpl_utf8)) >= 0);

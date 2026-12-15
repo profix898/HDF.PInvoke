@@ -6,13 +6,8 @@ namespace HDF.PInvoke
     internal static unsafe class SpanValidation
     {
         /// <summary>Requires enough elements for an explicit native count, allowing null optional outputs.</summary>
-        internal static void Capacity(int length, ulong required, string parameter, bool optional = false)
-        {
-            if (!(optional && length == 0) && (ulong)length < required)
-            {
-                throw new ArgumentException("The span is smaller than the native operation requires.", parameter);
-            }
-        }
+        internal static void Capacity(int length, ulong required, string parameter, bool optional = false) =>
+            BufferCapacity.Require(length, required, parameter, optional);
 
         /// <summary>Checks that a scalar managed value covers its native datatype representation.</summary>
         internal static bool Scalar<T>(long type, string parameter) where T : unmanaged

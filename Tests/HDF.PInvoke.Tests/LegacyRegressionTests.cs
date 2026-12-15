@@ -27,6 +27,62 @@ namespace UnitTests
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => H5P.set_chunk(-1, 2, new ulong[1]));
         }
 
+        /// <summary>Binds the exact array signature even when C# would prefer a span overload.</summary>
+        internal static T ArrayMethod<T>(Type owner, string name) where T : Delegate
+        {
+            var parameters = typeof(T).GetMethod("Invoke").GetParameters().Select(p => p.ParameterType).ToArray();
+            return (T)owner.GetMethod(name, parameters).CreateDelegate(typeof(T));
+        }
+
+        /// <summary>Exercises the array signatures explicitly even when span overloads have higher priority.</summary>
+        [TestMethod]
+        public void RankedArrayBuffersAreCheckedBeforeDispatch()
+        {
+            var dims = new ulong[] { 3, 5 };
+            var space = H5S.create_simple(2, dims, null);
+            var type = H5T.array_create(H5T.NATIVE_INT, 2, dims);
+            try
+            {
+                Assert.IsTrue(space >= 0 && type >= 0);
+                var shortBuffer = new ulong[1];
+                var coordinates = new ulong[2];
+                var bounds = ArrayMethod<Func<long, ulong[], ulong[], int>>(typeof(H5S), nameof(H5S.get_select_bounds));
+                var extent = ArrayMethod<Func<long, ulong[], ulong[], int>>(typeof(H5S), nameof(H5S.get_simple_extent_dims));
+                var arrayShape = ArrayMethod<Func<long, ulong[], int>>(typeof(H5T), nameof(H5T.get_array_dims));
+                var points = ArrayMethod<Func<long, ulong, ulong, ulong[], int>>(typeof(H5S), nameof(H5S.get_select_elem_pointlist));
+                var blocks = ArrayMethod<Func<long, ulong, ulong, ulong[], int>>(typeof(H5S), nameof(H5S.get_select_hyper_blocklist));
+                var select = ArrayMethod<Func<long, H5S.seloper_t, IntPtr, ulong[], int>>(typeof(H5S), nameof(H5S.select_elements));
+                var slab = ArrayMethod<Func<long, H5S.seloper_t, ulong[], ulong[], ulong[], ulong[], int>>(typeof(H5S), nameof(H5S.select_hyperslab));
+                var regular = ArrayMethod<Func<long, ulong[], ulong[], ulong[], ulong[], int>>(typeof(H5S), nameof(H5S.H5Sget_regular_hyperslab));
+                var offset = ArrayMethod<Func<long, long[], int>>(typeof(H5S), nameof(H5S.offset_simple));
+
+                Assert.ThrowsExactly<ArgumentException>(() => bounds(space, coordinates, shortBuffer));
+                Assert.ThrowsExactly<ArgumentException>(() => extent(space, shortBuffer, null));
+                Assert.ThrowsExactly<ArgumentException>(() => arrayShape(type, shortBuffer));
+                Assert.ThrowsExactly<ArgumentException>(() => H5T.array_create(H5T.NATIVE_INT, 2, shortBuffer));
+                Assert.ThrowsExactly<ArgumentException>(() => points(space, 0, 2, coordinates));
+                Assert.ThrowsExactly<ArgumentException>(() => blocks(space, 0, 1, coordinates));
+                Assert.ThrowsExactly<OverflowException>(() => blocks(space, 0, ulong.MaxValue, coordinates));
+                Assert.ThrowsExactly<ArgumentException>(() => select(space, H5S.seloper_t.SET, (IntPtr)1, Array.Empty<ulong>()));
+                Assert.ThrowsExactly<ArgumentException>(() => slab(space, H5S.seloper_t.SET, coordinates, shortBuffer, dims, null));
+                Assert.ThrowsExactly<ArgumentException>(() => regular(space, null, null, shortBuffer, null));
+                Assert.ThrowsExactly<ArgumentException>(() => offset(space, new long[1]));
+
+                Assert.AreEqual(2, extent(space, null, coordinates));
+                CollectionAssert.AreEqual(dims, coordinates);
+                Assert.AreEqual(2, arrayShape(type, coordinates));
+                CollectionAssert.AreEqual(dims, coordinates);
+                Assert.IsTrue(slab(space, H5S.seloper_t.SET, new ulong[2], null, dims, null) >= 0);
+                Assert.IsTrue(bounds(space, new ulong[2], coordinates) >= 0);
+                CollectionAssert.AreEqual(new ulong[] { 2, 4 }, coordinates);
+            }
+            finally
+            {
+                if (type >= 0) H5T.close(type);
+                if (space >= 0) H5S.close(space);
+            }
+        }
+
         /// <summary>Empty event sets produce deterministic outputs on both binding targets.</summary>
         [TestMethod]
         public void EmptyEventSetClearsOutputs()
@@ -58,7 +114,7 @@ namespace UnitTests
                 ? a.AttributeType.FullName == "HDF.PInvoke.LegacyImportAttribute"
                 : a.AttributeType == typeof(DllImportAttribute)));
 
-            Assert.AreEqual(845, imports);
+            Assert.AreEqual(843, imports);
 
             var expectedRuntime = Environment.GetEnvironmentVariable("HDF5_TEST_RUNTIME_MAJOR");
             if (expectedRuntime != null) Assert.AreEqual(expectedRuntime, Environment.Version.Major.ToString());

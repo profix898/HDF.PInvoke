@@ -68,19 +68,25 @@ namespace UnitTests
         }
 
         /// <summary>
-        /// Verifies conversion Data Is Returned As Native Owned Pointer.
+        /// Reads the cached converter state through its native-owned pointer.
         /// </summary>
         [TestMethod]
-        public void ConversionDataIsReturnedAsNativeOwnedPointer()
+        public unsafe void ConversionDataIsReturnedAsNativeOwnedPointer()
         {
+            // Conversion paths are cached. Establish their state independently of earlier tests.
+            double buffer = 0;
+            *(int*)&buffer = 17;
+            Assert.IsTrue(H5T.convert(H5T.NATIVE_INT, H5T.NATIVE_DOUBLE, (IntPtr)1, (IntPtr)(&buffer), IntPtr.Zero) >= 0);
+            Assert.AreEqual(17d, buffer);
+
             var converter = H5T.find(H5T.NATIVE_INT, H5T.NATIVE_DOUBLE, out var pointer);
 
             Assert.IsNotNull(converter);
             Assert.AreNotEqual(IntPtr.Zero, pointer);
             var data = Marshal.PtrToStructure<H5T.cdata_t>(pointer);
 
-            Assert.AreEqual(0, (int)data.command);
-            Assert.AreEqual(0, (int)data.need_bkg);
+            Assert.AreEqual(H5T.cmd_t.CONV, data.command);
+            Assert.AreEqual(H5T.bkg_t.NO, data.need_bkg);
 
             GC.KeepAlive(converter);
         }
@@ -112,9 +118,18 @@ namespace UnitTests
 
                 foreach (var pair in counts)
                 {
+                    Assert.AreNotEqual(uint.MaxValue, pair[0]);
+                    Assert.AreNotEqual(uint.MaxValue, pair[1]);
+                }
+
+                Assert.IsTrue(H5F.reset_page_buffering_stats(file) >= 0);
+                Assert.IsTrue(H5F.get_page_buffering_stats(file, counts[0], counts[1], counts[2], counts[3], counts[4]) >= 0);
+
+                foreach (var pair in counts)
+                {
                     foreach (var count in pair)
                     {
-                        Assert.AreNotEqual(uint.MaxValue, count);
+                        Assert.AreEqual(0u, count);
                     }
                 }
 

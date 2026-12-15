@@ -8,6 +8,7 @@
     <NuGetLockFilePath>packages.$(TargetFramework).$(HdfLegacy).lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../Compatibility/*.h5" Link="Compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../Sources/HDF.PInvoke/HDF.PInvoke.csproj">
       <SetTargetFramework Condition="'$(HdfLegacy)' == 'true'">TargetFramework=netstandard2.0</SetTargetFramework>
       <Aliases Condition="'$(HdfLegacy)' == 'true' And !$(TargetFramework.ToLowerInvariant().StartsWith('net4'))">global,HdfLegacyBinding</Aliases>

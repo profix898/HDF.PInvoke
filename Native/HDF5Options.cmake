@@ -16,6 +16,7 @@ if(NOT actual_hdf5_revision STREQUAL expected_hdf5_revision)
   message(FATAL_ERROR "HDF5 checkout differs from Build/HDF5.props; update the gitlink and version metadata together.")
 endif()
 
+set(CMAKE_PROJECT_HDF5_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/Bindings.cmake" CACHE FILEPATH "Package-specific native sources" FORCE)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON CACHE BOOL "" FORCE)
 if(CMAKE_HOST_APPLE)
   set(CMAKE_INSTALL_RPATH "@loader_path" CACHE STRING "" FORCE)

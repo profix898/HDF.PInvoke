@@ -77,10 +77,10 @@ if (-not $BuildOnly) {
 }
 
 $selfContained = if ($Aot -or $Bundle -or $Framework -eq 'net8.0') { 'true' } else { 'false' }
-$reference = "<PackageReference Include='HDF.PInvoke' Version='$version' />"
+$reference = "<PackageReference Include='HDF.PInvoke' Version='[$version]' />"
 if ($Legacy -and $Framework -ne 'net472') {
   $reference = @"
-<PackageReference Include="HDF.PInvoke" Version="$version" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
+<PackageReference Include="HDF.PInvoke" Version="[$version]" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
     <Reference Include="HDF.PInvoke">
       <HintPath>`$(PkgHDF_PInvoke)/lib/netstandard2.0/HDF.PInvoke.dll</HintPath>
     </Reference>
@@ -107,13 +107,13 @@ if ($Aot -or $Bundle -or ($Framework -eq 'net472' -and !$FrameworkDefaults)) {
     <RestorePackagesPath>$xmlWork-packages</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="HDF.PInvoke" Version="$version" />
+    <PackageReference Include="HDF.PInvoke" Version="[$version]" />
   </ItemGroup>
 </Project>
 "@
   [IO.File]::WriteAllText("$work/BridgeLib/BridgeLib.csproj", $bridgeXml)
   Copy-Item "$root/Tests/PackageConsumer/TransitiveBridge.cs" "$work/BridgeLib/TransitiveBridge.cs"
-  $reference = $reference.Replace("<PackageReference Include='HDF.PInvoke' Version='$version' />", '')
+  $reference = $reference.Replace("<PackageReference Include='HDF.PInvoke' Version='[$version]' />", '')
   $reference += "`n    <Compile Remove='BridgeLib/**/*.cs' />`n    <ProjectReference Include='BridgeLib/BridgeLib.csproj' />"
 }
 

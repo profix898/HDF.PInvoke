@@ -196,7 +196,6 @@ namespace HDF.PInvoke
         /// Current "global" information about a file
         /// (just size info currently)
         /// </summary>
-
         public struct info_t
         {
             /// <summary>
@@ -487,14 +486,6 @@ namespace HDF.PInvoke
         /// metadata items with checksum. Used by public routine
         /// <code>H5F.get_metadata_read_retry_info</code>
         /// </summary>
-        /*
-         *
-         * typedef struct H5F_retry_info_t {
-         *    unsigned nbins;
-         *    uint32_t *retries[H5F_NUM_METADATA_READ_RETRY_TYPES];
-         * } H5F_retry_info_t;
-         *
-         */
         public struct retry_info_t
         {
             /// <summary>
@@ -620,7 +611,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Clears the external link open file cache.
-        /// https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-ClearELinkFileCache
+        /// https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gafcc153d8606829d4401e93305e5246d7
         /// </summary>
         /// <param name="file_id">File identifier</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -630,7 +621,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Terminates access to an HDF5 file.
-        /// https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-Close
+        /// https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gac55cd91d80822e4f8c2a7f04ea71b124
         /// </summary>
         /// <param name="file_id">Identifier of a file to which access is
         /// terminated.</param>
@@ -641,7 +632,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-CreateS
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gae64b51ee9ac0781bc4ccc599d98387f4
         /// </summary>
         /// <param name="filename">Name of the file to access.</param>
         /// <param name="flags">File access flags (H5.ACC_*).</param>
@@ -658,7 +649,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Flushes all buffers associated with a file to disk.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-Flush
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gae686870f0a276c4d06bbc667b2c24124
         /// </summary>
         /// <param name="object_id">Identifier of object used to identify the
         /// file.</param>
@@ -679,7 +670,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns a file access property list identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetAccessPlist
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga359585c49f82f5199178777b39e780f4
         /// </summary>
         /// <param name="file_id">Identifier of file of which to get access
         /// property list</param>
@@ -690,7 +681,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns a file creation property list identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetCreatePlist
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga2f823a9e929b00b06a6be80619a61778
         /// </summary>
         /// <param name="file_id">Identifier of file of which to get creation
         /// property list</param>
@@ -701,7 +692,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the setting for whether or not a file will create minimized dataset object headers.
-        /// See https://portal.hdfgroup.org/display/HDF5/H5F_GET_DSET_NO_ATTRS_HINT
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gae688a27695349925f08eaa3c44f99265
         /// </summary>
         /// <param name="file_id">File identifier</param>
         /// <param name="minimize">Flag indicating whether the library will or will not
@@ -713,7 +704,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves a copy of the image of an existing, open file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetFileImage
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gadc53f4e76b1199cb5d2a8cb7fbb114ad
         /// </summary>
         /// <param name="file_id">Target file identifier</param>
         /// <param name="buf_ptr">Pointer to the buffer into which the image of
@@ -728,7 +719,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the size of an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetFilesize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga515426821321c261a825b4e4a3f576fe
         /// </summary>
         /// <param name="file_id">Identifier of a currently-open HDF5
         /// file</param>
@@ -741,7 +732,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves free-space section information for a file.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FileSpace/H5Fget_free_sections.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of a currently-open HDF5
         /// file</param>
@@ -767,7 +758,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the amount of free space in a file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetFreespace
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga3ef2673183567543346668a8f1eca2e9
         /// </summary>
         /// <param name="file_id">Identifier of a currently-open HDF5
         /// file</param>
@@ -778,7 +769,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns global information for a file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gaced8c09c1559636a9c3f33dff3f4520e
         /// </summary>
         /// <param name="obj_id">Object identifier for any object in the
         /// file.</param>
@@ -792,7 +783,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines the read/write or read-only status of a file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetIntent
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga466179d7783d256329c2e3110055a16c
         /// </summary>
         /// <param name="file_id">File identifier for a currently-open HDF5
         /// file.</param>
@@ -805,7 +796,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Obtain current metadata cache configuration for target file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetMdcConfig
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of the target file</param>
         /// <param name="config_ptr">Pointer to the instance of
@@ -819,7 +810,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Obtain target file's metadata cache hit rate.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetMdcHitRate
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of the target file</param>
         /// <param name="hit_rate_ptr">Pointer to the double in which the hit
@@ -832,7 +823,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Obtain information about a cache image if it exists.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetMdcImageInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of the target file.</param>
         /// <param name="image_addr">Offset of the cache image if it exists,
@@ -847,7 +838,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the current metadata cache logging status.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Fget_mdc_logging_status.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of an open HDF5 file.</param>
         /// <param name="is_enabled">Whether logging is enabled.</param>
@@ -861,7 +852,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Obtain current metadata cache size data for specified file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetMdcSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of the target file</param>
         /// <param name="max_size_ptr">Pointer to the location in which the
@@ -885,7 +876,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the collection of read retries for metadata entries with
         /// checksum.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Fget_metadata_read_retry_info.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier for a currently opened HDF5 file.</param>
         /// <param name="info">Struct containing the collection of read retries
@@ -899,7 +890,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves name of file to which object belongs.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="obj_id">Identifier of the object for which the
         /// associated filename is sought.</param>
@@ -933,7 +924,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the number of open object identifiers for an open file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetObjCount
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gadcdae0aca7c88064db0d32de7f1e31f2
         /// </summary>
         /// <param name="file_id">Identifier of a currently-open HDF5 file.
         /// </param>
@@ -947,7 +938,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns a list of open object identifiers.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetObjIDs
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga35e72579bd07433162b80ddc0bd0c5b1
         /// </summary>
         /// <param name="file_id">Identifier of a currently-open HDF5 file.</param>
         /// <param name="types">Type of object for which identifiers are to be
@@ -964,7 +955,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves statistics about page access when it is enabled.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetPBStats
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">File identifier</param>
         /// <param name="accesses">Two integer array for the number of metadata
@@ -1018,7 +1009,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns pointer to the file handle from the virtual file driver.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-GetVfdHandle
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gae4020a66fb8da0586e3b74c81ffccea4
         /// </summary>
         /// <param name="file_id">Identifier of the file to be queried.</param>
         /// <param name="fapl">File access property list identifier.</param>
@@ -1032,7 +1023,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a file is in the HDF5 format.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-IsHDF5
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga6055c2ea3438bd4aaf221eba66843225
         /// </summary>
         /// <returns>When successful, returns a positive value, for TRUE,
         /// or 0 (zero), for FALSE. On any error, including the case that
@@ -1044,7 +1035,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Mounts a file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-Mount
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga9f5ca4c8695597e83568f9f4717fc083
         /// </summary>
         /// <param name="loc">Identifier for of file or group in which name
         /// is defined.</param>
@@ -1060,7 +1051,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Mounts a file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-Mount
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga9f5ca4c8695597e83568f9f4717fc083
         /// </summary>
         /// <param name="loc">Identifier for of file or group in which name
         /// is defined.</param>
@@ -1077,7 +1068,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an existing HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-Open
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#gaa3f4f877b9bb591f3880423ed2bf44bc
         /// </summary>
         /// <param name="filename">Name of the file to be opened.</param>
         /// <param name="flags">File access flags. (<code>H5F_ACC_RDWR</code>
@@ -1093,7 +1084,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns a new identifier for a previously-opened HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-Reopen
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga3f213eb05c5419d63ba168c30036e47b
         /// </summary>
         /// <param name="file_id">Identifier of a file for which an additional
         /// identifier is required.</param>
@@ -1104,7 +1095,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Reset hit rate statistics counters for the target file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-ResetMdcHitRateStats
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of the target file.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -1114,7 +1105,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Resets the page buffer statistics.
-        /// See https://support.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-ResetPBStats
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga7ef1c0aab9a7a9112a8d0a788ec8696c
         /// </summary>
         /// <param name="file_id">File identifier</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -1124,7 +1115,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the flag to create minimized dataset object headers.
-        /// See https://portal.hdfgroup.org/display/HDF5/H5F_SET_DSET_NO_ATTRS_HINT
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">File identifier</param>
         /// <param name="minimize">Flag indicating whether the library will or will not
@@ -1140,7 +1131,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Attempt to configure metadata cache of target file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-SetMdcConfig
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of the target file</param>
         /// <param name="config_ptr">Pointer to the instance of
@@ -1163,7 +1154,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Starts logging metadata cache events if logging was previously
         /// enabled.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Fstart_mdc_logging.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of an open HDF5 file.</param>
         /// <returns>Returns a non-negative value if successful. Otherwise
@@ -1173,7 +1164,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Enables SWMR writing mode for a file.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5Fstart_swmr_write.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">A file identifier.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -1184,7 +1175,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Stops logging metadata cache events if logging was previously
         /// enabled and is currently ongoing.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Fstop_mdc_logging.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html
         /// </summary>
         /// <param name="file_id">Identifier of an open HDF5 file.</param>
         /// <returns>Returns a non-negative value if successful. Otherwise
@@ -1194,7 +1185,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Unmounts a file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-Unmount
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga79e80cbf6d9782402b353b763162779c
         /// </summary>
         /// <param name="loc">File or group identifier for the location at
         /// which the specified file is to be unmounted.</param>
@@ -1206,7 +1197,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Unmounts a file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5F.html#File-Unmount
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_f.html#ga79e80cbf6d9782402b353b763162779c
         /// </summary>
         /// <param name="loc">File or group identifier for the location at
         /// which the specified file is to be unmounted.</param>

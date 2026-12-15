@@ -31,7 +31,7 @@ namespace UnitTests
         public void H5Lget_valTest1()
         {
             var sym_path = String.Join("/", m_utf8strings);
-            var bytes = Encoding.UTF8.GetBytes(sym_path);
+            var bytes = Encoding.UTF8.GetBytes(sym_path + "\0");
 
             Assert.IsTrue(
                 H5L.create_soft(bytes, m_v0_test_file,
@@ -48,8 +48,7 @@ namespace UnitTests
 
             Assert.IsTrue(size == 70);
 
-            // the library appends a null terminator (weired!)
-            Assert.IsTrue(size == bytes.Length + 1);
+            Assert.IsTrue(size == bytes.Length);
 
             var buf = new byte[size];
 
@@ -79,8 +78,7 @@ namespace UnitTests
 
             Assert.IsTrue(size == 70);
 
-            // the library appends a null terminator
-            Assert.IsTrue(size == bytes.Length + 1);
+            Assert.IsTrue(size == bytes.Length);
 
             buf = new byte[size - 1];
 

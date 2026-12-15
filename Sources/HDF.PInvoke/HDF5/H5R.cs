@@ -88,7 +88,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a reference.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5R.html#Reference-Create
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_r.html#ga0ac6997b5de26b11d91a95de2869950d
         /// </summary>
         /// <param name="refer">Reference created by the function call.</param>
         /// <param name="loc_id">Location identifier used to locate the object
@@ -107,7 +107,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a reference.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5R.html#Reference-Create
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_r.html#ga0ac6997b5de26b11d91a95de2869950d
         /// </summary>
         /// <param name="refer">Reference created by the function call.</param>
         /// <param name="loc_id">Location identifier used to locate the object
@@ -142,7 +142,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves a name for a referenced object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5R.html#Reference-GetName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_r.html
         /// </summary>
         /// <param name="loc_id">Identifier for the file containing the
         /// reference or for any object in that file.</param>
@@ -172,7 +172,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves a name for a referenced object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5R.html#Reference-GetName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_r.html
         /// </summary>
         /// <param name="loc_id">Identifier for the file containing the
         /// reference or for any object in that file.</param>
@@ -214,7 +214,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the type of object that an object reference points to.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5R.html#Reference-GetObjType2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_r.html#ga766e39a76bcdd68dc514425353eff807
         /// </summary>
         /// <param name="loc_id">The dataset containing the reference object or
         /// the group containing that dataset.</param>
@@ -229,7 +229,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets up a dataspace and selection as specified by a region reference.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5R.html#Reference-GetRegion
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_r.html#ga1702d609e85b9edd3d1e526a0276484f
         /// </summary>
         /// <param name="loc_id">File identifier or identifier for any object
         /// in the file containing the referenced region</param>

@@ -79,6 +79,8 @@ try {
 
     dotnet $smoke --registered-close
     dotnet $smoke --context
+    dotnet $smoke --global-state
+    if ($env:HDF5_STRESS -eq '1') { dotnet $smoke --stress }
     dotnet $smoke --dont-atexit
     dotnet $smoke --late-dont-atexit
     dotnet $smoke --missing $missing

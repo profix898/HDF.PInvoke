@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <HdfLegacy Condition="'$(HdfLegacy)' == ''">false</HdfLegacy>
+    <DefineConstants>$(DefineConstants);HDF_NATIVE_STRESS</DefineConstants>
     <OutputType>Exe</OutputType>
     <NuGetLockFilePath>packages.$(TargetFramework).$(HdfLegacy).lock.json</NuGetLockFilePath>
   </PropertyGroup>

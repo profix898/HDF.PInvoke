@@ -2,6 +2,8 @@
 
 This guide covers the modern `net8.0` implementation, native builds and package contributions. Start with [README.md](../README.md) for installation and API examples. See [LEGACY.md](LEGACY.md) for .NET Standard and .NET Framework integration.
 
+For reproducible performance comparisons across package versions, managed targets and NativeAOT, see the [benchmark guide](BENCHMARKS.md).
+
 ## Repository layout
 
 | Path | Purpose |
@@ -62,7 +64,7 @@ For deterministic shutdown, call `H5.close()` after the final user of the librar
 
 The UTF-8 string helpers use an HDF5 variable-length string memory datatype. For a fixed-length string dataset or attribute, use the regular read/write API with its fixed-length datatype and respect its character set and padding. For name-length and rank queries use `H5A.get_name(id, IntPtr.Zero, (byte[]?)null)` and `H5S.get_simple_extent_ndims(id)`.
 
-The public `H5E.push` method accepts a literal message and escapes percent signs before calling `H5Epush2`. On Linux x64 the native function uses the System V variadic calling convention. The fixed-signature managed import cannot express its vector-register count requirement, even when the caller passes only integers and pointers. This limitation also applies to NativeAOT.
+The packaged core exports `HDFPinvoke_push_message` from [ErrorMessage.c](../Native/ErrorMessage.c). The platform C compiler calls variadic `H5Epush2` with a constant `"%s"` format, so .NET and NativeAOT pass only fixed arguments and percent signs remain literal. Private HDF5 builds must include this source in their shared core for `H5E.push`. A stock library without the adapter raises `EntryPointNotFoundException` when this method is called.
 
 Span overloads validate supplied coordinate counts and buffer byte capacity before calling native APIs that cannot see the span length. Typed buffers are checked against the HDF5 memory datatype size, rather than assuming `sizeof(T)` matches it. Dataset memory selections require storage through their row-major bounding endpoint, including selection offsets; a sparse selection's point count alone is not a sufficient capacity. These checks add metadata queries but do not copy element buffers or allocate managed storage on the successful core I/O path. Callers who already validate their buffers and need the lowest overhead can use the existing pointer overloads. Typed iteration requires an exact match between `sizeof(T)` and the native element size because its callback exposes each element as `ref T`.
 
@@ -121,6 +123,24 @@ CI runs native checks and both managed implementations on Windows/Linux x64 and 
 
 The integration suite exercises actual native calls, Unicode data, callbacks and ABI regressions. Allocator tests use HDF5 allocation, resizing and freeing as a matched family. Library capability tests verify that the supplied native build requires serialized calls. The ABI probe checks structure layouts; the export audit checks every required import. The `net8.0` target enables `[assembly: DisableRuntimeMarshalling]`, `<IsAotCompatible>true</IsAotCompatible>` (covering trimming, single-file and NativeAOT analyzers) and `<EnablePackageValidation>true</EnablePackageValidation>`; NativeAOT (`PublishAot=true`) is validated in clean package consumers on all seven runtime identifiers.
 
+### Process-wide state and stress tests
+
+The modern and legacy test scripts launch separate processes for HDF5 shutdown registration, free-list limits, datatype locking and converter registration. These settings can outlive individual files or cannot be undone. The SZIP check verifies that a failed filter request leaves existing filters usable with the bundled libraries.
+
+Set `HDF5_STRESS=1` before running `./Build/testManaged.ps1` and `./Build/testLegacy.ps1` with the appropriate `-Rid`. For Alpine, use `HDF5_STRESS=1 bash Build/Alpine/runAlpine.sh build`. In GitHub Actions, enable the **stress** option when starting the build manually.
+
+The stress tests repeat file and dataset operations under garbage collection, count allocations and frees through a custom variable-length memory manager, and access a sparse dataset beyond 32 GiB. A separate single-writer, multiple-reader (SWMR) test starts a reader process after the writer enters SWMR mode. The reader refreshes its view and verifies each flushed batch before acknowledging it. Calls remain serialized within each process. On Windows only, the test disables file locking on the private reader's access property list because its shared byte-range lock would block the writer's flushes. This leaves library defaults unchanged.
+
+### Managed coverage and file interchange
+
+After running `testManaged.ps1` and `testLegacy.ps1`, run `./Build/testCoverage.ps1 -Rid win-x64` or `./Build/testCoverage.ps1 -Rid linux-x64`. Both runs reuse the Release test assemblies and the Microsoft coverage collector from the locked test dependencies. Open the per-binding `index.html` files under `Build/Artifacts/coverage/<rid>/<run>/` for class-level results. The corresponding Cobertura XML files contain individual line hits. GitHub Actions displays wrapper line and branch rates in the job summary and publishes the reports as `managed-coverage-<rid>`.
+
+The rates cover managed execution within the integration test process. Compare each binding with its own baseline because each uses different generated code. Native HDF5, loader subprocesses, the source generator and published consumers are tested separately.
+
+[FileCompatibilityTests](../Tests/HDF.PInvoke.Tests/FileCompatibilityTests.cs) reads fixtures written by HDF5 1.8.22, 1.10.8 and 1.14.3. Each fixture contains a 2 × 3 big-endian integer dataset and a fixed-length string attribute. To reproduce a fixture, compile [reference.c](../Tests/Compatibility/reference.c) with the matching release's `h5cc` and run `./reference write <file.h5>`. Each writer uses the latest format available in its own release.
+
+The coverage script also exchanges files between modern and legacy processes with both version bounds set to `V110`. On Linux x64, CI builds the independent reader with the system HDF5 1.10 toolchain and verifies both outputs. To repeat this check locally, pass `-ReferenceReader /absolute/path/to/reference` to the coverage script. These checks cover the fixture's features. Applications that need other filters, reference types or file-format features should verify their own files with the oldest supported reader.
+
 ## Packaging
 
 After collecting verified native assets for all seven default runtime identifiers:
@@ -142,6 +162,27 @@ For a local Windows-only build, explicitly select the runtime you have built:
 This produces a partial package for local verification, not the all-platform release artifact. If multiple verified runtimes are staged, pass their identifiers as a PowerShell array to `-RequiredRids`.
 
 The package consumer uses an isolated NuGet cache and an actual PackageReference, without a project reference. It publishes and checks ordinary loading and a separate managed load context. Unix consumer checks also run from a read-only publish directory. CI uploads package artifacts but does not publish to a feed.
+
+## GitHub Releases
+
+Protect the `v*` tag namespace and restrict tag creation to release maintainers. Set the project version, add a matching `## X.Y.Z` section for its numeric prefix to [the release notes](RELEASE_NOTES.md) and review the pinned native dependencies. The assembly version stays at `X.Y.0.0` for the release family. Tag the reviewed commit with `v` followed by the full NuGet package version. The file version uses only the numeric prefix. The informational version includes the complete package version and commit SHA. Branch pushes, pull requests and manual runs only build and validate artifacts.
+
+The tag workflow uses the package and symbols that passed the seven-platform matrix. It checks the repository, commit, version, native manifests and portable symbols before staging the release. The release job verifies checksums, requests GitHub build provenance, uploads to a draft, downloads and compares the assets, and checks the tag again before publication. Download the package, symbols, SPDX component inventory, native build manifests and `SHA256SUMS` together to run `sha256sum --check SHA256SUMS`. The inventory records dependency versions and source revisions. It does not establish whether a security advisory applies to a particular build.
+
+Rehearse the checks from the checkout that produced the package. For a partial local build, pass the same `-RequiredRids` array used for packing.
+
+```powershell
+$version = dotnet msbuild Sources/HDF.PInvoke/HDF.PInvoke.csproj -nologo -getProperty:PackageVersion
+./Build/testRelease.ps1 -Package "./Build/Artifacts/packages/HDF.PInvoke.$version.nupkg"
+```
+
+Retry a failed release job using the original run and artifacts. A retry can complete a draft and only verifies an already published release. Investigate any mismatch. Never move a published tag or replace its files. Use a new patch version for corrections.
+
+### NuGet Trusted Publishing
+
+The `nuget` job in [build.yml](../.github/workflows/build.yml) is disabled in source. Before enabling it, a package owner must configure [NuGet Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) for the intended GitHub owner, repository, workflow filename `build.yml` and environment `nuget.org`. Protect that GitHub environment with release tag restrictions and required reviewers. Set its `NUGET_USER` variable to the NuGet account name that owns the policy.
+
+Enable the job in a reviewed change that restricts it to the authorized repository and successful stable tag releases. It compares both packages with the published GitHub assets before exchanging a GitHub OIDC token for a short-lived NuGet API key. The NuGet client pushes the package and companion symbols together. If a push partially succeeds, verify which files NuGet accepted before retrying. No long-lived NuGet API key is required.
 
 ## Updating dependencies
 

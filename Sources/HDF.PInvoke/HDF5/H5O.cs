@@ -418,7 +418,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Determines if an HDF5 object (dataset, group, committed datatype)
         /// has had flushes of metadata entries disabled.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5Oare_mdc_flushes_disabled.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gac3b3b768a1c50be46e63cf5a631b30e3
         /// </summary>
         /// <param name="object_id">Identifier of an object in the cache.</param>
         /// <param name="are_disabled">Flushes enabled/disabled.</param>
@@ -430,7 +430,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Closes an object in an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-Close
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga545ad7c54987013ebd50b40fe9e73c61
         /// </summary>
         /// <param name="object_id">Object identifier</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -442,7 +442,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Copies an object in an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-Copy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gaa94449be6f67f499be5ddd3fc44f4225
         /// </summary>
         /// <param name="src_loc_id">Object identifier indicating the location
         /// of the source object to be copied</param>
@@ -461,7 +461,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Copies an object in an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-Copy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gaa94449be6f67f499be5ddd3fc44f4225
         /// </summary>
         /// <param name="src_loc_id">Object identifier indicating the location
         /// of the source object to be copied</param>
@@ -481,7 +481,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Decrements an object's reference count.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-DecrRefCount
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga60c20da5e244c28a653d4fa23d316b44
         /// </summary>
         /// <param name="object_id">Object identifier</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -496,7 +496,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Prevents metadata entries for an HDF5 object from being flushed
         /// from the metadata cache to storage.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5Odisable_mdc_flushes.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga0908be309da1fb4f771c1e264fac22ae
         /// </summary>
         /// <param name="object_id">Identifier of the object that will have
         /// flushes disabled.</param>
@@ -508,7 +508,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Allow metadata entries for an HDF5 object to be flushed
         /// from the metadata cache to storage.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/SWMR/H5Oenable_mdc_flushes.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga21014920bdabf6973e233796d7174156
         /// </summary>
         /// <param name="object_id">Identifier of the object that will have
         /// flushes (re-)enabled.</param>
@@ -519,7 +519,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a link resolves to an actual object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-ExistsByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gab0fef18d97844c4f83d412c5a22def7b
         /// </summary>
         /// <param name="loc_id">Identifier of the file or group to query.</param>
         /// <param name="name">The name of the link to check.</param>
@@ -532,7 +532,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Flushes all buffers associated with an HDF5 object to disk.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Oflush.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gad99f35048cba4534b6393214684f090f
         /// </summary>
         /// <param name="obj_id">Identifier of the object to be flushed.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -542,7 +542,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a link resolves to an actual object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-ExistsByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gab0fef18d97844c4f83d412c5a22def7b
         /// </summary>
         /// <param name="loc_id">Identifier of the file or group to query.</param>
         /// <param name="name">The name of the link to check.</param>
@@ -556,7 +556,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves comment for specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-GetComment
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html
         /// </summary>
         /// <param name="obj_id">Identifier for the target object.</param>
         /// <param name="comment">The comment.</param>
@@ -591,7 +591,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves comment for specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-GetCommentByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html
         /// </summary>
         /// <param name="loc_id">Identifier of a file, group, dataset, or named
         /// datatype.</param>
@@ -632,7 +632,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves comment for specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-GetCommentByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html
         /// </summary>
         /// <param name="loc_id">Identifier of a file, group, dataset, or named
         /// datatype.</param>
@@ -674,7 +674,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the metadata for an object specified by an identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-GetInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gaf3751684a6706e3ba49b863406011f80
         /// </summary>
         /// <param name="loc_id">Identifier for object of type specified by
         /// <code>H5O.type_t</code></param>
@@ -687,7 +687,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the metadata for an object, identifying the object by an
         /// index position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-GetInfoByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga7208d2cf198dcfc875603323841bffae
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of group in which object is located</param>
@@ -706,7 +706,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the metadata for an object, identifying the object by an
         /// index position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-GetInfoByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga7208d2cf198dcfc875603323841bffae
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of group in which object is located</param>
@@ -726,7 +726,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the metadata for an object, identifying the object by
         /// location and relative name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-GetInfoByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga96ce408ffda805210844246904da2842
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of group in which object is located</param>
@@ -743,7 +743,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the metadata for an object, identifying the object by
         /// location and relative name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-GetInfoByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga96ce408ffda805210844246904da2842
         /// </summary>
         /// <param name="loc_id">File or group identifier specifying location
         /// of group in which object is located</param>
@@ -760,7 +760,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Increments an object's reference count.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-IncrRefCount
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga2086bad6c3cd2a711c306a48c093ff55
         /// </summary>
         /// <param name="object_id">Object identifier</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -773,7 +773,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a hard link to an object in an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-Link
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga2c97dd58e64b67d16325fceb7e02113f
         /// </summary>
         /// <param name="obj_id">Object to be linked.</param>
         /// <param name="new_loc_id">File or group identifier specifying
@@ -790,7 +790,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a hard link to an object in an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-Link
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga2c97dd58e64b67d16325fceb7e02113f
         /// </summary>
         /// <param name="obj_id">Object to be linked.</param>
         /// <param name="new_loc_id">File or group identifier specifying
@@ -808,7 +808,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an object in an HDF5 file by location identifier and path name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-Open
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga9f635f58c7ddf17f87c253bfbca08bc1
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="name">Path to the object, relative to
@@ -823,7 +823,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an object in an HDF5 file by location identifier and path name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-Open
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga9f635f58c7ddf17f87c253bfbca08bc1
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="name">Path to the object, relative to
@@ -839,7 +839,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an object using its address within an HDF5 file.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-OpenByAddr
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga137f3823adab4daaaf8fe87b40453fa2
         /// </summary>
         /// <param name="loc_id">File or group identifier</param>
         /// <param name="addr">Object’s address in the file</param>
@@ -853,7 +853,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Open the n-th object in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-OpenByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gaeb66e5cbb3ca79890fc284a0b06762be
         /// </summary>
         /// <param name="loc_id">A file or group identifier.</param>
         /// <param name="group_name">Name of group, relative to
@@ -870,7 +870,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Refreshes all buffers associated with an HDF5 object.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Orefresh.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gaf0318b68be9ab23a92b8a6bee0af9e2f
         /// </summary>
         /// <param name="oid">Identifier of the object to be refreshed.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -880,7 +880,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Open the n-th object in a group.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-OpenByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gaeb66e5cbb3ca79890fc284a0b06762be
         /// </summary>
         /// <param name="loc_id">A file or group identifier.</param>
         /// <param name="group_name">Name of group, relative to
@@ -898,7 +898,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Recursively visits all objects accessible from a specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-Visit
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#ga6efdb2a0a9fe9fe46695cc0f7bd993e7
         /// </summary>
         /// <param name="obj_id">Identifier of the object at which the
         /// recursive iteration begins.</param>
@@ -924,7 +924,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Recursively visits all objects starting from a specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-VisitByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gaffacf3bd66f4fe074099eae1c80914f2
         /// </summary>
         /// <param name="loc_id">Identifier of a file or group</param>
         /// <param name="obj_name">Name of the object, generally relative to
@@ -952,7 +952,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Recursively visits all objects starting from a specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5O.html#Object-VisitByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_o.html#gaffacf3bd66f4fe074099eae1c80914f2
         /// </summary>
         /// <param name="loc_id">Identifier of a file or group</param>
         /// <param name="obj_name">Name of the object, generally relative to

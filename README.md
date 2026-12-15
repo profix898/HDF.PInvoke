@@ -23,10 +23,10 @@ Windows applications require the [Microsoft Visual C++ v14 Redistributable](http
 
 ## Quick start
 
-For an unreleased build, download the package from the `nuget-packages` GitHub Actions artifact and add its directory as a local NuGet source. Install it in your .NET 8 or later project with the following command.
+Download the `.nupkg` from [GitHub Releases](https://github.com/profix898/HDF.PInvoke/releases) or the `nuget-packages` GitHub Actions artifact. Add its directory as a local NuGet source. In your .NET 8 or later project, replace `PACKAGE_VERSION` with the full version from the package filename.
 
 ```sh
-dotnet add package HDF.PInvoke --version 2.3.0
+dotnet add package HDF.PInvoke --version PACKAGE_VERSION
 ```
 
 To read a numeric dataset, open the file read-only, open the dataset by its path, and use its dataspace to size the destination array. This example assumes an existing file named `example.h5` with a dataset at `/temperatures`.
@@ -89,7 +89,7 @@ HDF5 2.3 also supports experimental internal worker threads for eligible chunked
 
 ## Versioning and file compatibility
 
-NuGet package 2.3.0 includes native HDF5 2.3.0. The package major and minor numbers follow the native library. The patch number counts wrapper releases. The [release notes](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/RELEASE_NOTES.md) identify the bundled native version.
+The 2.3 series bundles native HDF5 2.3.0. The package major and minor numbers follow the native library. The patch number counts wrapper releases. The [release notes](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/RELEASE_NOTES.md) identify the bundled native version.
 
 **Reading older files.** HDF5 2.3 can read files written by HDF5 1.8 and 1.10 when the required filters and external data are available.
 
@@ -126,7 +126,7 @@ Applications migrating from 1.10.x must recompile against 2.3. See the [migratio
 - **Optional native features are checked.** Unavailable driver and internal thread APIs throw `PlatformNotSupportedException`.
 - **Platform scope changed.** The seven runtime identifiers listed above are packaged by default. Current application APIs are catalogued in [API_COVERAGE.md](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/API_COVERAGE.md); MPI, map operations and driver/connector-author interfaces are outside the packaged application surface.
 
-For a private native installation, call `NativeDependencies.Configure(absoluteDirectory)` before any HDF5 use. Only the seven listed runtime identifiers are supported. Private builds on other platforms require independent ABI and runtime validation. See [advanced documentation](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md) for configuration, loading and troubleshooting.
+For a private native installation, call `NativeDependencies.Configure(absoluteDirectory)` before any HDF5 use. The `H5E.push` method requires the fixed-signature adapter included in the packaged core. Only the seven listed runtime identifiers are supported. Private builds on other platforms require independent ABI and runtime validation. See [advanced documentation](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md) for configuration, loading and troubleshooting.
 
 ## Contributing
 

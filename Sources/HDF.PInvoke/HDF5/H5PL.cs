@@ -85,7 +85,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Append a plugin path to the plugin search path.
-        /// See https://support.hdfgroup.org/HDF5/doc1.8/RM/RM_H5PL.html#Plugin-Append
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html#gac74200fdc02f794f3fae753fe8b850b0
         /// </summary>
         /// <param name="plugin_path">The plugin path</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -95,7 +95,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Query the plugin path at the specified index.
-        /// See https://support.hdfgroup.org/HDF5/doc1.8/RM/RM_H5PL.html#Plugin-Get
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html
         /// </summary>
         /// <param name="index">Index</param>
         /// <param name="pathname">Path name</param>
@@ -129,7 +129,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Query state of the loading of dynamic plugins.
-        /// See https://support.hdfgroup.org/HDF5/doc1.8/RM/RM_H5PL.html#Plugin-GetLoadingState
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html#gadde42938cf1cc41fa392e8719050b52a
         /// </summary>
         /// <param name="plugin_flags">List of dynamic plugin types that are
         /// enabled or disabled.</param>
@@ -140,7 +140,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Insert a plugin path at the specified index.
-        /// See https://support.hdfgroup.org/HDF5/doc1.8/RM/RM_H5PL.html#Plugin-Insert
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html#gacc5153b0db6b3f876c3980bf34f931fc
         /// </summary>
         /// <param name="plugin_path">The plugin path</param>
         /// <param name="index">Index</param>
@@ -151,7 +151,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Insert a plugin path at the beginning of the list.
-        /// See https://support.hdfgroup.org/HDF5/doc1.8/RM/RM_H5PL.html#Plugin-Prepend
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html#ga1f2300ef2de6e430af330de7d194576f
         /// </summary>
         /// <param name="plugin_path">The plugin path</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -161,7 +161,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Remove the plugin path at the specified index.
-        /// See https://support.hdfgroup.org/HDF5/doc1.8/RM/RM_H5PL.html#Plugin-Remove
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html#gaa566196b7c6970c255feac4cf9f3bf40
         /// </summary>
         /// <param name="index">Index</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -171,7 +171,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Replace the plugin path at the specified index.
-        /// See https://support.hdfgroup.org/HDF5/doc1.8/RM/RM_H5PL.html#Plugin-Replace
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html#gab0f8d4e8d0b81cb55cf8b9de5095dc0b
         /// </summary>
         /// <param name="plugin_path">The plugin path</param>
         /// <param name="index">Index</param>
@@ -182,7 +182,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Control the loading of dynamic plugins.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5PL.html
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html#ga3ee7276ca1168b175661db3866f8db0e
         /// </summary>
         /// <param name="plugin_flags">The list of dynamic plugin types to
         /// enable or disable.</param>
@@ -193,7 +193,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Query the size of the current list of plugin paths.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5PL.html
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p_l.html#ga30b799ad7e9645312ef8975a610b4b18
         /// </summary>
         /// <param name="listsize">The size of the current list of plugin
         /// paths.</param>

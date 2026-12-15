@@ -21,6 +21,8 @@ $covered = @{}
 [regex]::Matches($bindingText, 'GetOptionalExport\("(H5\w+)",') | ForEach-Object { $covered[$_.Groups[1].Value] = $true }
 
 # These public methods deliberately route through managed loader logic rather than a direct declaration.
+# The packaged native adapter calls the variadic H5Epush2 with a literal format.
+$covered['H5Epush2'] = $bindingText.Contains('HDFPinvoke_push_message')
 $covered['H5dont_atexit'] = $true
 
 # Palette reads use core bindings to check bounds and close all temporary IDs.

@@ -142,7 +142,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Allocates memory that will later be freed internally by the HDF5
         /// Library.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-AllocateMemory
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html
         /// </summary>
         /// <param name="size">
         /// Specifies the size in bytes of the buffer to be allocated.
@@ -166,7 +166,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Flushes all data to disk, closes all open identifiers, and cleans
         /// up memory.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-Close
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html
         /// </summary>
         /// <returns>
         /// Returns a non-negative value if successful; otherwise returns a
@@ -200,7 +200,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Instructs library not to install atexit cleanup routine.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-DontAtExit
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html
         /// </summary>
         /// <returns>
         /// Returns a non-negative value if successful; otherwise returns a
@@ -213,7 +213,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Frees memory allocated by the HDF5 Library.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-FreeMemory
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html#ga71872bf6445cba956da86d4762b662cf
         /// </summary>
         /// <param name="buf">
         /// Buffer to be freed. Can be NULL.
@@ -227,7 +227,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Garbage collects on all free-lists of all types.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-GarbageCollect
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html#gae511943bcb837a52a012a3a5dd7b90ef
         /// </summary>
         /// <returns>
         /// Returns a non-negative value if successful; otherwise returns a
@@ -238,7 +238,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the HDF library release number.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-Version
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html#gaf87da966fdf896ec7bca794e21d4ab0a
         /// </summary>
         /// <param name="majnum">
         /// The major version of the library.
@@ -260,7 +260,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Determine whether the HDF5 Library was built with the thread-safety
         /// feature enabled.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-IsLibraryThreadsafe
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html#gaae7a734fe6c8080bff45b9142a173bc5
         /// </summary>
         /// <param name="is_ts">
         /// Boolean value indicating whether the library was built with
@@ -275,7 +275,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Initializes the HDF5 library.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-Open
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html#ga27fa33dc262dda95c5aa8df533837480
         /// </summary>
         /// <returns>
         /// Returns a non-negative value if successful; otherwise returns a
@@ -287,7 +287,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Resizes and possibly re-allocates memory that will later be freed
         /// internally by the HDF5 Library.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-ResizeMemory
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html#gab8024266aca102414ba2960e27ddb7c2
         /// </summary>
         /// <param name="mem">
         /// Pointer to a buffer to be resized. May be NULL.
@@ -304,7 +304,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets free-list size limits.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5.html#Library-SetFreeListLimits
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html#gaa3f78b24b8a1ff4168db2b7ddca21545
         /// </summary>
         /// <param name="reg_global_lim">
         /// The cumulative limit, in bytes, on memory used for all regular

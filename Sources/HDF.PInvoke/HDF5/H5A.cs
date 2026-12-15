@@ -65,7 +65,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Delegate for H5Aiterate2() callbacks
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Iterate2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html
         /// </summary>
         /// <param name="location_id">The location identifier for the group or
         /// dataset being iterated over</param>
@@ -89,7 +89,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Closes the specified attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Close
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gaef4394b661e2c930879e9868e122bdda
         /// </summary>
         /// <param name="attr_id">Attribute to release access to.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -99,7 +99,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an attribute attached to a specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Create2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga4f4e5248c09f689633079ed8afc0b308
         /// </summary>
         /// <param name="loc_id">Location or object identifier</param>
         /// <param name="attr_name">Attribute name</param>
@@ -115,7 +115,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an attribute attached to a specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Create2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga4f4e5248c09f689633079ed8afc0b308
         /// </summary>
         /// <param name="loc_id">Location or object identifier</param>
         /// <param name="attr_name">Attribute name</param>
@@ -132,7 +132,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an attribute attached to a specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-CreateByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga004160c28e281455ec48aa7fe557ef8a
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -152,7 +152,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an attribute attached to a specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-CreateByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga004160c28e281455ec48aa7fe557ef8a
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -173,7 +173,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Deletes an attribute from a specified location.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Delete
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gada9fa3d6db52329f1fd55662de6ff6ba
         /// </summary>
         /// <param name="loc_id">Identifier of the dataset, group, or named
         /// datatype to have the attribute deleted from.</param>
@@ -185,7 +185,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Deletes an attribute from a specified location.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Delete
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gada9fa3d6db52329f1fd55662de6ff6ba
         /// </summary>
         /// <param name="loc_id">Identifier of the dataset, group, or named
         /// datatype to have the attribute deleted from.</param>
@@ -198,7 +198,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Deletes an attribute from an object according to index order.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-DeleteByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga06711a4e77ff8ab49e427010fd38ac9e
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -216,7 +216,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Deletes an attribute from an object according to index order.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-DeleteByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga06711a4e77ff8ab49e427010fd38ac9e
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -235,7 +235,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes an attribute from a specified location.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-DeleteByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gacbf689308f851428dd641b64f5f94feb
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -251,7 +251,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes an attribute from a specified location.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-DeleteByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gacbf689308f851428dd641b64f5f94feb
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -268,7 +268,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether an attribute with a given name exists on an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Exists
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga293b5be270d90cd5e47f782ca9aec80b
         /// </summary>
         /// <param name="obj_id">Object identifier</param>
         /// <param name="attr_name">Attribute name</param>
@@ -280,7 +280,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether an attribute with a given name exists on an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Exists
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga293b5be270d90cd5e47f782ca9aec80b
         /// </summary>
         /// <param name="obj_id">Object identifier</param>
         /// <param name="attr_name">Attribute name</param>
@@ -293,7 +293,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether an attribute with a given name exists on an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-ExistsByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gaa1d2305651a4524f6aa0f8b56eec1a37
         /// </summary>
         /// <param name="loc_id">Location identifier</param>
         /// <param name="obj_name">Object name</param>
@@ -308,7 +308,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether an attribute with a given name exists on an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-ExistsByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gaa1d2305651a4524f6aa0f8b56eec1a37
         /// </summary>
         /// <param name="loc_id">Location identifier</param>
         /// <param name="obj_name">Object name</param>
@@ -324,7 +324,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets an attribute creation property list identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetCreatePlist
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga0f6b545850bd21f128904eff51df226d
         /// </summary>
         /// <param name="attr_id">Identifier of the attribute.</param>
         /// <returns>Returns an identifier for the attribute’s creation property
@@ -334,7 +334,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves attribute information, by attribute identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gae3f1b7b87240b461f7827a8783acc08a
         /// </summary>
         /// <param name="attr_id">Attribute identifier</param>
         /// <param name="ainfo">Attribute information struct</param>
@@ -345,7 +345,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves attribute information, by attribute index position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetInfoByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gad110910cb227c15fdca938a642714fe9
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -365,7 +365,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves attribute information, by attribute index position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetInfoByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gad110910cb227c15fdca938a642714fe9
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -386,7 +386,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves attribute information, by attribute name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetInfoByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga258f03e12b4f49ad33ba72d17a9e2faf
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -404,7 +404,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves attribute information, by attribute name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetInfoByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga258f03e12b4f49ad33ba72d17a9e2faf
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -423,7 +423,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets an attribute name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html
         /// </summary>
         /// <param name="attr_id">Identifier of the attribute.</param>
         /// <param name="size">The size of the buffer to store the name
@@ -448,7 +448,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets an attribute name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html
         /// </summary>
         /// <param name="attr_id">Identifier of the attribute.</param>
         /// <param name="size">The size of the buffer to store the name
@@ -487,7 +487,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets an attribute name, by attribute index position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetNameByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -517,7 +517,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets an attribute name, by attribute index position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetNameByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -560,7 +560,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets an attribute name, by attribute index position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetNameByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga4c552b2db32371f8ea20d87475313fb6
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -580,7 +580,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets a copy of the dataspace for an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetSpace
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga9e21e544119d03f9342530b45a71d74d
         /// </summary>
         /// <param name="attr_id">Identifier of an attribute.</param>
         /// <returns>Returns attribute dataspace identifier if successful;
@@ -590,7 +590,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the amount of storage required for an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetStorageSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gabd11c8e11db0adde706e41a24a832f06
         /// </summary>
         /// <param name="attr_id">Identifier of the attribute to query.</param>
         /// <returns>Returns the amount of storage size allocated for the
@@ -600,7 +600,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the amount of storage required for an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-GetType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga0b070b714b2e535df2e1cb3005026a44
         /// </summary>
         /// <param name="attr_id">Identifier of an attribute.</param>
         /// <returns>Returns a datatype identifier if successful; otherwise
@@ -610,7 +610,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Calls user-defined function for each attribute on an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Iterate2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga9315a22b60468b6e996559b1b8a77251
         /// </summary>
         /// <param name="obj_id">Identifier for object to which attributes are
         /// attached; may be group, dataset, or named datatype.</param>
@@ -642,7 +642,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Calls user-defined function for each attribute on an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-IterateByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga75db973d69b61f673f5cdf21ac624cef
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -668,12 +668,13 @@ namespace HDF.PInvoke
             }
         }
 
+        /// <summary>Iterates attributes using an encoded object name and a native callback pointer.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aiterate_by_name"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial herr_t iterate_by_name_native(hid_t loc_id, byte[] obj_name, H5.index_t idx_type, H5.iter_order_t order, ref hsize_t n, IntPtr op, IntPtr op_data, hid_t lapd_id);
 
         /// <summary>
         /// Calls user-defined function for each attribute on an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-IterateByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga75db973d69b61f673f5cdf21ac624cef
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -700,13 +701,14 @@ namespace HDF.PInvoke
             }
         }
 
+        /// <summary>Iterates attributes using a managed object name and a native callback pointer.</summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aiterate_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial herr_t iterate_by_name_native(hid_t loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, ref hsize_t n, IntPtr op, IntPtr op_data, hid_t lapd_id);
 
         /// <summary>
         /// Opens an attribute for an object specified by object identifier
         /// and attribute name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Open
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga59863b205b6d93b2145f0fbca49656f7
         /// </summary>
         /// <param name="obj_id">Identifer for object to which attribute is
         /// attached</param>
@@ -721,7 +723,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Opens an attribute for an object specified by object identifier
         /// and attribute name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Open
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga59863b205b6d93b2145f0fbca49656f7
         /// </summary>
         /// <param name="obj_id">Identifer for object to which attribute is
         /// attached</param>
@@ -737,7 +739,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Opens an attribute for an object specified by attribute index
         /// position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-OpenByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gab1451cdff4f77dcf9feaee83c8179b2d
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -757,7 +759,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Opens an attribute for an object specified by attribute index
         /// position.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-OpenByIdx
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gab1451cdff4f77dcf9feaee83c8179b2d
         /// </summary>
         /// <param name="loc_id">Location of object to which attribute is
         /// attached</param>
@@ -777,7 +779,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an attribute for an object by object name and attribute name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-OpenByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gadb49a0b5b9798d2e944d877adba8ae10
         /// </summary>
         /// <param name="loc_id">Location from which to find object to which
         /// attribute is attached</param>
@@ -794,7 +796,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens an attribute for an object by object name and attribute name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-OpenByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gadb49a0b5b9798d2e944d877adba8ae10
         /// </summary>
         /// <param name="loc_id">Location from which to find object to which
         /// attribute is attached</param>
@@ -812,7 +814,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Reads an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Read
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gaacb27a997f7c98e8a833d0fd63b58f1c
         /// </summary>
         /// <param name="attr_id">Identifier of an attribute to read.</param>
         /// <param name="type_id"> Identifier of the attribute datatype
@@ -826,7 +828,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Renames an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Rename
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga490dcd6db246c1fda7295badfce28203
         /// </summary>
         /// <param name="loc_id">Location of the attribute.</param>
         /// <param name="old_name">Name of the attribute to be changed.</param>
@@ -839,7 +841,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Renames an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Rename
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga490dcd6db246c1fda7295badfce28203
         /// </summary>
         /// <param name="loc_id">Location of the attribute.</param>
         /// <param name="old_name">Name of the attribute to be changed.</param>
@@ -853,7 +855,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Renames an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-RenameByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga21f8483c935d72187b98f5e7c2056140
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -870,7 +872,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Renames an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-RenameByName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#ga21f8483c935d72187b98f5e7c2056140
         /// </summary>
         /// <param name="loc_id">Location or object identifier; may be dataset
         /// or group</param>
@@ -888,7 +890,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Writes data to an attribute.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5A.html#Annot-Write
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_a.html#gab70871e205d57450c83efd9912be2b5c
         /// </summary>
         /// <param name="attr_id">Identifier of an attribute to write.</param>
         /// <param name="mem_type_id">Identifier of the attribute datatype

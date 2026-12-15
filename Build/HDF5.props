@@ -3,6 +3,7 @@
     <Hdf5Version>2.3.0</Hdf5Version>
     <Hdf5Revision>be94c02d56f9a5a5d7cdb5365437d48d44431bd3</Hdf5Revision>
     <!-- Pinned HDF Group zlib fork, v1.3.2-cmakefix. -->
+    <ZlibVersion>1.3.2</ZlibVersion>
     <ZlibRevision>42eefedb635b3eda77ac974ac08aed78d91ef4d6</ZlibRevision>
   </PropertyGroup>
 </Project>

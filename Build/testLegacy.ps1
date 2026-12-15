@@ -59,6 +59,8 @@ try {
       dotnet @arguments
     }
     if ($IsWindows) { dotnet $app --conflicting-core $native }
+    dotnet $app --global-state
+    if ($env:HDF5_STRESS -eq '1') { dotnet $app --stress }
     $shutdown = dotnet $app --implicit-close
     if ($shutdown -notcontains 'PASS: HDF5 closed during managed process exit') {
       throw 'HDF5 close callback did not run at process exit.'

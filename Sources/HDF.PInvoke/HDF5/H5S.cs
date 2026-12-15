@@ -195,7 +195,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Releases and terminates access to a dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-Close
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga2b53128a39c8f104c1c9c2a91590fcc1
         /// </summary>
         /// <param name="space_id">Identifier of dataspace to release.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -205,7 +205,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an exact copy of a dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-Copy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gae5e26a8f8191768a600d40ec518ed66b
         /// </summary>
         /// <param name="space_id">Identifier of dataspace to copy.</param>
         /// <returns>Returns a dataspace identifier if successful; otherwise
@@ -215,7 +215,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new dataspace of a specified type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-Create
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gabee514327cba34ca9951b24fa14fb083
         /// </summary>
         /// <param name="type">Type of dataspace to be created.</param>
         /// <returns>Returns a dataspace identifier if successful; otherwise
@@ -225,7 +225,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new simple dataspace and opens it for access.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-CreateSimple
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="rank">Number of dimensions of dataspace.</param>
         /// <param name="dims">Array specifying the size of each dimension.</param>
@@ -247,7 +247,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new simple dataspace and opens it for access.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-CreateSimple
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga8e35eea5738b4805856eac7d595254ae
         /// </summary>
         /// <param name="rank">Number of dimensions of dataspace.</param>
         /// <param name="dims">Array specifying the size of each dimension.</param>
@@ -261,7 +261,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Decode a binary object description of data space and return a new
         /// object handle.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-Decode
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="buf">Buffer for the data space object to be decoded.</param>
         /// <returns>Returns an object ID(non-negative) if successful;
@@ -280,7 +280,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Encode a data space object description into a binary buffer.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-Encode
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="obj_id">Identifier of the object to be encoded.</param>
         /// <param name="buf">Buffer for the object to be encoded into. If the
@@ -310,7 +310,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Copies the extent of a dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-ExtentCopy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga0eae5447eaabaa9444fac0464cd1b8d5
         /// </summary>
         /// <param name="dest_space_id">The identifier for the dataspace to
         /// which the extent is copied.</param>
@@ -324,7 +324,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether two dataspace extents are equal.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-ExtentEqual
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gae58bca0c154ceaed9ad36c58c78e145c
         /// </summary>
         /// <param name="space1_id">First dataspace identifier.</param>
         /// <param name="space2_id">Second dataspace identifier.</param>
@@ -336,7 +336,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves a regular hyperslab selection.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Sget_regular_hyperslab.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">The identifier of the dataspace.</param>
         /// <param name="start">Offset of the start of the regular hyperslab.</param>
@@ -352,6 +352,17 @@ namespace HDF.PInvoke
         public static herr_t H5Sget_regular_hyperslab
             (hid_t space_id, hsize_t[]? start, hsize_t[]? stride, hsize_t[]? count, hsize_t[]? block)
         {
+            var rank = get_simple_extent_ndims(space_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(start?.Length ?? 0, (ulong)rank, nameof(start), optional: true);
+            BufferCapacity.Require(stride?.Length ?? 0, (ulong)rank, nameof(stride), optional: true);
+            BufferCapacity.Require(count?.Length ?? 0, (ulong)rank, nameof(count), optional: true);
+            BufferCapacity.Require(block?.Length ?? 0, (ulong)rank, nameof(block), optional: true);
+
             fixed (hsize_t* startPtr = start, stridePtr = stride, countPtr = count, blockPtr = block)
             {
                 return get_regular_hyperslab_native(space_id, startPtr, stridePtr, countPtr, blockPtr);
@@ -364,7 +375,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the bounding box containing the current selection.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectBounds
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">Identifier of dataspace to query.</param>
         /// <param name="start">Starting coordinates of the bounding box.</param>
@@ -377,6 +388,15 @@ namespace HDF.PInvoke
         public static herr_t get_select_bounds
             (hid_t space_id, hsize_t[] start, hsize_t[] end)
         {
+            var rank = get_simple_extent_ndims(space_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(start?.Length ?? 0, (ulong)rank, nameof(start));
+            BufferCapacity.Require(end?.Length ?? 0, (ulong)rank, nameof(end));
+
             fixed (hsize_t* startPtr = start, endPtr = end)
             {
                 return get_select_bounds_native(space_id, startPtr, endPtr);
@@ -389,7 +409,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the number of points in the current point selection.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectElemNPoints
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga217b839584cd7c7995b47fc30fe92f4c
         /// </summary>
         /// <param name="space_id">Identifier of dataspace to query.</param>
         /// <returns>Returns the number of points in the current dataspace
@@ -400,7 +420,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the list of points in a point selection.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectElemPointList
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">Dataspace identifier of selection to query.</param>
         /// <param name="startpoint">Element point to start with.</param>
@@ -411,6 +431,14 @@ namespace HDF.PInvoke
         public static herr_t get_select_elem_pointlist
             (hid_t space_id, hsize_t startpoint, hsize_t numpoints, hsize_t[] buf)
         {
+            var rank = get_simple_extent_ndims(space_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(buf?.Length ?? 0, checked(numpoints * (ulong)rank), nameof(buf));
+
             fixed (hsize_t* bufPtr = buf)
             {
                 return get_select_elem_pointlist_native(space_id, startpoint, numpoints, bufPtr);
@@ -423,7 +451,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the list of hyperslab blocks in a hyperslab selection.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectHyperBlockList
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">Dataspace identifier of selection to query.</param>
         /// <param name="startblock">Hyperslab block to start with.</param>
@@ -433,6 +461,14 @@ namespace HDF.PInvoke
         public static herr_t get_select_hyper_blocklist
             (hid_t space_id, hsize_t startblock, hsize_t numblocks, hsize_t[] buf)
         {
+            var rank = get_simple_extent_ndims(space_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(buf?.Length ?? 0, checked(2UL * numblocks * (ulong)rank), nameof(buf));
+
             fixed (hsize_t* bufPtr = buf)
             {
                 return get_select_hyper_blocklist_native(space_id, startblock, numblocks, bufPtr);
@@ -445,7 +481,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Get number of hyperslab blocks in a hyperslab selection.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectHyperNBlocks
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gad873b2f3b82ee8c426c26ceeb1c67f86
         /// </summary>
         /// <param name="space_id">Identifier of dataspace to query.</param>
         /// <returns>Returns the number of hyperslab blocks in a hyperslab
@@ -455,7 +491,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines the number of elements in a dataspace selection.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectNpoints
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga1a44dde97206f40f366f99d9c39b6046
         /// </summary>
         /// <param name="space_id">Dataspace identifier.</param>
         /// <returns>Returns the number of elements in the selection if
@@ -465,7 +501,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines the type of the dataspace selection.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-GetSelectType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga51ae555e5b2492d95c7fefab2e0d5018
         /// </summary>
         /// <param name="space_id">Dataspace identifier.</param>
         /// <returns>Returns the dataspace selection type, a value of the
@@ -476,7 +512,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves dataspace dimension size and maximum size.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-ExtentDims
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">Identifier of the dataspace object to query</param>
         /// <param name="dims">Pointer to array to store the size of each dimension.</param>
@@ -485,13 +521,26 @@ namespace HDF.PInvoke
         /// successful; otherwise returns a negative value.</returns>
         /// <remarks>Either or both of <paramref name="dims"/> and
         /// <paramref name="maxdims"/> may be <code>NULL</code>.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Sget_simple_extent_dims"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial int get_simple_extent_dims
-            (hid_t space_id, hsize_t[]? dims, hsize_t[]? maxdims);
+        public static int get_simple_extent_dims(hid_t space_id, hsize_t[]? dims, hsize_t[]? maxdims)
+        {
+            var rank = get_simple_extent_ndims(space_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(dims?.Length ?? 0, (ulong)rank, nameof(dims), optional: true);
+            BufferCapacity.Require(maxdims?.Length ?? 0, (ulong)rank, nameof(maxdims), optional: true);
+
+            fixed (hsize_t* current = dims, maximum = maxdims)
+            {
+                return get_simple_extent_dims(space_id, current, maximum);
+            }
+        }
 
         /// <summary>
         /// Retrieves dataspace dimension size and maximum size.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-ExtentDims
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gac494409b615d8e67c5edd9eb2848b2f3
         /// </summary>
         /// <param name="space_id">Identifier of the dataspace object to query</param>
         /// <param name="dims">Pointer to array to store the size of each dimension.</param>
@@ -506,7 +555,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines the dimensionality of a dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-ExtentNdims
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gae5282a81692b80b5b19dd12d05b9b28e
         /// </summary>
         /// <param name="space_id">Identifier of the dataspace</param>
         /// <returns>Returns the number of dimensions in the dataspace if
@@ -516,7 +565,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines the number of elements in a dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-ExtentNpoints
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga9d369fe1e01a95710d320bc5fd32cf83
         /// </summary>
         /// <param name="space_id">Identifier of the dataspace object to query</param>
         /// <returns>Returns the number of elements in the dataspace if
@@ -526,7 +575,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines the current class of a dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-ExtentType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gaf63af02b385e80c8c10b1c43763c251f
         /// </summary>
         /// <param name="space_id">Dataspace identifier.</param>
         /// <returns>Returns a dataspace class name if successful; otherwise
@@ -536,7 +585,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a hyperslab selection is regular.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/VDS/H5Sis_regular_hyperslab.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga8a5bc33fae4be442093329f2cfec3f49
         /// </summary>
         /// <param name="spaceid">The identifier of the dataspace.</param>
         /// <returns>Returns <code>TRUE</code> or <code>FALSE</code> for
@@ -548,7 +597,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a dataspace is a simple dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-IsSimple
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gab0b1560f7c8402986f332522e2adae1d
         /// </summary>
         /// <param name="space_id">Identifier of the dataspace to query</param>
         /// <returns>When successful, returns a positive value, for
@@ -559,7 +608,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the offset of a simple dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-OffsetSimple
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">The identifier for the dataspace object to
         /// reset.</param>
@@ -573,6 +622,14 @@ namespace HDF.PInvoke
         public static herr_t offset_simple
             (hid_t space_id, hssize_t[]? offset)
         {
+            var rank = get_simple_extent_ndims(space_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(offset?.Length ?? 0, (ulong)rank, nameof(offset), optional: true);
+
             fixed (hssize_t* offsetPtr = offset)
             {
                 return offset_simple_native(space_id, offsetPtr);
@@ -585,7 +642,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Selects an entire dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectAll
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gae183b79831506fd4b0c3ba9821eab33e
         /// </summary>
         /// <param name="dspace_id">The identifier for the dataspace for which
         /// the selection is being made.</param>
@@ -597,7 +654,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Selects array elements to be included in the selection for a
         /// dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectElements
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">Identifier of the dataspace.</param>
         /// <param name="op">Operator specifying how the new selection is to be
@@ -611,6 +668,14 @@ namespace HDF.PInvoke
         public static herr_t select_elements
             (hid_t space_id, seloper_t op, size_t num_elements, hsize_t[] coord)
         {
+            var rank = get_simple_extent_ndims(space_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(coord?.Length ?? 0, checked((ulong)num_elements.ToInt64() * (ulong)rank), nameof(coord));
+
             fixed (hsize_t* coordPtr = coord)
             {
                 return select_elements_native(space_id, op, num_elements, coordPtr);
@@ -623,29 +688,44 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Selects a hyperslab region to add to the current selected region.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectHyperslab
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">Identifier of dataspace selection to modify</param>
         /// <param name="op">Operation to perform on current selection.</param>
         /// <param name="start">Offset of start of hyperslab</param>
-        /// <param name="stride">Number of blocks included in hyperslab.</param>
-        /// <param name="count">Hyperslab stride.</param>
+        /// <param name="stride">Distance between successive block starts in each dimension.</param>
+        /// <param name="count">Number of blocks in each dimension.</param>
         /// <param name="block">Size of block in hyperslab.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Sselect_hyperslab"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial herr_t select_hyperslab
-            (hid_t space_id, seloper_t op, hsize_t[] start, hsize_t[]? stride, hsize_t[] count, hsize_t[]? block);
+        public static herr_t select_hyperslab(hid_t space_id, seloper_t op, hsize_t[] start, hsize_t[]? stride, hsize_t[] count, hsize_t[]? block)
+        {
+            var rank = get_simple_extent_ndims(space_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(start?.Length ?? 0, (ulong)rank, nameof(start));
+            BufferCapacity.Require(stride?.Length ?? 0, (ulong)rank, nameof(stride), optional: true);
+            BufferCapacity.Require(count?.Length ?? 0, (ulong)rank, nameof(count));
+            BufferCapacity.Require(block?.Length ?? 0, (ulong)rank, nameof(block), optional: true);
+
+            fixed (hsize_t* first = start, step = stride, blocks = count, size = block)
+            {
+                return select_hyperslab(space_id, op, first, step, blocks, size);
+            }
+        }
 
         /// <summary>
         /// Selects a hyperslab region to add to the current selected region.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectHyperslab
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga6adfdf1b95dc108a65bf66e97d38536d
         /// </summary>
         /// <param name="space_id">Identifier of dataspace selection to modify</param>
         /// <param name="op">Operation to perform on current selection.</param>
         /// <param name="start">Offset of start of hyperslab</param>
-        /// <param name="stride">Number of blocks included in hyperslab.</param>
-        /// <param name="count">Hyperslab stride.</param>
+        /// <param name="stride">Distance between successive block starts in each dimension.</param>
+        /// <param name="count">Number of blocks in each dimension.</param>
         /// <param name="block">Size of block in hyperslab.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
@@ -654,7 +734,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Resets the selection region to include no elements.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectNone
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gac59773d4a0953cb2db0ed57a05699095
         /// </summary>
         /// <param name="space_id">The identifier for the dataspace in which
         /// the selection is being reset.</param>
@@ -665,7 +745,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Verifies that the selection is within the extent of the dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SelectValid
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#ga1abfdec1248c262ca8791b5308e67d4b
         /// </summary>
         /// <param name="space_id">Identifier for the dataspace being queried.</param>
         /// <returns>Returns a positive value, for <code>TRUE</code>, if the
@@ -677,7 +757,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes the extent from a dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SetExtentNone
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html#gacf8a5c48d7b7edb5ff73d9d02dbd073d
         /// </summary>
         /// <param name="space_id">The identifier for the dataspace from which
         /// the extent is to be removed.</param>
@@ -688,7 +768,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets or resets the size of an existing dataspace.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5S.html#Dataspace-SetExtentSimple
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
         /// <param name="space_id">Dataspace identifier.</param>
         /// <param name="rank">Rank, or dimensionality, of the dataspace.</param>

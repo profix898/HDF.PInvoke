@@ -17,10 +17,15 @@ namespace UnitTests
         /// Verifies utf8 File And Dataset Round Trip.
         /// </summary>
         [TestMethod]
-        public void Utf8FileAndDatasetRoundTrip()
+        [DataRow(0)]
+        [DataRow(85)]
+        [DataRow(86)]
+        [DataRow(500)]
+        public void Utf8FileAndDatasetRoundTrip(int nameLength)
         {
             var path = Path.Combine(Path.GetTempPath(), "hdf5-日本語-" + Guid.NewGuid() + ".h5");
             long file = -1, space = -1, dataset = -1;
+            var datasetName = nameLength == 0 ? "δεδομένα-日本語" : new string('界', nameLength);
             var data = new[] { 10, 20, 30 };
             var pinned = GCHandle.Alloc(data, GCHandleType.Pinned);
 
@@ -32,7 +37,7 @@ namespace UnitTests
                 space = H5S.create_simple(1, new ulong[] { 3 }, null);
 
                 Assert.IsTrue(space >= 0);
-                dataset = H5D.create(file, "δεδομένα-日本語", H5T.NATIVE_INT, space);
+                dataset = H5D.create(file, datasetName, H5T.NATIVE_INT, space);
 
                 Assert.IsTrue(dataset >= 0);
                 Assert.IsTrue(H5D.write(dataset, H5T.NATIVE_INT, H5S.ALL, H5S.ALL, H5P.DEFAULT, pinned.AddrOfPinnedObject()) >= 0);
@@ -44,13 +49,14 @@ namespace UnitTests
                 file = H5F.open(path, H5F.ACC_RDONLY);
 
                 Assert.IsTrue(file >= 0);
-                dataset = H5D.open(file, "δεδομένα-日本語");
+                dataset = H5D.open(file, datasetName);
 
                 Assert.IsTrue(dataset >= 0);
-                var name = new StringBuilder(128);
+                var capacity = Encoding.UTF8.GetByteCount(datasetName) + 2;
+                var name = new StringBuilder(capacity);
 
-                Assert.IsTrue(H5I.get_name(dataset, name, new IntPtr(128)).ToInt64() >= 0);
-                Assert.AreEqual("/δεδομένα-日本語", name.ToString());
+                Assert.IsTrue(H5I.get_name(dataset, name, new IntPtr(capacity)).ToInt64() >= 0);
+                Assert.AreEqual("/" + datasetName, name.ToString());
                 Array.Clear(data, 0, data.Length);
 
                 Assert.IsTrue(H5D.read(dataset, H5T.NATIVE_INT, H5S.ALL, H5S.ALL, H5P.DEFAULT, pinned.AddrOfPinnedObject()) >= 0);

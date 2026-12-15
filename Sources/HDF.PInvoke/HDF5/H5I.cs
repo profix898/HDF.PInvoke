@@ -171,7 +171,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Deletes all identifiers of the given type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-ClearType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">Identifier of identifier type which is to be
         /// cleared of identifiers</param>
@@ -189,7 +189,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Decrements the reference count for an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-DecRef
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html#gaea2aa78caea892edf2a6a6ac70486ed9
         /// </summary>
         /// <param name="obj_id">Object identifier whose reference count will
         /// be modified.</param>
@@ -201,7 +201,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Decrements the reference count on an identifier type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-DecTypeRef
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">The identifier of the type whose reference count
         /// is to be decremented</param>
@@ -226,7 +226,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes the type type and all identifiers within that type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-DestroyType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">Identifier of identifier type which is to be
         /// destroyed</param>
@@ -250,7 +250,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves an identifier for the file containing the specified object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-GetFileId
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html#ga6ce32e88051e4cdf7d02439d86e5e042
         /// </summary>
         /// <param name="obj_id">Identifier of the object whose associated file
         /// identifier will be returned.</param>
@@ -260,7 +260,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves a name of an object based on the object identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-GetName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="obj_id">Identifier of the object. This identifier can
         /// refer to a group, dataset, or named datatype.</param>
@@ -297,7 +297,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the reference count for an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-GetRef
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html#gac9638ade14cc75b7b125b3723f319c81
         /// </summary>
         /// <param name="obj_id">Object identifier whose reference count will
         /// be retrieved.</param>
@@ -309,7 +309,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the type of an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-GetType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html#ga4941435d4d64de3d7095d2316f415f2d
         /// </summary>
         /// <param name="obj_id">Object identifier whose type is to be
         /// determined.</param>
@@ -320,7 +320,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the reference count on an ID type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-GetTypeRef
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">The identifier of the type whose reference count
         /// is to be retrieved</param>
@@ -331,7 +331,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Increments the reference count for an object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-IncRef
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html#ga3fd0c157704573965cafd6e1aa7f368f
         /// </summary>
         /// <param name="obj_id">Object identifier whose reference count will
         /// be modified.</param>
@@ -343,7 +343,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Increments the reference count on an ID type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-IncTypeRef
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">The identifier of the type whose reference count
         /// is to be incremented</param>
@@ -354,7 +354,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether an identifier is valid.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-IsValid
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html#ga20eb10c559d9ed5ba6f77b31d6a3ba9a
         /// </summary>
         /// <param name="obj_id">Identifier to validate</param>
         /// <returns>Returns <code>TRUE</code> if <paramref name="obj_id"/> is
@@ -365,7 +365,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the number of identifiers in a given identifier type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-NMembers
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">Identifier for the identifier type whose member
         /// count will be retrieved</param>
@@ -379,7 +379,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the object referenced by id.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-ObjectVerify
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="id">ID to be dereferenced</param>
         /// <param name="id_type">ID type to which id should belong</param>
@@ -391,7 +391,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates and returns a new ID.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-Register
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">The identifier of the type to which the new ID
         /// will belong</param>
@@ -402,7 +402,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates and returns a new ID type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-RegisterType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="hash_size">Size of the hash table (in entries) used to
         /// store IDs for the new type</param>
@@ -434,7 +434,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes an ID from internal storage.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-RemoveVerify
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="id">The ID to be removed from internal storage</param>
         /// <param name="id_type">The identifier of the type whose reference
@@ -448,7 +448,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Finds the memory referred to by an ID within the given ID type such
         /// that some criterion is satisfied.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-Search
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">The identifier of the type to be searched</param>
         /// <param name="func">The function defining the search criteria</param>
@@ -476,7 +476,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether an identifier type is registered.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5I.html#Identify-TypeExists
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_i.html
         /// </summary>
         /// <param name="type">Identifier type.</param>
         /// <returns>Returns 1 if the type is registered and 0 if not. Returns

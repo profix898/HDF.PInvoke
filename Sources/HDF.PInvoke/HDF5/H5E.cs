@@ -57,7 +57,6 @@ namespace HDF.PInvoke
         /// <summary>
         /// Information about an error; element of error stack
         /// </summary>
-
         public struct error_t
         {
             /// <summary>
@@ -146,7 +145,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines type of error stack.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-AutoIsV2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga031740bbe952c10272f7e43b87565d2f
         /// </summary>
         /// <param name="estack_id">The error stack identifier</param>
         /// <param name="is_stack">A flag indicating which error stack typedef
@@ -160,7 +159,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Clears the specified error stack or the error stack for the current
         /// thread.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-Clear2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#gac9d90679c7879f3c4ebce858aaa9dfb2
         /// </summary>
         /// <param name="estack_id">Error stack identifier.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -170,7 +169,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Closes an error message identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-CloseMsg
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga65b660eb16b25cc008585ba8990e8b15
         /// </summary>
         /// <param name="msg_id">Error message identifier.</param>
         /// <returns>Returns a non-negative value on success; otherwise returns
@@ -180,7 +179,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Closes object handle for error stack.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-CloseStack
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga41c2ed13fd6aac6e413fe7383b9090fa
         /// </summary>
         /// <param name="estack_id">Error stack identifier.</param>
         /// <returns>Returns a non-negative value on success; otherwise returns
@@ -190,7 +189,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Add major error message to an error class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-CreateMsg
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga99a705d98873dcdd1bb6f9d5eebc5afd
         /// </summary>
         /// <param name="cls">Error class identifier.</param>
         /// <param name="msg_type">The type of the error message.</param>
@@ -204,7 +203,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new empty error stack.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-CreateStack
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga8bfca811dc01e97b4ab0736dd8775b39
         /// </summary>
         /// <returns>Returns an error stack identifier on success; otherwise
         /// returns a negative value.</returns>
@@ -214,7 +213,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Returns the settings for the automatic error stack traversal
         /// function and its data.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-GetAuto2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html
         /// </summary>
         /// <param name="estack_id">Error stack identifier.
         /// <code>H5E_DEFAULT</code> indicates the current stack.</param>
@@ -242,7 +241,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves error class name.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-GetClassName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html
         /// </summary>
         /// <param name="class_id">Error class identifier.</param>
         /// <param name="name">The name of the class to be queried.</param>
@@ -279,7 +278,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns copy of current error stack.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-GetCurrentStack
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#gac66c0955a6d821a472a3a408cdc95ae6
         /// </summary>
         /// <returns>Returns an error stack identifier on success; otherwise
         /// returns a negative value.</returns>
@@ -288,7 +287,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves an error message.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-GetMsg
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html
         /// </summary>
         /// <param name="msg_id">Idenfier for error message to be queried.</param>
         /// <param name="msg_type">The type of the error message.</param>
@@ -325,7 +324,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the number of error messages in an error stack.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-GetNum
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga5c42673e2059c385a95ce3c597e0756d
         /// </summary>
         /// <param name="estack_id">Error stack identifier.</param>
         /// <returns>Returns a non-negative value on success; otherwise returns
@@ -335,7 +334,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Deletes specified number of error messages from the error stack.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-Pop
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga818569ac92695fb1a7836c2389faa2ba
         /// </summary>
         /// <param name="estack_id">Error stack identifier.</param>
         /// <param name="count">The number of error messages to be deleted from
@@ -346,7 +345,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Prints the specified error stack in a default manner.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-Print2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#gae86ab32e85028412c731cf0f2b8d1f56
         /// </summary>
         /// <param name="estack_id">Identifier of the error stack to be printed.</param>
         /// <param name="stream">File pointer, or stderr if NULL.</param>
@@ -358,7 +357,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Pushes new error record onto error stack.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-Push2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html
         /// </summary>
         /// <param name="estack_id">Identifier of the error stack to which the
         /// error record is to be pushed. If the identifier is
@@ -377,7 +376,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Epush2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "HDFPinvoke_push_message", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial herr_t push_native
             (hid_t estack_id, string file, string func, uint line, hid_t class_id, hid_t major_id, hid_t minor_id, string msg);
 
@@ -397,12 +396,12 @@ namespace HDF.PInvoke
         public static herr_t push(hid_t estack_id, string? file, string? func, uint line,
             hid_t class_id, hid_t major_id, hid_t minor_id, string? msg) =>
             push_native(estack_id, file ?? string.Empty, func ?? string.Empty, line, class_id, major_id, minor_id,
-                (msg ?? string.Empty).Replace("%", "%%"));
+                msg ?? string.Empty);
 
         /// <summary>
         /// Registers a client library or application program to the HDF5 error
         /// API.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-RegisterClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga70ecfb35ab871ddb1cd2dfa0ac5f740c
         /// </summary>
         /// <param name="cls_name">Name of the error class.</param>
         /// <param name="lib_name">Name of the client library or application to
@@ -417,7 +416,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Turns automatic error printing on or off.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-SetAuto2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html
         /// </summary>
         /// <param name="estack_id">Error stack identifier.</param>
         /// <param name="func">Function to be called upon an error condition.</param>
@@ -447,7 +446,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Replaces the current error stack.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-SetCurrentStack
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga155715dd456c2b62a0b567e970af3473
         /// </summary>
         /// <param name="estack_id">Error stack identifier.</param>
         /// <returns>Returns a non-negative value on success; otherwise returns
@@ -457,7 +456,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes an error class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-UnregisterClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html#ga0383710d3984d19d3d2006d1151b88a2
         /// </summary>
         /// <param name="class_id">Error class identifier.</param>
         /// <returns>Returns a non-negative value on success; otherwise returns
@@ -467,7 +466,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Walks the specified error stack, calling the specified function.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5E.html#Error-Walk2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_e.html
         /// </summary>
         /// <param name="estack_id">Error stack identifier.</param>
         /// <param name="direction">Direction in which the error stack is to be

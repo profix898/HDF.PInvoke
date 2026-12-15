@@ -9,18 +9,20 @@
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>HDF.PInvoke.snk</AssemblyOriginatorKeyFile>
     <VersionPrefix>2.3.0</VersionPrefix>
+    <VersionSuffix>beta.1</VersionSuffix>
     <!-- Keep the assembly identity stable across wrapper patches in the 2.3 series. -->
     <AssemblyVersion>2.3.0.0</AssemblyVersion>
     <FileVersion>$(VersionPrefix).0</FileVersion>
     <Description>.NET 8 and .NET Standard 2.0 bindings for HDF5 2.3, with native libraries for Windows and Linux x64/ARM64 and macOS ARM64.</Description>
     <Authors>The HDF Group;HDF.PInvoke contributors</Authors>
     <PackageTags>hdf5;hdf;pinvoke;interop;native;scientific-data</PackageTags>
-    <PackageProjectUrl>https://github.com/profix898/HDF.PInvoke</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/profix898/HDF.PInvoke</RepositoryUrl>
+    <RepositoryUrl Condition="'$(GITHUB_REPOSITORY)' != ''">https://github.com/$(GITHUB_REPOSITORY)</RepositoryUrl>
+    <RepositoryUrl Condition="'$(RepositoryUrl)' == ''">https://github.com/profix898/HDF.PInvoke</RepositoryUrl>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageIcon>HDF5.png</PackageIcon>
-    <PackageReleaseNotes>https://github.com/profix898/HDF.PInvoke/blob/master/Docs/RELEASE_NOTES.md</PackageReleaseNotes>
+    <PackageReleaseNotes>$(RepositoryUrl)/blob/master/Docs/RELEASE_NOTES.md</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

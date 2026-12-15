@@ -12,7 +12,7 @@ fi
 root=$(cd "$(dirname "$0")/../.." && pwd)
 # Install tools in the disposable SDK container, then run all checks without root privileges.
 docker run --rm -i -v "$root:/src" -w /src \
-  -e CI -e JOBS -e REUSE_NATIVE -e DOTNET_CLI_HOME=/tmp/dotnet-home -e NUGET_PACKAGES=/tmp/nuget-packages \
+  -e CI -e JOBS -e REUSE_NATIVE -e HDF5_STRESS -e DOTNET_CLI_HOME=/tmp/dotnet-home -e NUGET_PACKAGES=/tmp/nuget-packages \
   mcr.microsoft.com/dotnet/sdk:10.0.403-alpine3.24@sha256:5562fd626eec39f6f53218f9b7d7856ab7195d51d846568304fbe85071a3b6e6 \
   sh -seu -- "$(id -u)" "$(id -g)" "$phase" <<'SH'
 apk add --no-cache bash build-base clang cmake git jq ninja su-exec zlib-dev

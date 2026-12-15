@@ -33,6 +33,14 @@ static class Program
                 throw new Exception($"Expected .NET {expectedRuntime}, running on {Environment.Version}.");
             }
 
+#if HDF_NATIVE_STRESS
+            // Standalone package consumers share this entry point without the unsafe stress harness.
+            if (NativeStress.Run(args))
+            {
+                return 0;
+            }
+#endif
+
             if (LoaderScenarios.Run(args))
             {
                 return 0;
@@ -159,9 +167,9 @@ static class Program
                 }
             }
 
-            if (imports != 845)
+            if (imports != 843)
             {
-                throw new Exception($"Expected 845 shared imports; found {imports}");
+                throw new Exception($"Expected 843 shared imports; found {imports}");
             }
 
             if (missing != 0)

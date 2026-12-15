@@ -72,7 +72,7 @@ EOF
     dir="$work/src-$variant"
     mkdir -p "$dir"
     framework=$variant
-    reference="<PackageReference Include=\"HDF.PInvoke\" Version=\"$version\" />"
+    reference="<PackageReference Include=\"HDF.PInvoke\" Version=\"[$version]\" />"
     export HDF5_EXPECTED_BINDING=modern
     self_contained=false
     if [[ "$variant" == net8.0 ]]; then
@@ -81,7 +81,7 @@ EOF
     if [[ "$variant" == legacy ]]; then
       framework=net10.0
       export HDF5_EXPECTED_BINDING=legacy
-      reference="<PackageReference Include=\"HDF.PInvoke\" Version=\"$version\" GeneratePathProperty=\"true\" ExcludeAssets=\"compile;runtime\" /><Reference Include=\"HDF.PInvoke\"><HintPath>\$(PkgHDF_PInvoke)/lib/netstandard2.0/HDF.PInvoke.dll</HintPath></Reference>"
+      reference="<PackageReference Include=\"HDF.PInvoke\" Version=\"[$version]\" GeneratePathProperty=\"true\" ExcludeAssets=\"compile;runtime\" /><Reference Include=\"HDF.PInvoke\"><HintPath>\$(PkgHDF_PInvoke)/lib/netstandard2.0/HDF.PInvoke.dll</HintPath></Reference>"
     fi
     cat >"$dir/Consumer.csproj" <<EOF
 <Project Sdk="Microsoft.NET.Sdk">
@@ -136,7 +136,7 @@ EOF
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
-  <ItemGroup><PackageReference Include="HDF.PInvoke" Version="$version" /></ItemGroup>
+  <ItemGroup><PackageReference Include="HDF.PInvoke" Version="[$version]" /></ItemGroup>
 </Project>
 EOF
     cp "$root/Tests/PackageConsumer/TransitiveBridge.cs" "$aot_dir/BridgeLib/TransitiveBridge.cs"
@@ -270,6 +270,10 @@ for legacy in false true; do
   for mode in --auto --globals-first "$stage"; do
     dotnet "$smoke" "$mode" "$abi"
   done
+  dotnet "$smoke" --global-state
+  if [[ "${HDF5_STRESS:-0}" == 1 ]]; then
+    dotnet "$smoke" --stress
+  fi
   dotnet "$smoke" --implicit-close | grep -Fx "PASS: HDF5 closed during managed process exit"
   for mode in --recover-loader --registered-close --appcontext --context --relative --dont-atexit --late-dont-atexit --configure-first --concurrent-first; do
     dotnet "$smoke" "$mode"

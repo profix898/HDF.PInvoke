@@ -669,7 +669,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates an array datatype object.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-ArrayCreate2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="base_type_id">Datatype identifier for the array base
         /// datatype.</param>
@@ -680,6 +680,8 @@ namespace HDF.PInvoke
         public static hid_t array_create
             (hid_t base_type_id, uint rank, hsize_t[] dims)
         {
+            BufferCapacity.Require(dims?.Length ?? 0, rank, nameof(dims));
+
             fixed (hsize_t* dimsPtr = dims)
             {
                 return array_create_native(base_type_id, rank, dimsPtr);
@@ -692,7 +694,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Releases a datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Close
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#gafcba4db244f6a4d71e99c6e72b8678f0
         /// </summary>
         /// <param name="type_id">Identifier of datatype to release.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -703,7 +705,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Commits a transient datatype, linking it into the file and creating
         /// a new named datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Commit2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga10352b6fa9ac58a7fbd5299496f1df31
         /// </summary>
         /// <param name="loc_id">Location identifier</param>
         /// <param name="name">Name given to committed datatype</param>
@@ -721,7 +723,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Commits a transient datatype, linking it into the file and creating
         /// a new named datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Commit2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga10352b6fa9ac58a7fbd5299496f1df31
         /// </summary>
         /// <param name="loc_id">Location identifier</param>
         /// <param name="name">Name given to committed datatype</param>
@@ -740,7 +742,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Commits a transient datatype to a file, creating a new named
         /// datatype, but does not link it into the file structure.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-CommitAnon
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga510d2e4ab51247ab1a915be701001581
         /// </summary>
         /// <param name="loc_id">A file or group identifier specifying the file
         /// in which the new named datatype is to be created.</param>
@@ -754,7 +756,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a datatype is a named type or a transient type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Committed
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga0eba38d8c49784269e71ac9fa79b0f0a
         /// </summary>
         /// <param name="dtype_id">Datatype identifier.</param>
         /// <returns>When successful, returns a positive value, for
@@ -766,7 +768,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Check whether the library’s default conversion is hard conversion.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-CompilerConv
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="src_id">Identifier for the source datatype.</param>
         /// <param name="dst_id">Identifier for the destination datatype.</param>
@@ -779,7 +781,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Converts data from one specified datatype to another.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Convert
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="src_type_id">Identifier for the source datatype.</param>
         /// <param name="dest_type_id">Identifier for the destination datatype.</param>
@@ -795,7 +797,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Copies an existing datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Copy
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#gaec07efbab84f4e5b4ed22f010786be8e
         /// </summary>
         /// <param name="type_id">Identifier of datatype to copy.</param>
         /// <returns>Returns a datatype identifier if successful; otherwise
@@ -805,7 +807,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Create
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#gaa9afc38e1a7d35e4d0bec24c569b3c65
         /// </summary>
         /// <param name="cls">Class of datatype to create.</param>
         /// <param name="size">Size, in bytes, of the datatype being created</param>
@@ -817,7 +819,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Decode a binary object description of datatype and return a new
         /// object handle.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Decode
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="buf">Buffer for the datatype object to be decoded.</param>
         /// <returns>Returns an object identifier (non-negative) if successful;
@@ -838,7 +840,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Determines whether a datatype contains any datatypes of the given
         /// datatype class.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-DetectClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#gaf0bffa3c338853565f24f29c0f090692
         /// </summary>
         /// <param name="dtype_id">Datatype identifier.</param>
         /// <param name="dtype_class">Datatype class.</param>
@@ -850,7 +852,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Encode a datatype object description into a binary buffer.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Encode
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga1ceda41ee462fab8dd70bdf67205ed1c
         /// </summary>
         /// <param name="obj_id">Identifier of the object to be encoded.</param>
         /// <param name="buf">Buffer for the object to be encoded into. If the
@@ -878,7 +880,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new enumeration datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-EnumCreate
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Datatype identifier for the base datatype.
         /// Must be an integer datatype.</param>
@@ -889,7 +891,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Inserts a new enumeration datatype member.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-EnumInsert
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Datatype identifier for the enumeration
         /// datatype.</param>
@@ -905,7 +907,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Returns the symbol name corresponding to a specified member of an
         /// enumeration datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-EnumNameOf
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Enumeration datatype identifier.</param>
         /// <param name="value">Value of the enumeration datatype.</param>
@@ -942,7 +944,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Returns the value corresponding to a specified member of an
         /// enumeration datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-EnumValueOf
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Enumeration datatype identifier.</param>
         /// <param name="name">Symbol name of the enumeration datatype.</param>
@@ -958,7 +960,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Determines whether two datatype identifiers refer to the same
         /// datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Equal
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#gaa92250f289b557b63cba974defa20b0f
         /// </summary>
         /// <param name="type_id1">Identifier of datatype to compare.</param>
         /// <param name="type_id2">Identifier of datatype to compare.</param>
@@ -971,7 +973,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Finds a conversion function.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Find
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="src_id">Identifier for the source datatype.</param>
         /// <param name="dst_id">Identifier for the destination datatype.</param>
@@ -992,7 +994,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Flushes all buffers associated with a committed datatype to disk.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Tflush.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#gafd60389b49e1e5e6f37caffbe6cbf6e5
         /// </summary>
         /// <param name="type_id">Identifier of the committed datatype to be
         /// flushed.</param>
@@ -1003,7 +1005,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves sizes of array dimensions.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetArrayDims2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="adtype_id">Array datatype identifier.</param>
         /// <param name="dims">Sizes of array dimensions.</param>
@@ -1012,6 +1014,14 @@ namespace HDF.PInvoke
         public static int get_array_dims
             (hid_t adtype_id, hsize_t[]? dims)
         {
+            var rank = get_array_ndims(adtype_id);
+            if (rank < 0)
+            {
+                return -1;
+            }
+
+            BufferCapacity.Require(dims?.Length ?? 0, (ulong)rank, nameof(dims), optional: true);
+
             fixed (hsize_t* dimsPtr = dims)
             {
                 return get_array_dims_native(adtype_id, dimsPtr);
@@ -1024,7 +1034,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the rank of an array datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetArrayNdims
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="adtype_id">Array datatype identifier.</param>
         /// <returns>Returns the rank of the array if successful; otherwise
@@ -1034,7 +1044,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the datatype class identifier.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga364545c053f925fec65880b235e37898
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns datatype class identifier if successful; otherwise
@@ -1044,7 +1054,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns a copy of a datatype creation property list.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetCreatePlist
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga6802c22c6e90216aa839a4a83909a54c
         /// </summary>
         /// <param name="dtype_id">Datatype identifier.</param>
         /// <returns>Returns a datatype property list identifier if successful;
@@ -1054,7 +1064,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the character set type of a string datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetCset
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns a valid character set type if successful;
@@ -1064,7 +1074,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the exponent bias of a floating-point type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetEbias
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns the bias if successful; otherwise 0.</returns>
@@ -1073,7 +1083,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves floating point datatype bit field information.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetFields
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <param name="spos">Pointer to location to return floating-point
@@ -1095,7 +1105,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the internal padding type for unused bits in
         /// floating-point datatypes.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetInpad
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns a valid padding type if successful; otherwise
@@ -1105,7 +1115,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns datatype class of compound datatype member.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetMemberClass
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="cdtype_id">Datatype identifier of compound object.</param>
         /// <param name="member_no">Compound type member number.</param>
@@ -1117,7 +1127,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the index of a compound or enumeration datatype member.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetMemberIndex
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <param name="field_name">Name of the field or member whose index is
@@ -1131,7 +1141,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the name of a compound or enumeration datatype member.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetMemberName
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <param name="field_idx">Zero-based index of the field or element
@@ -1146,7 +1156,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the offset of a field of a compound datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetMemberOffset
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <param name="memb_no">Number of the field whose offset is
@@ -1158,7 +1168,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the datatype of the specified member.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetMemberType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <param name="field_idx">Field index (0-based) of the field type to
@@ -1171,7 +1181,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the value of an enumeration datatype member.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetMemberValue
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Datatype identifier for the enumeration
         /// datatype.</param>
@@ -1186,7 +1196,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the native datatype of a specified datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetNativeType
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga05b99133058637e8daa5d745381ddd3d
         /// </summary>
         /// <param name="dtype_id">Datatype identifier for the dataset
         /// datatype.</param>
@@ -1200,7 +1210,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the number of elements in a compound or enumeration
         /// datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetNmembers
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns the number of elements if successful; otherwise
@@ -1210,7 +1220,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves mantissa normalization of a floating-point datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetNorm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns a valid normalization type if successful;
@@ -1220,7 +1230,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the bit offset of the first significant bit.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetOffset
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns an offset value if successful; otherwise returns a
@@ -1230,7 +1240,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the byte order of an atomic datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetOrder
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns a byte order constant if successful; otherwise
@@ -1241,7 +1251,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Retrieves the padding type of the least and most-significant bit
         /// padding.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetPad
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <param name="lsb">Pointer to location to return least-significant
@@ -1256,7 +1266,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the precision of an atomic datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetPrecision
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns the number of significant bits if successful;
@@ -1266,7 +1276,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the sign type for an integer type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetSign
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns a valid sign type if successful; otherwise
@@ -1276,7 +1286,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the size of a datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga1b971589cd7a86f3e84affdee455564e
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns the size of the datatype in bytes if successful;
@@ -1286,7 +1296,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves the type of padding used for a string datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetStrpad
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to query.</param>
         /// <returns>Returns a valid string storage mechanism if successful;
@@ -1296,7 +1306,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Returns the base datatype from which a datatype is derived.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetSuper
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga331e8f7b388a50af77294018db788de3
         /// </summary>
         /// <param name="dtype_id">Datatype identifier for the derived
         /// datatype.</param>
@@ -1307,7 +1317,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Gets the tag associated with an opaque datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-GetTag
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Datatype identifier for the opaque datatype.</param>
         /// <returns>Returns a pointer to a string allocated in unmanaged
@@ -1319,7 +1329,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Adds a new member to a compound datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Insert
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of compound datatype to modify.</param>
         /// <param name="name">Name of the field to insert.</param>
@@ -1335,7 +1345,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether datatype is a variable-length string.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-IsVariableString
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Datatype identifier.</param>
         /// <returns>Returns <code>TRUE</code> or <code>FALSE</code> if
@@ -1345,7 +1355,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Locks a datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Lock
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga523642dbf4c60a83127fff87664a965b
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to lock.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -1355,7 +1365,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens a committed (named) datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Open2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga7e65e77634f1fb4ba38cbcdab9a59bc2
         /// </summary>
         /// <param name="loc_id">A file or group identifier.</param>
         /// <param name="name">A datatype name, defined within the file or
@@ -1369,7 +1379,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Opens a committed (named) datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Open2
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga7e65e77634f1fb4ba38cbcdab9a59bc2
         /// </summary>
         /// <param name="loc_id">A file or group identifier.</param>
         /// <param name="name">A datatype name, defined within the file or
@@ -1384,7 +1394,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Recursively removes padding from within a compound datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Pack
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to modify.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
@@ -1394,7 +1404,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Refreshes all buffers associated with a committed datatype.
-        /// See https://www.hdfgroup.org/HDF5/docNewFeatures/FineTuneMDC/H5Trefresh.htm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#ga5bc56f6b85e114829dc12d6b18d66f4d
         /// </summary>
         /// <param name="type_id">Identifier of the committed datatype to be
         /// refreshed.</param>
@@ -1405,7 +1415,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Registers a conversion function.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Register
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="type">Conversion function type</param>
         /// <param name="name">Name displayed in diagnostic output</param>
@@ -1436,7 +1446,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets character set to be used in a string or character datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetCset
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to modify.</param>
         /// <param name="cset">Character set type.</param>
@@ -1447,7 +1457,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the exponent bias of a floating-point type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetEbias
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to set.</param>
         /// <param name="ebias">Exponent bias value.</param>
@@ -1458,7 +1468,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets locations and sizes of floating point bit fields.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetFields
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to set.</param>
         /// <param name="spos">Sign position, i.e., the bit offset of the
@@ -1475,7 +1485,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets interal bit padding of floating point numbers.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetInpad
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to modify.</param>
         /// <param name="inpad">Padding type.</param>
@@ -1486,7 +1496,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the mantissa normalization of a floating-point datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetNorm
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to set.</param>
         /// <param name="norm">Mantissa normalization type.</param>
@@ -1497,7 +1507,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the bit offset of the first significant bit.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetOffset
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to set.</param>
         /// <param name="offset">Offset of first significant bit.</param>
@@ -1508,7 +1518,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the byte order of a datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetOrder
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to set.</param>
         /// <param name="order">Byte order.</param>
@@ -1519,7 +1529,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the least and most-significant bits padding types.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetPad
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to set.</param>
         /// <param name="lsb">Padding type for least-significant bits.</param>
@@ -1532,7 +1542,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the precision of an atomic datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetPrecision
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to set.</param>
         /// <param name="precision">Number of bits of precision for datatype.</param>
@@ -1544,7 +1554,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the sign property for an integer type.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetSign
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to set.</param>
         /// <param name="sign">Sign type.</param>
@@ -1555,7 +1565,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Sets the total size for a datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetSize
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html#gae5f38bfd4a4c557496b3194b5180212c
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype for which the size is
         /// being changed</param>
@@ -1567,7 +1577,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Defines the type of padding used for character strings.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetStrpad
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Identifier of datatype to modify.</param>
         /// <param name="strpad">String padding type.</param>
@@ -1578,7 +1588,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Tags an opaque datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-SetTag
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="dtype_id">Datatype identifier for the opaque datatype
         /// to be tagged.</param>
@@ -1594,7 +1604,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Removes a conversion function.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-Unregister
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="type">Conversion function type</param>
         /// <param name="name">Name displayed in diagnostic output.</param>
@@ -1611,7 +1621,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Creates a new variable-length array datatype.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5T.html#Datatype-VLCreate
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_t.html
         /// </summary>
         /// <param name="base_type_id">Base type of datatype to create.</param>
         /// <returns>Returns datatype identifier if successful; otherwise

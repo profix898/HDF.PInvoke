@@ -1,0 +1,24 @@
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @H5_VERS_MAJOR@,@H5_VERS_MINOR@,@H5_VERS_RELEASE@,0
+PRODUCTVERSION @H5_VERS_MAJOR@,@H5_VERS_MINOR@,@H5_VERS_RELEASE@,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "@filename@ shared library"
+      VALUE "FileVersion", "@HDF5_PACKAGE_VERSION@.0"
+      VALUE "ProductName", "HDF5"
+      VALUE "ProductVersion", "@HDF5_PACKAGE_VERSION@"
+      VALUE "LegalCopyright", "Copyright 2006 The HDF Group. Copyright 1998-2006 The Board of Trustees of the University of Illinois."
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

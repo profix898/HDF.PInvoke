@@ -166,6 +166,7 @@ internal static unsafe class Program
         }
     }
 
+    /// <summary>Fails the consumer on a negative HDF5 status or identifier.</summary>
     private static void Check(long status)
     {
         if (status < 0)
@@ -174,6 +175,7 @@ internal static unsafe class Program
         }
     }
 
+    /// <summary>Verifies data persistence and callback bridges in the published application.</summary>
     private static void VerifyRoundTripAndBridges()
     {
         const H5Z.filter_t customFilter = (H5Z.filter_t)306;
@@ -293,7 +295,9 @@ internal static unsafe class Program
             Check(space = H5S.create_simple([0], [H5S.UNLIMITED]));
             Check(dcpl = H5P.create(H5P.DATASET_CREATE));
             Check(H5P.set_chunk(dcpl, [3]));
+            Check(H5P.set_shuffle(dcpl));
             Check(H5P.set_deflate(dcpl, 6));
+            Check(H5P.set_fletcher32(dcpl));
             Check(dataset = H5D.create(file, "données_数据", H5T.NATIVE_INT, space, H5P.DEFAULT, dcpl));
             Check(H5DO.append<int>(dataset, H5P.DEFAULT, 0, (IntPtr)3, H5T.NATIVE_INT, [17, -42, 12345]));
             Check(H5D.close(dataset));
@@ -392,6 +396,16 @@ internal static unsafe class Program
             if (values[0] != 17 || values[1] != -42 || values[2] != 12345)
             {
                 throw new InvalidOperationException("Deflate dataset round-trip mismatch.");
+            }
+
+            // Exercise in-place conversion to wider native elements under trimming and AOT.
+            Span<byte> conversion = stackalloc byte[3 * sizeof(double)];
+            MemoryMarshal.AsBytes(values.AsSpan()).CopyTo(conversion);
+            Check(H5T.convert(H5T.NATIVE_INT, H5T.NATIVE_DOUBLE, (IntPtr)3, conversion));
+            var converted = MemoryMarshal.Cast<byte, double>(conversion);
+            if (converted[0] != 17 || converted[1] != -42 || converted[2] != 12345)
+            {
+                throw new InvalidOperationException("Dataset conversion mismatch.");
             }
 
             Check(customDataset = H5D.open(file, "xor_2d"));

@@ -313,7 +313,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Determines whether a filter is available.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5Z.html#Compression-FilterAvail
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_z.html#ga3594e10d70739ccda55ebb55b17b50ee
         /// </summary>
         /// <param name="filter">Filter identifier.</param>
         /// <returns>Returns a Boolean value if successful;
@@ -323,7 +323,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Retrieves information about a filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5Z.html#Compression-GetFilterInfo
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_z.html#ga9ef800ceec249c8819492545def9adba
         /// </summary>
         /// <param name="filter">Identifier of the filter to query.</param>
         /// <param name="filter_config">A bit field encoding the returned
@@ -336,7 +336,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Registers new filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5Z.html#Compression-Register
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_z.html
         /// </summary>
         /// <param name="filter_class">A pointer to a buffer for the struct
         /// containing filter-definition information.</param>
@@ -346,7 +346,7 @@ namespace HDF.PInvoke
 
         /// <summary>
         /// Unregisters a filter.
-        /// See https://www.hdfgroup.org/HDF5/doc/RM/RM_H5Z.html#Compression-Unregister
+        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_z.html
         /// </summary>
         /// <param name="filter">Identifier of the filter to be unregistered.</param>
         /// <returns>Returns a non-negative value if successful; otherwise

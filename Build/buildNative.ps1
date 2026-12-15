@@ -139,6 +139,14 @@ if ($libraries.Count -lt 2) {
 
 foreach ($library in $libraries) {
 
+  if ($IsWindows) {
+    [xml]$pins = Get-Content "$PSScriptRoot/HDF5.props"
+    $info = $library.VersionInfo
+    if ($info.FileVersion -ne "$($pins.Project.PropertyGroup.Hdf5Version).0" -or !$info.LegalCopyright) {
+      throw "Invalid native version resource in $($library.Name)"
+    }
+  }
+
   # Materialize symlinks: artifact upload and NuGet must carry each SONAME alias as a file.
   [IO.File]::Copy($library.FullName, (Join-Path $stage $library.Name), $true)
 }
