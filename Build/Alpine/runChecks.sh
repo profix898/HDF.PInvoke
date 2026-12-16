@@ -62,7 +62,7 @@ if [[ "$phase" == consumer ]]; then
     <add key="nuget" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="HDF.PInvoke" /></packageSource>
+    <packageSource key="local"><package pattern="HDF.PInvoke" /><package pattern="HDF.PInvoke.Filters" /></packageSource>
     <packageSource key="nuget"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -182,6 +182,22 @@ EOF
       "$aot_out/Consumer" "$mode"
     done
   done
+  # Verify that a Filters-only install restores the core and uses the musl plugin beside it.
+  for variant in modern legacy aot; do
+    dir="$work/filters-$variant"
+    mkdir -p "$dir"
+    cp "$root"/Tests/PackageConsumer/Filters/{Consumer.csproj,Program.cs} "$dir/"
+    options=("-p:FilterVersion=$version" "-p:RestorePackagesPath=$work/packages" "-p:RestoreConfigFile=$work/NuGet.Config")
+    if [[ "$variant" == legacy ]]; then options+=(-p:LegacyFilters=true); fi
+    if [[ "$variant" == aot ]]; then options+=(-p:PublishAot=true -p:DefineConstants=NATIVE_AOT); fi
+    dotnet publish "$dir/Consumer.csproj" -c Release -r "$rid" -o "$dir/out" "${options[@]}"
+    chmod -R a-w "$dir/out"
+    if [[ "$variant" == aot ]]; then
+      "$dir/out/Consumer"
+    else
+      dotnet "$dir/out/Consumer.dll"
+    fi
+  done
   exit 0
 fi
 [[ "$phase" == build ]] || {
@@ -195,7 +211,7 @@ stage="$root/Build/Native/runtimes/$rid/native"
 interop="$root/Build/Native/interop/$rid"
 
 # CI restores a verified runtime from its cache while the native inputs are unchanged.
-if [[ "${REUSE_NATIVE:-0}" == 1 && -s "$stage/build-info.json" && -s "$interop/abi-layout.txt" && -s "$interop/native-features.json" ]]; then
+if [[ "${REUSE_NATIVE:-0}" == 1 && -s "$stage/build-info.json" && -s "$interop/abi-layout.txt" && -s "$interop/native-features.json" && -s "$stage/../filters/libH5Zzstd.so" ]]; then
   echo "Reusing verified native runtime: $stage"
 else
   mkdir -p "$stage"
@@ -223,9 +239,13 @@ else
 
   cmake --build "$interop" --parallel "$jobs"
   ctest --test-dir "$interop" --output-on-failure --no-tests=error
+  filters="$root/Build/Native/runtimes/$rid/filters"
+  mkdir -p "$filters"
+  cp "$interop/plugin/Release/libH5Zzstd.so" "$filters/"
+  sha256sum "$filters/libH5Zzstd.so" | cut -d' ' -f1 >"$filters/sha256.txt"
   # Keep upstream notices intact in the single redistribution license.
   combined=$(tr -d '\r' <LICENSE.txt)
-  for license in Native/hdf5/LICENSE "$build/_deps/hdf5_zlib-src/LICENSE"; do
+  for license in Native/hdf5/LICENSE "$build/_deps/hdf5_zlib-src/LICENSE" "$build/_deps/szip-src/LICENSE.txt"; do
     notice=$(tr -d '\r' <"$license")
     [[ "$combined" == *"$notice"* ]] || {
       echo "Combined LICENSE.txt is missing the full notice from $license" >&2
@@ -240,8 +260,9 @@ else
   done
   jq -n --arg rid "$rid" --arg version "$(readPinnedProperty Hdf5Version Build/HDF5.props)" \
     --arg revision "$(readPinnedProperty Hdf5Revision Build/HDF5.props)" --arg zlib "$(readPinnedProperty ZlibRevision Build/HDF5.props)" \
+    --arg libaec "$(readPinnedProperty LibaecRevision Build/HDF5.props)" \
     --argjson files "$files" --slurpfile features "$interop/native-features.json" \
-    '{rid:$rid,hdf5Version:$version,hdf5Revision:$revision,zlibRevision:$zlib,configuration:"Release",
+    '{rid:$rid,hdf5Version:$version,hdf5Revision:$revision,zlibRevision:$zlib,libaecRevision:$libaec,configuration:"Release",
           upstreamTests:{passed:true,expressLevel:1},
           features:$features[0],files:$files}' >"$stage/build-info.json"
 fi

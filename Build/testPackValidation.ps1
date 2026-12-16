@@ -34,6 +34,8 @@ try {
     'extra-runtime-file'
     'extra-manifest'
     'wrong-pin'
+    'wrong-libaec-pin'
+    'missing-szip'
     'unverified-suite'
     'malformed-feature'
     'unexpected-feature'
@@ -113,6 +115,14 @@ try {
         }
         if ($case -eq 'wrong-license-metadata') {
           $content = $original.Replace('>LICENSE.txt<', '>other.txt<')
+        }
+        if ($case -eq 'wrong-libaec-pin') {
+          $manifest.libaecRevision = 'wrong'
+          $content = $manifest | ConvertTo-Json -Depth 10
+        }
+        if ($case -eq 'missing-szip') {
+          $manifest.features.szip = $false
+          $content = $manifest | ConvertTo-Json -Depth 10
         }
         if ($case -eq 'wrong-pin') {
           $manifest.hdf5Revision = 'wrong'

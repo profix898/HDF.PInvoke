@@ -5,5 +5,7 @@
     <!-- Pinned HDF Group zlib fork, v1.3.2-cmakefix. -->
     <ZlibVersion>1.3.2</ZlibVersion>
     <ZlibRevision>42eefedb635b3eda77ac974ac08aed78d91ef4d6</ZlibRevision>
+    <LibaecVersion>1.1.6</LibaecVersion>
+    <LibaecRevision>50b1537986a7394d5079ec427295614179d3eed6</LibaecRevision>
   </PropertyGroup>
 </Project>

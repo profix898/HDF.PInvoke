@@ -9,19 +9,62 @@ namespace UnitTests
     [TestClass]
     public class ManagedBoundaryTests
     {
-        /// <summary>The bundled core has no SZIP encoder. Failure must leave a usable creation list.</summary>
+        /// <summary>Invalid SZIP block sizes must leave existing filters usable.</summary>
         [TestMethod]
-        public void MissingSzipLeavesPipelineUnchanged()
+        public void InvalidSzipBlockLeavesPipelineUnchanged()
         {
             using var f = new TestFile();
             long properties = f.List(H5P.DATASET_CREATE);
             Check(H5P.set_shuffle(properties));
-            const uint nearestNeighbor = 32;
-            Assert.AreEqual(0, H5Z.filter_avail(H5Z.filter_t.SZIP));
-            Assert.IsTrue(H5P.set_szip(properties, nearestNeighbor, 8) < 0);
+            Assert.IsTrue(H5P.set_szip(properties, H5Z.SZIP_NN_OPTION_MASK, 7) < 0);
             Assert.AreEqual(1, H5P.get_nfilters(properties));
             Check(H5P.set_deflate(properties, 4));
             Assert.AreEqual(2, H5P.get_nfilters(properties));
+        }
+
+        /// <summary>Both SZIP modes compress chunked data and decode it after the file is reopened.</summary>
+        [TestMethod]
+        [DataRow(H5Z.SZIP_EC_OPTION_MASK)]
+        [DataRow(H5Z.SZIP_NN_OPTION_MASK)]
+        public unsafe void SzipRoundTrip(uint mode)
+        {
+            Assert.IsTrue(H5Z.filter_avail(H5Z.filter_t.SZIP) > 0);
+            uint flags = 0;
+            Check(H5Z.get_filter_info(H5Z.filter_t.SZIP, ref flags));
+            const uint required = H5Z.CONFIG_ENCODE_ENABLED | H5Z.CONFIG_DECODE_ENABLED;
+            Assert.AreEqual(required, flags & required);
+
+            using var f = new TestFile();
+            long properties = f.List(H5P.DATASET_CREATE);
+            Check(H5P.set_chunk(properties, 1, new ulong[] { 256 }));
+            Check(H5P.set_szip(properties, mode, 8));
+
+            var values = new int[1024];
+            for (int i = 0; i < values.Length; i++)
+            {
+                values[i] = i / 32;
+            }
+
+            long dataset = f.Create(H5T.NATIVE_INT, f.Space((ulong)values.Length), properties);
+            fixed (int* p = values)
+            {
+                Check(H5D.write(dataset, H5T.NATIVE_INT, 0, 0, 0, (IntPtr)p));
+            }
+
+            f.Reopen();
+            dataset = f.Open();
+
+            // HDF5 can silently skip an optional filter when writing a chunk.
+            ulong stored = H5D.get_storage_size(dataset);
+            Assert.IsTrue(stored > 0 && stored < (ulong)values.Length * sizeof(int));
+
+            var actual = new int[values.Length];
+            fixed (int* p = actual)
+            {
+                Check(H5D.read(dataset, H5T.NATIVE_INT, 0, 0, 0, (IntPtr)p));
+            }
+
+            CollectionAssert.AreEqual(values, actual);
         }
 
         /// <summary>Each parallel multi-I/O array is mandatory even when another argument is empty.</summary>

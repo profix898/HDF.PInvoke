@@ -71,7 +71,7 @@ jobs:
           path: |
             Build/Native/runtimes
             Build/Native/interop/${{ matrix.rid }}
-          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'Build/buildNative.ps1', 'Build/buildManylinux.sh', '.github/workflows/build.yml') }}
+          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'Build/buildNative.ps1', 'Build/buildManylinux.sh', '.github/workflows/build.yml') }}
 
       - name: Install macOS build tools
         if: runner.os == 'macOS'
@@ -203,7 +203,7 @@ jobs:
           path: |
             Build/Native/runtimes
             Build/Native/interop/${{ matrix.rid }}
-          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'Build/Alpine/**', '.github/workflows/build.yml') }}
+          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'Build/Alpine/**', '.github/workflows/build.yml') }}
 
       - name: Build and test native and managed libraries on musl
         env:
@@ -288,7 +288,7 @@ jobs:
         shell: pwsh
         run: |
           ./Build/pack.ps1
-          $package = (Get-ChildItem Build/Artifacts/packages/*.nupkg).FullName
+          $package = (Get-Item 'Build/Artifacts/packages/HDF.PInvoke.[0-9]*.nupkg').FullName
           ./Build/testPackValidation.ps1 -Package $package
           ./Build/testRelease.ps1 -Package $package
           ./Build/testPackSelection.ps1
@@ -351,6 +351,7 @@ jobs:
       - name: Restore, publish and load a clean package consumer
         shell: pwsh
         run: |
+          ./Build/testFilters.ps1 -Rid ${{ matrix.rid }}
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net8.0
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -RollForward
@@ -418,14 +419,15 @@ jobs:
       - name: Validate the final archive
         shell: pwsh
         run: |
-          $package = (Get-ChildItem Build/Artifacts/packages/*.nupkg).FullName
+          $package = (Get-Item 'Build/Artifacts/packages/HDF.PInvoke.[0-9]*.nupkg').FullName
           ./Build/validatePack.ps1 -Package $package
+          ./Build/validatePack.ps1 -Filters -Package (Get-Item Build/Artifacts/packages/HDF.PInvoke.Filters.*.nupkg).FullName
 
       - name: Prepare tagged release without publishing
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.deleted == false
         shell: pwsh
         run: |
-          $package = (Get-ChildItem Build/Artifacts/packages/*.nupkg).FullName
+          $package = (Get-Item 'Build/Artifacts/packages/HDF.PInvoke.[0-9]*.nupkg').FullName
           ./Build/prepareRelease.ps1 -Package $package -Tag $env:GITHUB_REF_NAME -Commit $env:GITHUB_SHA -Repository $env:GITHUB_REPOSITORY -OutputDirectory release
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

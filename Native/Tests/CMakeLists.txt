@@ -3,6 +3,9 @@ project(HDF5InteropProbes LANGUAGES C)
 enable_testing()
 find_package(HDF5 2.3.0 EXACT CONFIG REQUIRED COMPONENTS C HL shared)
 
+# Build plugins against the installed shared core with the same compiler and architecture.
+add_subdirectory("../../AddOns/HDF.PInvoke.Filters/Native" filters)
+
 # Header-derived layout contract, checked by the managed smoke test on each RID.
 add_executable(hdf5_abi abi.c)
 target_link_libraries(hdf5_abi PRIVATE hdf5::hdf5 hdf5::hdf5_hl)

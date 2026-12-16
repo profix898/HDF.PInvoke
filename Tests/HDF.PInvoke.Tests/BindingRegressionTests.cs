@@ -651,6 +651,72 @@ namespace UnitTests
             }
         }
 
+        /// <summary>Native H5Z_class2_t layout. The version-three feature flags are deliberately absent.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeFilter
+        {
+            /// <summary>Native descriptor layout version.</summary>
+            public int Version;
+
+            /// <summary>Filter identifier used for replacement and removal.</summary>
+            public H5Z.filter_t Id;
+
+            /// <summary>Nonzero when encoding is available.</summary>
+            public uint Encoder;
+
+            /// <summary>Nonzero when decoding is available.</summary>
+            public uint Decoder;
+
+            /// <summary>Borrowed pointer to the filter name.</summary>
+            public IntPtr Name;
+
+            /// <summary>Optional dataset eligibility callback.</summary>
+            public IntPtr CanApply;
+
+            /// <summary>Optional dataset configuration callback.</summary>
+            public IntPtr SetLocal;
+
+            /// <summary>Native chunk transform callback.</summary>
+            public IntPtr Filter;
+        }
+
+        /// <summary>Failed native replacement retains managed roots. Successful replacement releases them.</summary>
+        [TestMethod]
+        public unsafe void NativeFilterReplacementPreservesOwnership()
+        {
+            const H5Z.filter_t id = (H5Z.filter_t)307;
+            Assert.ThrowsExactly<ArgumentNullException>(() => H5Z.register(IntPtr.Zero));
+
+            H5Z.func_t identity = (flags, count, values, bytes, size, data) => bytes;
+            var descriptor = new NativeFilter { Id = id, Encoder = 1, Decoder = 1 };
+            IntPtr address = (IntPtr)(&descriptor);
+            Assert.ThrowsExactly<ArgumentException>(() => H5Z.register(address));
+
+            var original = RegisterTemporaryXorFilter(id);
+            try
+            {
+                descriptor.Version = H5Z.CLASS_T_VERS_2;
+                Assert.IsTrue(H5Z.register(address) < 0, "A transform callback is required.");
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                Assert.IsTrue(original.IsAlive);
+
+                descriptor.Filter = Marshal.GetFunctionPointerForDelegate(identity);
+                Assert.IsTrue(H5Z.register(address) >= 0);
+                Assert.IsTrue(H5Z.filter_avail(id) > 0);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                Assert.IsFalse(original.IsAlive);
+            }
+            finally
+            {
+                Assert.IsTrue(H5Z.unregister(id) >= 0);
+                GC.KeepAlive(identity);
+            }
+        }
+
         /// <summary>
         /// Registers a filter using a transient UTF-8 string and captured state so GC and ownership checks are meaningful.
         /// </summary>

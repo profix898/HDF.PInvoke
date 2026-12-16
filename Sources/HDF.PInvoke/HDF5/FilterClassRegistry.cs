@@ -81,7 +81,7 @@ namespace HDF.PInvoke
         /// Invokes the native <c>H5Zregister</c> entry point using its explicit ABI declaration.
         /// </summary>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Zregister"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        private static partial int RegisterNative(ref ClassInfo info);
+        private static partial int RegisterNative(IntPtr info);
 
         /// <summary>
         /// Invokes the native <c>H5Zunregister</c> entry point using its explicit ABI declaration.
@@ -97,7 +97,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Registers a native filter class and replaces retained resources only after native success.
         /// </summary>
-        internal static int Register(ref H5Z.class_t source)
+        internal static unsafe int Register(ref H5Z.class_t source)
         {
             if (source.version != H5Z.CLASS_T_VERS && source.version != H5Z.CLASS_T_VERS_2 && source.version != H5Z.CLASS_T_VERS_3)
             {
@@ -142,7 +142,7 @@ namespace HDF.PInvoke
 
                     try
                     {
-                        var status = RegisterNative(ref native);
+                        var status = RegisterNative((IntPtr)(&native));
 
                         GC.KeepAlive(source);
 
@@ -150,8 +150,8 @@ namespace HDF.PInvoke
                         {
                             Marshal.FreeHGlobal(previous.Name);
                             Registrations[source.id] = new Registration { Name = native.name, Callbacks = source };
-                            CallbackRoots.ArmShutdown();
                             retained = true;
+                            CallbackRoots.ArmShutdown();
                         }
 
                         return status;
@@ -171,6 +171,25 @@ namespace HDF.PInvoke
                 {
                     Marshal.FreeHGlobal(native.name);
                 }
+            }
+        }
+
+        /// <summary>Passes plugin-owned pointers through without allocating managed callback bridges.</summary>
+        internal static unsafe int Register(IntPtr descriptor)
+        {
+            if (descriptor == IntPtr.Zero) throw new ArgumentNullException(nameof(descriptor));
+
+            // Only read the common prefix. Older versioned descriptors end before feature_flags.
+            var info = (ClassInfo*)descriptor;
+            if (info->version != H5Z.CLASS_T_VERS && info->version != H5Z.CLASS_T_VERS_2 && info->version != H5Z.CLASS_T_VERS_3)
+            {
+                throw new ArgumentException("Expected a versioned HDF5 filter descriptor.", nameof(descriptor));
+            }
+
+            var id = info->id;
+            lock (Registrations)
+            {
+                return ReleaseOnSuccess(id, RegisterNative(descriptor));
             }
         }
 
@@ -197,16 +216,20 @@ namespace HDF.PInvoke
         {
             lock (Registrations)
             {
-                var status = UnregisterNative(id);
-
-                if (status >= 0 && Registrations.TryGetValue(id, out var registration))
-                {
-                    Marshal.FreeHGlobal(registration.Name);
-                    Registrations.Remove(id);
-                }
-
-                return status;
+                return ReleaseOnSuccess(id, UnregisterNative(id));
             }
+        }
+
+        /// <summary>Releases managed roots under the registry lock only after HDF5 relinquishes them.</summary>
+        private static int ReleaseOnSuccess(H5Z.filter_t id, int status)
+        {
+            if (status >= 0 && Registrations.TryGetValue(id, out var registration))
+            {
+                Marshal.FreeHGlobal(registration.Name);
+                Registrations.Remove(id);
+            }
+
+            return status;
         }
     }
 }

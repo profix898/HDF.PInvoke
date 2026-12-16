@@ -2,11 +2,12 @@
 
 ## 2.3.0
 
-HDF.PInvoke 2.3.0 provides C# bindings for native HDF5 2.3.0. One NuGet package contains both managed targets and the HDF5 core and high-level libraries with zlib/Deflate for Windows x64/ARM64, Linux x64/ARM64 (glibc 2.28+ and musl), and macOS ARM64.
+HDF.PInvoke 2.3.0 provides C# bindings for native HDF5 2.3.0. One NuGet package contains both managed targets and the HDF5 core and high-level libraries with Deflate (zlib) and SZIP (libaec) encoding and decoding for Windows x64/ARM64, Linux x64/ARM64 (glibc 2.28+ and musl), and macOS ARM64.
 
 - **Modern .NET.** The `net8.0` bindings use source-generated native calls and UTF-8 marshalling. Dataset and attribute I/O accept spans over application buffers. The bindings support trimming, single-file deployment and NativeAOT.
 - **Legacy .NET.** The `netstandard2.0` bindings support .NET Framework 4.7.2+ and standalone Mono. The package deploys the native libraries for SDK-style .NET Framework applications, including projects without an explicit runtime identifier. See the [legacy guide](LEGACY.md).
 - **HDF5 APIs.** The bindings cover multi-dataset and direct-chunk I/O, object tokens and references, selection utilities, event sets, and the high-level dataset, dimension-scale, image, packet-table and table APIs. HDF5 2.3 exposes internal worker controls for eligible dataset reads and capability flags for version-three filter registrations. See the [API inventory](API_COVERAGE.md).
+- **External filters.** Both targets accept native filter descriptors through `H5Z.register(IntPtr)`. The separate `HDF.PInvoke.Filters` package supplies the Zstandard plugin. Other external codecs require a [compatible plugin](ADVANCED.md#external-filter-plugins).
 - **Loading and callbacks.** Native calls and predefined identifiers use the same HDF5 core. Applications can configure a private installation before first use. Registered callbacks stay rooted for their native lifetime. With automatic shutdown enabled, the wrapper closes HDF5 during managed process exit when persistent callbacks are registered. For callback ownership, buffer sizing and loader behavior, see the [advanced guide](ADVANCED.md).
 
 Applications migrating from the published 1.10.11 wrapper must recompile. Review native boolean widths, C integer fields, UTF-8 strings, callback signatures and any custom native deployment. The [migration guide](MIGRATION.md) lists the affected APIs and the changes callers need to make.

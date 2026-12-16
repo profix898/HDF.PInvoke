@@ -34,14 +34,17 @@ try {
     }
   }
   $checksums = Get-Content "$root/assets/SHA256SUMS"
-  if ($checksums.Count -ne 4) { throw 'Expected four release assets.' }
+  if ($checksums.Count -ne 6) { throw 'Expected six release assets.' }
   foreach ($line in $checksums) {
     $expected, $file = $line.Split('  ', [StringSplitOptions]::None)
     if ((Get-FileHash "$root/assets/$file").Hash -ne $expected) { throw "Checksum mismatch for $file" }
   }
   $sbom = Get-Content "$root/assets/$name.spdx.json" -Raw | ConvertFrom-Json
   $wrapper = $sbom.packages[0]
-  if ($sbom.packages.Count -ne 3 -or $wrapper.versionInfo -cne $version -or
+  if ($sbom.packages.Count -ne 7 -or 'Zstandard' -notin $sbom.packages.name -or
+      $sbom.packages[1].checksums[0].checksumValue -ne (Get-FileHash "$root/assets/HDF.PInvoke.Filters.$version.nupkg").Hash -or
+      'libaec' -notin $sbom.packages.name -or
+      'SPDXRef-Libaec' -notin $sbom.relationships.relatedSpdxElement -or $wrapper.versionInfo -cne $version -or
       $wrapper.downloadLocation -cne "https://github.com/$($options.Repository)/releases/download/v$version/$name.nupkg" -or
       $wrapper.checksums[0].checksumValue -ne (Get-FileHash $Package).Hash) {
     throw 'Unexpected release inventory.'
@@ -79,6 +82,21 @@ try {
   }
   Assert-Rejected @{ Commit = ('0' * 40) } 'Release package identity*'
   Assert-Rejected @{ Repository = 'example/other' } 'Release package identity*'
+
+  # A damaged plugin must fail even when the core package and both symbol packages are intact.
+  $filters = "HDF.PInvoke.Filters.$version.nupkg"
+  $zip = [IO.Compression.ZipFile]::Open("$root/assets/$filters", 'Update')
+  try {
+    $entry = $zip.Entries | Where-Object FullName -like 'runtimes/*/native/*' | Select-Object -First 1
+    $stream = $entry.Open()
+    try {
+      $first = $stream.ReadByte()
+      $stream.Position = 0
+      $stream.WriteByte($first -bxor 1)
+    } finally { $stream.Dispose() }
+  } finally { $zip.Dispose() }
+  Assert-Rejected @{ Package = "$root/assets/$name.nupkg" } 'Filter hash mismatch*'
+  Copy-Item (Join-Path $packageFile.DirectoryName $filters) "$root/assets/$filters" -Force
 
   # Replace one PDB with the other target's valid but unrelated portable PDB.
   $zip = [IO.Compression.ZipFile]::Open("$root/assets/$name.snupkg", 'Update')

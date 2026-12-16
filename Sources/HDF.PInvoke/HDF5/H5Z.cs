@@ -106,6 +106,30 @@ namespace HDF.PInvoke
             /// </summary>
             RESERVED = 256,
 
+            /// <summary>LZF filter ID. Requires a compatible external plugin.</summary>
+            LZF = 32000,
+
+            /// <summary>Blosc filter ID. Requires a compatible external plugin.</summary>
+            BLOSC = 32001,
+
+            /// <summary>LZ4 filter ID. Requires a compatible external plugin.</summary>
+            LZ4 = 32004,
+
+            /// <summary>Bitshuffle filter ID. Requires a compatible external plugin.</summary>
+            BITSHUFFLE = 32008,
+
+            /// <summary>ZFP filter ID. Requires a compatible external plugin.</summary>
+            ZFP = 32013,
+
+            /// <summary>Zstandard filter ID. Requires a compatible external plugin.</summary>
+            ZSTD = 32015,
+
+            /// <summary>SZ filter ID. Requires a compatible external plugin.</summary>
+            SZ = 32017,
+
+            /// <summary>Blosc2 filter ID. Requires a compatible external plugin.</summary>
+            BLOSC2 = 32026,
+
             /// <summary>
             /// maximum filter id [value = 65535]
             /// </summary>
@@ -175,6 +199,15 @@ namespace HDF.PInvoke
 
         /// <summary>The filter only uses HDF5 allocation and error-reporting functions permitted during threaded I/O.</summary>
         public const ulong FEAT_FILTER_NO_H5_CALLS = 2;
+
+        /// <summary>Selects entropy coding for <see cref="H5P.set_szip"/>.</summary>
+        public const uint SZIP_EC_OPTION_MASK = 4;
+
+        /// <summary>Selects nearest-neighbor coding for <see cref="H5P.set_szip"/>.</summary>
+        public const uint SZIP_NN_OPTION_MASK = 32;
+
+        /// <summary>Maximum even number of pixels per SZIP block.</summary>
+        public const uint SZIP_MAX_PIXELS_PER_BLOCK = 32;
 
         /// <summary>
         /// Reports that the filter supports encoding data.
@@ -334,15 +367,22 @@ namespace HDF.PInvoke
         public static partial herr_t get_filter_info
             (filter_t filter, ref uint filter_config);
 
-        /// <summary>
-        /// Registers new filter.
-        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_z.html
-        /// </summary>
-        /// <param name="filter_class">A pointer to a buffer for the struct
-        /// containing filter-definition information.</param>
-        /// <returns>Returns a non-negative value if successful; otherwise
-        /// returns a negative value.</returns>
+        /// <summary>Registers a managed filter and retains its callbacks until replacement, unregistration or shutdown.</summary>
+        /// <param name="filter_class">The managed filter definition, including its identifier and transform callback.</param>
+        /// <returns>A nonnegative status on success or a negative status on HDF5 failure.</returns>
         public static herr_t register(ref class_t filter_class) => FilterClassRegistry.Register(ref filter_class);
+
+        /// <summary>Registers a native filter descriptor returned by a trusted HDF5 filter plugin.</summary>
+        /// <param name="filter_class">Pointer to a valid, versioned H5Z_class2_t or H5Z_class3_t descriptor.</param>
+        /// <returns>A nonnegative status on success or a negative status on HDF5 failure.</returns>
+        /// <remarks>
+        /// Verify the plugin type before passing the result of H5PLget_plugin_info. HDF5 borrows the name
+        /// and callbacks. Keep the module loaded until successful unregistration or HDF5 shutdown.
+        /// Registration replaces any previous filter with the same ID. Invalid pointers can crash the process.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The descriptor pointer is null.</exception>
+        /// <exception cref="ArgumentException">The descriptor does not use a supported layout.</exception>
+        public static herr_t register(IntPtr filter_class) => FilterClassRegistry.Register(filter_class);
 
         /// <summary>
         /// Unregisters a filter.

@@ -209,8 +209,14 @@ int main(int argc, char **argv)
     bool thread_safe = false;
     int deflate = H5Zfilter_avail(H5Z_FILTER_DEFLATE);
     int szip = H5Zfilter_avail(H5Z_FILTER_SZIP);
+    unsigned int szip_flags = 0;
+    const unsigned int required = H5Z_FILTER_CONFIG_ENCODE_ENABLED | H5Z_FILTER_CONFIG_DECODE_ENABLED;
+    if (szip <= 0 || H5Zget_filter_info(H5Z_FILTER_SZIP, &szip_flags) < 0 || (szip_flags & required) != required) {
+        fprintf(stderr, "SZIP encoding and decoding are required.\n");
+        return 1;
+    }
     hid_t type = H5LTtext_to_dtype("H5T_STD_I32LE", H5LT_DDL);
-    if (type < 0 || H5Tclose(type) < 0 || H5is_library_threadsafe(&thread_safe) < 0 || deflate < 0 || szip < 0) return 1;
+    if (type < 0 || H5Tclose(type) < 0 || H5is_library_threadsafe(&thread_safe) < 0 || deflate <= 0) return 1;
 #ifdef H5_HAVE_PARALLEL
     const char *mpi = "true";
 #else

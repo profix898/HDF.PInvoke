@@ -103,7 +103,6 @@ cmake @configure
 cmake --build $build --config Release --parallel "$Jobs"
 
 # Windows checkouts may convert these text fixtures to CRLF. The upstream Unix
-
 # palette parser counts the CR as data. Normalize only generated test copies.
 if (-not $IsWindows) {
   foreach ($name in @('earth.pal', 'sepia.pal')) {
@@ -151,12 +150,24 @@ foreach ($library in $libraries) {
   [IO.File]::Copy($library.FullName, (Join-Path $stage $library.Name), $true)
 }
 
+cmake @consumer
+cmake --build $interop --config Release --parallel "$Jobs"
+ctest --test-dir $interop -C Release --output-on-failure '--no-tests=error'
+
+# Stage the plugin separately so a core-only installation never loads or ships it.
+$filterDir = Join-Path $PSScriptRoot "Native/runtimes/$Rid/filters"
+$null = New-Item -ItemType Directory -Force $filterDir
+$pluginName = if ($IsWindows) { 'H5Zzstd.dll' } elseif ($IsMacOS) { 'libH5Zzstd.dylib' } else { 'libH5Zzstd.so' }
+Copy-Item -LiteralPath "$interop/plugin/Release/$pluginName" -Destination $filterDir -Force
+$plugin = Get-Item -LiteralPath "$filterDir/$pluginName"
+(Get-FileHash $plugin.FullName).Hash.ToLowerInvariant() | Set-Content "$filterDir/sha256.txt"
+
 # The newest versioned glibc symbol a library imports is the oldest glibc it can load on.
 $glibc = $null
 if ($Rid -in @('linux-x64', 'linux-arm64')) {
   $glibc = [version]'0.0'
-  foreach ($library in $libraries) {
-    $versions = (env LC_ALL=C readelf --version-info --wide (Join-Path $stage $library.Name)) -join "`n"
+  foreach ($library in ($libraries + $plugin)) {
+    $versions = (env LC_ALL=C readelf --version-info --wide $library.FullName) -join "`n"
     # Reject unrecognized ABI tags before comparing complete numeric versions.
     $requirements = [regex]::Matches($versions, 'Name: GLIBC_(\S+)')
     if ($requirements.Count -eq 0) { throw "No glibc requirements found for $($library.Name)." }
@@ -174,9 +185,6 @@ if ($Rid -in @('linux-x64', 'linux-arm64')) {
   }
 }
 
-cmake @consumer
-cmake --build $interop --config Release --parallel "$Jobs"
-ctest --test-dir $interop -C Release --output-on-failure '--no-tests=error'
 [xml]$pins = Get-Content -LiteralPath "$PSScriptRoot/HDF5.props"
 $zlibLicense = Get-ChildItem -Path "$build/_deps/hdf5_zlib-src/LICENSE*" -File | Select-Object -First 1
 if (-not $zlibLicense) {
@@ -185,7 +193,7 @@ if (-not $zlibLicense) {
 
 # Keep upstream notices intact in the single redistribution license.
 $combined = (Get-Content "$root/LICENSE.txt" -Raw).Replace("`r", '')
-foreach ($license in @("$root/Native/hdf5/LICENSE", $zlibLicense.FullName)) {
+foreach ($license in @("$root/Native/hdf5/LICENSE", $zlibLicense.FullName, "$build/_deps/szip-src/LICENSE.txt")) {
   $notice = (Get-Content -LiteralPath $license -Raw).Replace("`r", '').TrimEnd()
   if (-not $combined.Contains($notice)) {
     throw "Combined LICENSE.txt is missing the full notice from $license"
@@ -198,6 +206,7 @@ $manifest = [ordered]@{
   hdf5Version = $pins.Project.PropertyGroup.Hdf5Version
   hdf5Revision = $pins.Project.PropertyGroup.Hdf5Revision
   zlibRevision = $pins.Project.PropertyGroup.ZlibRevision
+  libaecRevision = $pins.Project.PropertyGroup.LibaecRevision
   configuration = 'Release'
   upstreamTests = @{ passed = $true; expressLevel = $TestExpressLevel }
   glibc = if ($glibc) {

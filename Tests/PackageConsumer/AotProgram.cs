@@ -142,6 +142,14 @@ internal static unsafe class Program
             uint major = 0, minor = 0, patch = 0;
             Check(H5.get_libversion(ref major, ref minor, ref patch));
 
+            uint flags = 0;
+            Check(H5Z.get_filter_info(H5Z.filter_t.SZIP, ref flags));
+            const uint required = H5Z.CONFIG_ENCODE_ENABLED | H5Z.CONFIG_DECODE_ENABLED;
+            if ((flags & required) != required || H5FD.is_ros3_available())
+            {
+                throw new InvalidOperationException("Expected SZIP encoding and decoding and a core without ROS3.");
+            }
+
             if (major != 2 || minor != 3)
             {
                 throw new InvalidOperationException($"Unexpected native HDF5 version {major}.{minor}.{patch}.");

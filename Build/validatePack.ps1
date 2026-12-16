@@ -5,11 +5,14 @@
 Validates the contents of a finished NuGet archive, without relying on staging files.
 .PARAMETER Package
 The NuGet archive to validate.
+.PARAMETER Filters
+Validate the optional Zstandard plugin package and its dependency on the core.
 .PARAMETER RequiredRids
 The exact runtime set expected in the archive. Defaults to all supported platforms.
 #>
 param(
   [Parameter(Mandatory)][string]$Package,
+  [switch]$Filters,
   [string[]]$RequiredRids = @('win-x64', 'win-arm64', 'linux-x64', 'linux-arm64', 'linux-musl-x64', 'linux-musl-arm64', 'osx-arm64')
 )
 
@@ -61,16 +64,18 @@ try {
       $reader.Dispose()
     }
   }
-  foreach ($name in @('lib/net8.0/HDF.PInvoke.dll', 'lib/net8.0/HDF.PInvoke.xml', 'lib/netstandard2.0/HDF.PInvoke.dll', 'lib/netstandard2.0/HDF.PInvoke.xml', 'LICENSE.txt', 'README.md', 'HDF5.png', 'HDF.PInvoke.nuspec',
-      'build/net462/HDF.PInvoke.targets', 'buildTransitive/net462/HDF.PInvoke.targets')) {
+  $id = if ($Filters) { 'HDF.PInvoke.Filters' } else { 'HDF.PInvoke' }
+  $docs = if ($Filters) { "$PSScriptRoot/../AddOns/HDF.PInvoke.Filters" } else { "$PSScriptRoot/.." }
+  foreach ($name in @("lib/net8.0/$id.dll", "lib/net8.0/$id.xml", "lib/netstandard2.0/$id.dll", "lib/netstandard2.0/$id.xml", 'LICENSE.txt', 'README.md', 'HDF5.png', "$id.nuspec",
+      "build/net462/$id.targets", "buildTransitive/net462/$id.targets")) {
     $null = Get-RequiredEntry $name
   }
 
   # Validate NuGet selection metadata as well as the presence of both managed assemblies.
   $version = dotnet msbuild "$PSScriptRoot/../Sources/HDF.PInvoke/HDF.PInvoke.csproj" -nologo -getProperty:PackageVersion | Select-Object -Last 1
-  [xml]$specification = Read-EntryText 'HDF.PInvoke.nuspec'
+  [xml]$specification = Read-EntryText "$id.nuspec"
   $metadata = $specification.package.metadata
-  if ($metadata.id -cne 'HDF.PInvoke' -or $metadata.version -cne $version) {
+  if ($metadata.id -cne $id -or $metadata.version -cne $version) {
     throw 'Wrong package identity or version.'
   }
   if ($metadata.license.type -cne 'file' -or $metadata.license.InnerText -cne 'LICENSE.txt' -or $metadata.readme -cne 'README.md') {
@@ -81,7 +86,14 @@ try {
   if ($frameworks.Count -ne 2 -or @(Compare-Object @('net8.0', '.NETStandard2.0') $frameworks -CaseSensitive).Count -ne 0) {
     throw 'Wrong managed framework groups.'
   }
-  $managed = @('lib/net8.0/HDF.PInvoke.dll', 'lib/net8.0/HDF.PInvoke.xml', 'lib/netstandard2.0/HDF.PInvoke.dll', 'lib/netstandard2.0/HDF.PInvoke.xml')
+  if ($Filters) {
+    foreach ($group in $metadata.dependencies.group) {
+      if (@($group.dependency).Count -ne 1 -or $group.dependency.id -cne 'HDF.PInvoke' -or $group.dependency.version -cne $version) {
+        throw 'Expected a matching HDF.PInvoke dependency for both filter targets.'
+      }
+    }
+  }
+  $managed = @("lib/net8.0/$id.dll", "lib/net8.0/$id.xml", "lib/netstandard2.0/$id.dll", "lib/netstandard2.0/$id.xml")
   foreach ($name in $entries.Keys | Where-Object { $_.StartsWith('lib/') }) {
     if ($name -notin $managed) {
       throw "Unexpected managed asset: $name"
@@ -90,7 +102,7 @@ try {
 
   # MSBuild assets are limited to the .NET Framework native-deployment targets.
   foreach ($name in $entries.Keys | Where-Object { $_ -match '^build(Transitive|MultiTargeting)?/' }) {
-    if ($name -notin @('build/net462/HDF.PInvoke.targets', 'buildTransitive/net462/HDF.PInvoke.targets')) {
+    if ($name -notin @("build/net462/$id.targets", "buildTransitive/net462/$id.targets")) {
       throw "Unexpected build asset: $name"
     }
   }
@@ -99,7 +111,7 @@ try {
   }
   foreach ($name in $managed | Where-Object { $_.EndsWith('.xml') }) {
     [xml]$documentation = Read-EntryText $name
-    if ($documentation.doc.assembly.name -cne 'HDF.PInvoke' -or @($documentation.doc.members.member).Count -eq 0) {
+    if ($documentation.doc.assembly.name -cne $id -or @($documentation.doc.members.member).Count -eq 0) {
       throw "Invalid API documentation: $name"
     }
     $undocumented = $documentation.SelectSingleNode('/doc/members/member[not(summary[normalize-space(.) != "" or *] or inheritdoc)]')
@@ -107,11 +119,11 @@ try {
       throw "Missing API summary in ${name}: $($undocumented.GetAttribute('name'))"
     }
   }
-  $expectedReadme = (Get-Content "$PSScriptRoot/../README.md" -Raw).Replace("`r", '').TrimEnd()
+  $expectedReadme = (Get-Content "$docs/README.md" -Raw).Replace("`r", '').TrimEnd()
   if ((Read-EntryText 'README.md').Replace("`r", '').TrimEnd() -cne $expectedReadme) {
     throw 'Package README differs from the repository guide.'
   }
-  $expectedLicense = (Get-Content "$PSScriptRoot/../LICENSE.txt" -Raw).Replace("`r", '').TrimEnd()
+  $expectedLicense = (Get-Content "$docs/LICENSE.txt" -Raw).Replace("`r", '').TrimEnd()
   if ((Read-EntryText 'LICENSE.txt').Replace("`r", '').TrimEnd() -cne $expectedLicense) {
     throw 'Package license differs from the complete repository license.'
   }
@@ -128,17 +140,33 @@ try {
   }
   foreach ($rid in $RequiredRids) {
     $prefix = "runtimes/$rid/native/"
+    if ($Filters) {
+      $plugin = if ($rid.StartsWith('win-')) { 'H5Zzstd.dll' } elseif ($rid.StartsWith('osx-')) { 'libH5Zzstd.dylib' } else { 'libH5Zzstd.so' }
+      $manifestPath = "manifests/$rid/sha256.txt"
+      $expected = (Read-EntryText $manifestPath).Trim()
+      $stream = (Get-RequiredEntry "$prefix$plugin").Open()
+      try {
+        $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream))
+      } finally { $stream.Dispose() }
+      if ($hash -ne $expected) { throw "Filter hash mismatch: $rid" }
+      foreach ($path in $entries.Keys | Where-Object { $_ -like "runtimes/$rid/*" -or $_ -like "manifests/$rid/*" }) {
+        if ($path -cnotin @("$prefix$plugin", $manifestPath)) { throw "Unexpected filter asset: $path" }
+      }
+      continue
+    }
     $manifestPath = "manifests/$rid/build-info.json"
     $manifest = Read-EntryText $manifestPath | ConvertFrom-Json
     if ($manifest.rid -cne $rid -or $manifest.hdf5Version -ne $pins.Project.PropertyGroup.Hdf5Version -or
-      $manifest.hdf5Revision -ne $pins.Project.PropertyGroup.Hdf5Revision -or $manifest.zlibRevision -ne $pins.Project.PropertyGroup.ZlibRevision) {
+      $manifest.hdf5Revision -ne $pins.Project.PropertyGroup.Hdf5Revision -or
+      $manifest.zlibRevision -ne $pins.Project.PropertyGroup.ZlibRevision -or
+      $manifest.libaecRevision -ne $pins.Project.PropertyGroup.LibaecRevision) {
       throw "Wrong source pin: $rid"
     }
     if (![object]::Equals($manifest.upstreamTests.passed, $true) -or $manifest.upstreamTests.expressLevel -notin @(0, 1)) {
       throw "Unverified native suite: $rid"
     }
     foreach ($feature in @('highLevel', 'deflate', 'threadSafe', 'mpi', 'szip')) {
-      $expected = $feature -in @('highLevel', 'deflate')
+      $expected = $feature -in @('highLevel', 'deflate', 'szip')
       if (![object]::Equals($manifest.features.$feature, $expected)) {
         throw "Unexpected native feature $feature for $rid (expected $expected)."
       }
@@ -185,7 +213,7 @@ try {
       }
     }
   }
-  Write-Information "PASS: NuGet archive contains verified managed assets and exactly $($RequiredRids.Count) native runtimes" -InformationAction Continue
+  Write-Information "PASS: $id archive contains verified managed assets and exactly $($RequiredRids.Count) native runtimes" -InformationAction Continue
 } finally {
   $archive.Dispose()
 }

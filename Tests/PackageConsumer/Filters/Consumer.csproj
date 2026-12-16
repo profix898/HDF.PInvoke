@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copied into an isolated consumer directory. Exercise transitive restore of the core package. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="'$(FilterFramework)' != ''">$(FilterFramework)</TargetFramework>
+    <DefineConstants Condition="'$(LegacyFilters)' == 'true'">$(DefineConstants);LEGACY_FILTERS</DefineConstants>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LegacyFilters)' != 'true'">
+    <PackageReference Include="HDF.PInvoke.Filters" Version="[$(FilterVersion)]" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(LegacyFilters)' == 'true'">
+    <PackageReference Include="HDF.PInvoke.Filters" Version="[$(FilterVersion)]" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
+    <PackageReference Include="HDF.PInvoke" Version="[$(FilterVersion)]" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
+    <Reference Include="HDF.PInvoke.Filters" HintPath="$(PkgHDF_PInvoke_Filters)/lib/netstandard2.0/HDF.PInvoke.Filters.dll" />
+    <Reference Include="HDF.PInvoke" HintPath="$(PkgHDF_PInvoke)/lib/netstandard2.0/HDF.PInvoke.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

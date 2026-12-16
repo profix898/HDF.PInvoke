@@ -3513,10 +3513,8 @@ namespace HDF.PInvoke
         /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_p.html
         /// </summary>
         /// <param name="plist">Dataset creation property list identifier.</param>
-        /// <param name="options_mask">A bit-mask conveying the desired SZIP
-        /// options.</param>
-        /// <param name="pixels_per_block">The number of pixels or data
-        /// elements in each data block.</param>
+        /// <param name="options_mask">Choose <see cref="H5Z.SZIP_EC_OPTION_MASK"/> or <see cref="H5Z.SZIP_NN_OPTION_MASK"/>.</param>
+        /// <param name="pixels_per_block">An even number from 2 through <see cref="H5Z.SZIP_MAX_PIXELS_PER_BLOCK"/>, no larger than the chunk's element count.</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_szip"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

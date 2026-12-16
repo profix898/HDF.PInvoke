@@ -10,6 +10,10 @@
     <File Path="Docs/MIGRATION.md" />
     <File Path="Docs/RELEASE_NOTES.md" />
   </Folder>
+  <Folder Name="/AddOns/">
+    <File Path="AddOns/README.md" />
+    <Project Path="AddOns/HDF.PInvoke.Filters/HDF.PInvoke.Filters.csproj" />
+  </Folder>
   <Folder Name="/Sources/">
     <Project Path="Sources/HDF.PInvoke/HDF.PInvoke.csproj" />
   </Folder>
@@ -27,6 +31,7 @@
   <Folder Name="/Build/">
     <File Path="Build/benchmark.ps1" />
     <File Path="Build/HDF5.props" />
+    <File Path="Build/Package.props" />
     <File Path="Build/writeApiCoverage.ps1" />
     <File Path="Build/buildNative.ps1" />
     <File Path="Build/testManaged.ps1" />
@@ -47,6 +52,7 @@
     <File Path="Native/ErrorMessage.c" />
     <File Path="Native/Version.rc.in" />
     <File Path="Build/testPack.ps1" />
+    <File Path="Build/testFilters.ps1" />
     <File Path="Native/HDF5Options.cmake" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />

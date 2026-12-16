@@ -9,6 +9,7 @@ For reproducible performance comparisons across package versions, managed target
 | Path | Purpose |
 | --- | --- |
 | `Sources/HDF.PInvoke` | Signed net8.0 and netstandard2.0 bindings and NuGet package |
+| [`AddOns`](../AddOns/README.md) | Optional Zstandard package and a separate ROS3 project excluded from the build |
 | `Tests/HDF.PInvoke.Tests` | Integration tests against real native HDF5 |
 | `Tests/HDF.PInvoke.Smoke` | Managed export, ABI, loading and plugin-context checks |
 | `Native/hdf5` | Unmodified official source submodule |
@@ -16,7 +17,7 @@ For reproducible performance comparisons across package versions, managed target
 | `Native/Tests` | Header-derived ABI probe and incompatible-version fixture |
 | `Tools/BindingGenerator` | Compiler-hosted incremental generation of legacy bindings |
 | `Tests/BindingGenerator.Tests` | Source transformations, diagnostics and incremental-generation regressions |
-| `Build/HDF5.props` | Pinned HDF5 and zlib versions/revisions |
+| `Build/HDF5.props` | Pinned HDF5, zlib and libaec versions/revisions |
 | `Build/Native` | Ignored native build, install and runtime outputs |
 | `Build/Artifacts` | Ignored test results, packages and consumer deployments |
 
@@ -48,11 +49,49 @@ Before binding globals, the loader checks that the native library reports HDF5 2
 
 ## Native assets and platform constraints
 
-The package supplies shared core and high-level libraries with statically linked zlib. Canonical names are `hdf5.dll` / `hdf5_hl.dll`, `libhdf5.so` / `libhdf5_hl.so`, and `libhdf5.dylib` / `libhdf5_hl.dylib`. Unix and macOS builds set `CMAKE_PLATFORM_NO_VERSIONED_SONAME=ON` so each platform emits a single unversioned shared library per target without duplicate versioned symlink copies or dual-SONAME loading.
+The package supplies shared core and high-level libraries with statically linked zlib and libaec. Both Deflate and SZIP support encoding and decoding without a separate plugin. Canonical names are `hdf5.dll` / `hdf5_hl.dll`, `libhdf5.so` / `libhdf5_hl.so`, and `libhdf5.dylib` / `libhdf5_hl.dylib`. Unix and macOS builds set `CMAKE_PLATFORM_NO_VERSIONED_SONAME=ON` so each platform emits a single unversioned shared library per target without duplicate versioned symlink copies or dual-SONAME loading.
 
 Linux glibc artifacts are built with GCC inside the prebuilt PyPA manylinux_2_28 images and load on glibc 2.28 or later; `buildNative.ps1` records the newest glibc symbol version the libraries import and rejects anything above that baseline, and packing rejects runtimes without such a record. Alpine 3.24 builds provide `linux-musl-x64` and `linux-musl-arm64`; neither Linux variant is an Android build. macOS ARM64 uses deployment target 13.0; Windows needs the Microsoft Visual C++ v14 Redistributable for the process architecture, at least as recent as the MSVC toolset used for the native build. Visual Studio 2026 builds use the dynamic C runtime (`/MD`); the redistributable is installed separately. See the [version table and runtime downloads](../README.md#versioning-and-file-compatibility). Native dependencies must match the process architecture. Mobile targets are outside the supported matrix.
 
-The build intentionally disables MPI, SZIP/libaec, ROS3, HDFS and the C++/Fortran/Java bindings. Thread safety is disabled because upstream does not support the high-level/thread-safe combination without an unsupported-build override. Applications must serialize calls across all users of the library in a process. Internal thread support is enabled for the HDF5 2.3 worker pool. A private native build needs that option to use the thread-control APIs. Calling one of those APIs when its native export is absent throws `PlatformNotSupportedException`. To advertise a filter’s capabilities, select `H5Z.CLASS_T_VERS_3` and set `feature_flags` only for guarantees the callback actually provides. Older filter class versions use zero flags.
+The build intentionally disables MPI, ROS3, HDFS and the C++/Fortran/Java bindings. Thread safety is disabled because upstream does not support the high-level/thread-safe combination without an unsupported-build override. Applications must serialize calls across all users of the library in a process. Internal thread support is enabled for the HDF5 2.3 worker pool. A private native build needs that option to use the thread-control APIs. Calling one of those APIs when its native export is absent throws `PlatformNotSupportedException`. To advertise a filter’s capabilities, select `H5Z.CLASS_T_VERS_3` and set `feature_flags` only for guarantees the callback actually provides. Older filter class versions use zero flags.
+
+### External filter plugins
+
+Install [HDF.PInvoke.Filters](../AddOns/HDF.PInvoke.Filters/README.md) for Zstandard. Use `Zstandard.Register()` before reading or `Zstandard.SetFilter(dcpl)` to register and configure compression for writes. The add-on resolves the plugin from the package’s native assets and retains the module across HDF5 shutdown. Register it again before reading after a shutdown.
+
+Deflate and SZIP work out of the box. The remaining compression IDs in `H5Z.filter_t` include [registered HDF5 plugin IDs](https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md) for Zstandard, LZ4, LZF, Blosc, Blosc2, Bitshuffle, ZFP and SZ. An ID identifies the on-disk filter. For example, a Blosc2 pipeline that uses Zstd internally still requires the Blosc2 plugin.
+
+HDF5 can discover native plugins in a trusted directory added with `H5PL.prepend(absoluteDirectory)` or configured through `HDF5_PLUGIN_PATH`. Only use directories whose contents you control. HDF5 loads executable code from them. Call `H5Z.filter_avail` to check availability and `H5Z.get_filter_info` to check the encoder and decoder separately. A reader needs the same filters used for each stored chunk.
+
+For example, after configuring discovery, enable Zstandard level 3 on a chunked dataset creation property list.
+
+```csharp
+const H5Z.filter_t zstd = H5Z.filter_t.ZSTD;
+uint capabilities = 0;
+if (H5Z.filter_avail(zstd) <= 0 ||
+    H5Z.get_filter_info(zstd, ref capabilities) < 0 ||
+    (capabilities & H5Z.CONFIG_ENCODE_ENABLED) == 0)
+{
+    throw new InvalidOperationException("A Zstandard encoder is required.");
+}
+
+if (H5P.set_filter(dcpl, zstd, H5Z.FLAG_MANDATORY, (IntPtr)1, new uint[] { 3 }) < 0)
+{
+    throw new InvalidOperationException("Cannot configure Zstandard compression.");
+}
+```
+
+For explicit registration, load HDF5 first and then load the trusted plugin by absolute path. Its architecture, HDF5 ABI and native dependencies must match the selected core. On musl, an absolute path used by the wrapper may not satisfy the plugin’s dependency on `libhdf5.so` by name. Deploy the plugin alongside the same core with a relative `$ORIGIN` runpath. Verify that `H5PLget_plugin_type()` returns `H5PL.type_t.TYPE_FILTER` (value zero) and that the versioned descriptor returned by `H5PLget_plugin_info()` has the expected filter ID. Pass that descriptor to `H5Z.register(IntPtr)`.
+
+Registration is global to the loaded HDF5 instance. A successful registration replaces an existing filter with the same ID. HDF5 copies the descriptor and borrows its name and function pointers. Keep the module loaded until all affected datasets are closed and `H5Z.unregister` succeeds, or until `H5.close()` succeeds. If unregistration fails, keep the module loaded. Register again after reopening the library. For managed callbacks use `H5Z.register(ref H5Z.class_t)` so the wrapper retains the delegates.
+
+### Using a private ROS3 build
+
+The read-only S3 driver is compiled into HDF5. To use it, build the core and high-level libraries together with the AWS dependencies and pass `-DHDF5_ENABLE_ROS3_VFD=ON` after the initial CMake cache argument. Call `NativeDependencies.Configure(absoluteDirectory)` before any other HDF5 call, including `H5FD.is_ros3_available()`. The probe loads the selected core and checks for the driver without contacting S3. All property lists and file handles must belong to this same HDF5 instance.
+
+On either managed target, initialize `H5FD.ros3_fapl_t` with `version = H5FD.CURR_ROS3_FAPL_T_VERSION` and leave `authenticate` at zero for anonymous reads. Pass the structure by reference to `H5P.set_fapl_ros3` on a fresh `H5P.FILE_ACCESS` list. Set any endpoint, session token or block cache options on that list before passing it to `H5F.open` with `H5F.ACC_RDONLY`. Check every return value and close the file and property list. Missing driver exports throw `PlatformNotSupportedException`.
+
+Treat the configuration, property list copies and token buffers as credentials. The getters return null-terminated UTF-8 bytes and can truncate to the supplied buffer. Allocate `H5FD.ROS3_MAX_SECRET_TOK_LEN + 1` bytes for a token. The wrapper returns a negative status for an unset token and rejects replacing an existing token. Use a fresh list when rotating credentials. To run the offline property-list tests against a private build, set `HDF5_NATIVE_PATH` to its absolute library directory and `HDF5_TEST_ROS3=1`, then run `dotnet test Tests/HDF.PInvoke.Tests --filter FullyQualifiedName~Ros3Tests`.
 
 ## ABI and marshalling rules
 
@@ -125,7 +164,7 @@ The integration suite exercises actual native calls, Unicode data, callbacks and
 
 ### Process-wide state and stress tests
 
-The modern and legacy test scripts launch separate processes for HDF5 shutdown registration, free-list limits, datatype locking and converter registration. These settings can outlive individual files or cannot be undone. The SZIP check verifies that a failed filter request leaves existing filters usable with the bundled libraries.
+The modern and legacy test scripts launch separate processes for HDF5 shutdown registration, free-list limits, datatype locking and converter registration. These settings can outlive individual files or cannot be undone. SZIP tests verify compression and persisted reads with entropy coding and nearest-neighbor coding. They also check that invalid block sizes leave existing filters usable.
 
 Set `HDF5_STRESS=1` before running `./Build/testManaged.ps1` and `./Build/testLegacy.ps1` with the appropriate `-Rid`. For Alpine, use `HDF5_STRESS=1 bash Build/Alpine/runAlpine.sh build`. In GitHub Actions, enable the **stress** option when starting the build manually.
 
@@ -148,15 +187,19 @@ After collecting verified native assets for all seven default runtime identifier
 ```powershell
 ./Build/pack.ps1
 ./Build/testPack.ps1 -Rid win-x64
+./Build/testFilters.ps1 -Rid win-x64
 ```
 
-The packaging script checks successful full or exhaustive upstream testing, source pins, file hashes, canonical libraries and licenses. The package includes `README.md` and the combined `LICENSE.txt` at its root; contributor documentation stays in the repository. Native runtime artifacts carry the same combined license once at their root, outside the platform directories. Native builds verify that it contains the full upstream HDF5 and zlib notices. `-RequiredRids` allows an explicitly limited local test package; CI requires all seven targets. Use this script rather than bypassing validation with a direct pack command.
+`Build/pack.ps1` produces separate core and Filters packages and companion symbols. `Build/Package.props` keeps versions and signing settings aligned. Only Filters includes the Zstandard plugin and its per-platform SHA-256 manifest. `Build/testFilters.ps1` tests compression and reopening files after HDF5 shutdown in clean consumer applications. Alpine runs the equivalent checks in the consumer container.
+
+The packaging script checks successful full or exhaustive upstream testing, source pins, file hashes, canonical libraries and licenses. The package includes `README.md` and the combined `LICENSE.txt` at its root; contributor documentation stays in the repository. Native runtime artifacts carry the same combined license once at their root, outside the platform directories. Native builds verify that it contains the full upstream HDF5, zlib and libaec notices. `-RequiredRids` allows an explicitly limited local test package; CI requires all seven targets. Use this script rather than bypassing validation with a direct pack command.
 
 For a local Windows-only build, explicitly select the runtime you have built:
 
 ```powershell
 ./Build/pack.ps1 -RequiredRids win-x64
 ./Build/testPack.ps1 -Rid win-x64
+./Build/testFilters.ps1 -Rid win-x64
 ```
 
 This produces a partial package for local verification, not the all-platform release artifact. If multiple verified runtimes are staged, pass their identifiers as a PowerShell array to `-RequiredRids`.
@@ -167,7 +210,7 @@ The package consumer uses an isolated NuGet cache and an actual PackageReference
 
 Protect the `v*` tag namespace and restrict tag creation to release maintainers. Set the project version, add a matching `## X.Y.Z` section for its numeric prefix to [the release notes](RELEASE_NOTES.md) and review the pinned native dependencies. The assembly version stays at `X.Y.0.0` for the release family. Tag the reviewed commit with `v` followed by the full NuGet package version. The file version uses only the numeric prefix. The informational version includes the complete package version and commit SHA. Branch pushes, pull requests and manual runs only build and validate artifacts.
 
-The tag workflow uses the package and symbols that passed the seven-platform matrix. It checks the repository, commit, version, native manifests and portable symbols before staging the release. The release job verifies checksums, requests GitHub build provenance, uploads to a draft, downloads and compares the assets, and checks the tag again before publication. Download the package, symbols, SPDX component inventory, native build manifests and `SHA256SUMS` together to run `sha256sum --check SHA256SUMS`. The inventory records dependency versions and source revisions. It does not establish whether a security advisory applies to a particular build.
+The tag workflow uses both packages and their symbols that passed the seven-platform matrix. It checks the repository, commit, version, native manifests and portable symbols before staging the release. The release job verifies checksums, requests GitHub build provenance, uploads to a draft, downloads and compares the assets, and checks the tag again before publication. Download both packages, both symbol archives, SPDX component inventory, native build manifests and `SHA256SUMS` together to run `sha256sum --check SHA256SUMS`. The inventory records dependency versions and source revisions. It does not establish whether a security advisory applies to a particular build.
 
 Rehearse the checks from the checkout that produced the package. For a partial local build, pass the same `-RequiredRids` array used for packing.
 
@@ -186,7 +229,7 @@ Enable the job in a reviewed change that restricts it to the authorized reposito
 
 ## Updating dependencies
 
-Update the `Native/hdf5` gitlink and `Build/HDF5.props` together. Update the exact native version required by `Native/Tests/CMakeLists.txt` and review the loader's accepted version family. Re-audit signatures, enums, exported globals and structures against the new headers; a successful compile is insufficient. Review zlib revision changes and bundled license notices as well.
+Update the `Native/hdf5` gitlink and `Build/HDF5.props` together. Update the exact native version required by `Native/Tests/CMakeLists.txt` and review the loader's accepted version family. Re-audit signatures, enums, exported globals and structures against the new headers; a successful compile is insufficient. Review zlib and libaec revision changes and bundled license notices as well.
 
 Managed dependency versions live in `Directory.Packages.props`. Regenerate and review lock files after intentional dependency changes. Re-run native, managed and clean package-consumer tests before proposing a release.
 
@@ -228,4 +271,4 @@ Use short comments to explain interop constraints and non-obvious decisions. Hel
 
 `Build/validatePack.ps1` checks the completed archive for the exact requested runtime and manifest sets (`runtimes/<rid>/native/` containing only native shared libraries and `manifests/<rid>/build-info.json` holding verification metadata), the exact managed framework groups, parseable XML API documentation, matching package metadata and README, native source pins, full-suite test records, native hashes and the combined root license. `Build/testPackValidation.ps1` checks rejection of missing managed/native/manifest/license files, altered licenses, duplicate runtime licenses, extra documentation, corrupt API documentation and README, incorrect framework or license metadata, unexpected managed assets, corrupt libraries, extra RIDs, unverified runtime or manifest files, wrong source pins and failed test records. A local `-RequiredRids` selection excludes other staged supported RIDs consistently on every operating system. `Build/testPackSelection.ps1` switches repeatedly between partial and combined packages to detect stale incremental-pack output; the project tracks the RID/file selection as a pack input.
 
-Clean consumers map `HDF.PInvoke` exclusively to the local candidate feed and use isolated caches. They reopen and read a compressed UTF-8-named dataset written with `H5DO.append`, exercising both libraries and zlib, then check load contexts and shutdown ordering in separate processes. GitHub Actions keeps `nuget-packages-candidate` separate from the final `nuget-packages` artifact; the final job depends on all seven consumer checks and validates the archive again.
+Clean consumers map `HDF.PInvoke` and `HDF.PInvoke.Filters` exclusively to the local candidate feed and use isolated caches. They reopen and read a compressed UTF-8-named dataset written with `H5DO.append`, exercising both libraries and zlib, then check load contexts and shutdown ordering in separate processes. GitHub Actions keeps `nuget-packages-candidate` separate from the final `nuget-packages` artifact; the final job depends on all seven consumer checks and validates the archive again.

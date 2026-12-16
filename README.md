@@ -85,7 +85,9 @@ HDF5 2.3 also supports experimental internal worker threads for eligible chunked
 
 **Single-writer/multiple-reader (SWMR) is available in this build.** It coordinates one writer process and multiple reader processes accessing the same file. Create groups/datasets before starting SWMR writing, use 1.10-or-newer format bounds, call `H5F.start_swmr_write`, open readers with `H5F.ACC_SWMR_READ`, and use writer flushes/reader refreshes to publish and observe changes. SWMR has operation/datatype restrictions and requires appropriate filesystem write semantics. It does not make concurrent calls within one process safe. See the [upstream SWMR guide](https://portal.hdfgroup.org/documentation/hdf5/latest/_s_w_m_r_t_n.html).
 
-**zlib/Deflate is included**, statically linked into native HDF5. SZIP is a separate optional filter; its open-source implementation is libaec. SZIP/libaec is not bundled, so datasets compressed with that filter need a compatible build or filter implementation before their data can be read. See [HDF5 compression documentation](https://support.hdfgroup.org/documentation/hdf5/latest/_comp_t_s.html).
+**Deflate (zlib) and SZIP (libaec)** are built into the native libraries. HDF5 automatically decompresses datasets that use either filter. To write SZIP-compressed data, set a chunk layout with `H5P.set_chunk`, then call `H5P.set_szip(dcpl, H5Z.SZIP_NN_OPTION_MASK, 8)` on the same dataset creation property list. Other readers need an SZIP decoder, even when you use older file format bounds. See [HDF5 compression documentation](https://support.hdfgroup.org/documentation/hdf5/latest/_comp_t_s.html).
+
+**Zstandard (Zstd)** is available through the optional [HDF.PInvoke.Filters](AddOns/HDF.PInvoke.Filters/README.md) NuGet package. Call `HDF.PInvoke.Filters.Zstandard.Register()` before reading Zstd datasets. For writes, call `HDF.PInvoke.Filters.Zstandard.SetFilter(dcpl, level: 3)` after configuring chunking. Check for a negative return value in either case. Other filters, including LZ4 and Blosc2, require [external HDF5 plugins](Docs/ADVANCED.md#external-filter-plugins).
 
 ## Versioning and file compatibility
 
@@ -138,4 +140,4 @@ For a private native installation, call `NativeDependencies.Configure(absoluteDi
 
 HDF.PInvoke is licensed under the terms in [LICENSE.txt](LICENSE.txt), which identifies the [3-clause BSD license](https://opensource.org/license/bsd-3-clause). Preserve the copyright notices, conditions and disclaimers when redistributing source or binaries.
 
-Bundled native HDF5 and zlib libraries retain their respective license terms. The complete HDF.PInvoke, HDF5 and zlib notices are combined in the repository and package root `LICENSE.txt`.
+Bundled HDF5, zlib and libaec libraries retain their respective license terms. The complete HDF.PInvoke, HDF5, zlib and libaec notices are combined in the repository and package root `LICENSE.txt`.

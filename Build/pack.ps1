@@ -28,7 +28,8 @@ foreach ($rid in $RequiredRids) {
   $dir = Join-Path $PSScriptRoot "Native/runtimes/$rid/native"
   $manifest = Get-Content "$dir/build-info.json" -Raw | ConvertFrom-Json
   if ($manifest.rid -ne $rid -or $manifest.hdf5Revision -ne $pins.Project.PropertyGroup.Hdf5Revision -or
-    $manifest.zlibRevision -ne $pins.Project.PropertyGroup.ZlibRevision) {
+    $manifest.zlibRevision -ne $pins.Project.PropertyGroup.ZlibRevision -or
+    $manifest.libaecRevision -ne $pins.Project.PropertyGroup.LibaecRevision) {
     throw "Wrong native source revision for $rid"
   }
   if ($manifest.upstreamTests.passed -ne $true -or $manifest.upstreamTests.expressLevel -notin @(0, 1)) {
@@ -63,3 +64,7 @@ $version = dotnet msbuild "$root/Sources/HDF.PInvoke/HDF.PInvoke.csproj" -nologo
 
 $package = "$PSScriptRoot/Artifacts/packages/HDF.PInvoke.$version.nupkg"
 & "$PSScriptRoot/validatePack.ps1" -Package $package -RequiredRids $RequiredRids
+
+# Keep the plugin optional at restore time and verify it independently of the core assets.
+dotnet pack "$root/AddOns/HDF.PInvoke.Filters/HDF.PInvoke.Filters.csproj" -c Release -o "$PSScriptRoot/Artifacts/packages" '-p:RestoreLockedMode=true' "-p:RequiredNativeRids=$ridProperty"
+& "$PSScriptRoot/validatePack.ps1" -Filters -Package "$PSScriptRoot/Artifacts/packages/HDF.PInvoke.Filters.$version.nupkg" -RequiredRids $RequiredRids
