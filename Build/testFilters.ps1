@@ -10,12 +10,18 @@ $PSNativeCommandUseErrorActionPreference = $true
 $version = dotnet msbuild "$PSScriptRoot/../AddOns/HDF.PInvoke.Filters" -nologo -getProperty:PackageVersion | Select-Object -Last 1
 $feed = [Security.SecurityElement]::Escape("$PSScriptRoot/Artifacts/packages")
 $work = Join-Path $PSScriptRoot "Artifacts/filter-consumer/$Rid/$([guid]::NewGuid().ToString('N'))"
+
 $scenarios = @('modern', 'legacy', 'aot')
-if ($IsWindows -or $Rid -eq 'linux-x64') { $scenarios += 'framework' }
+if ($IsWindows -or $Rid -eq 'linux-x64') { $scenarios += 'net472' }
+if ($Rid -eq 'win-x64') { $scenarios += @('net461', 'net461-rid', 'net462') }
+
 $saved = $env:HDF5_NATIVE_PATH
 try {
   $env:HDF5_NATIVE_PATH = $null
   foreach ($scenario in $scenarios) {
+    $isFramework = $scenario.StartsWith('net4')
+    $explicitRid = $scenario.EndsWith('-rid')
+
     $dir = New-Item -ItemType Directory -Force "$work/$scenario"
     Copy-Item "$PSScriptRoot/../Tests/PackageConsumer/Filters/Consumer.csproj", "$PSScriptRoot/../Tests/PackageConsumer/Filters/Program.cs" -Destination $dir
     @"
@@ -31,17 +37,36 @@ try {
   </packageSourceMapping>
 </configuration>
 "@ | Set-Content "$dir/NuGet.Config"
+
     $options = @("-p:FilterVersion=$version", "-p:RestorePackagesPath=$work/packages", "-p:RestoreConfigFile=$dir/NuGet.Config")
-    if ($scenario -eq 'framework') {
+    if ($isFramework) {
       $platform = if ($Rid -eq 'win-arm64') { 'ARM64' } else { 'x64' }
-      $options += @('-p:FilterFramework=net472', '-p:RuntimeIdentifier=', "-p:PlatformTarget=$platform")
+      $framework = $scenario.Split('-')[0]
+      $options += @("-p:FilterFramework=$framework", "-p:PlatformTarget=$platform")
+
+      # Clear the inferred Windows RID in scenarios that exercise the package copy targets.
+      if ($explicitRid) {
+        $options += @('-r', $Rid)
+      } else {
+        $options += '-p:RuntimeIdentifier='
+      }
     } else {
       $options += @('-r', $Rid)
       if ($scenario -eq 'legacy') { $options += '-p:LegacyFilters=true' }
       if ($scenario -eq 'aot') { $options += @('-p:PublishAot=true', '-p:DefineConstants=NATIVE_AOT') }
     }
+
     dotnet publish "$dir/Consumer.csproj" -c Release -o "$dir/out" @options
-    if ($scenario -eq 'framework' -and $IsLinux) {
+
+    # A direct Filters reference must also deploy the transitive core in the expected layout.
+    if ($isFramework -and $IsWindows) {
+      $native = if ($explicitRid) { "$dir/out" } else { "$dir/out/runtimes/$Rid/native" }
+      foreach ($file in 'hdf5.dll', 'hdf5_hl.dll', 'H5Zzstd.dll') {
+        if (!(Test-Path "$native/$file")) { throw "$scenario failed to deploy $file." }
+      }
+    }
+
+    if ($isFramework -and $IsLinux) {
       mono "$dir/out/Consumer.exe"
     } elseif ($scenario -in @('modern', 'legacy')) {
       dotnet "$dir/out/Consumer.dll"

@@ -4,12 +4,16 @@ The `netstandard2.0` assembly provides the HDF.PInvoke API to runtimes that cann
 
 ## .NET Framework applications
 
-Use an SDK-style project with PackageReference. The validated Windows configuration targets .NET Framework 4.7.2 and runs on the installed .NET Framework 4.8 family runtime on Windows x64 or ARM64. For native ARM64 execution, use an ARM64 platform target with the .NET Framework 4.8.1 runtime. An AnyCPU executable without an ARM64 preference in its application manifest normally runs under x64 emulation on Windows ARM64 and needs the x64 native libraries. For x64, use the following project and publish with the matching runtime identifier. Replace `PACKAGE_VERSION` with the complete version of the package you downloaded.
+Use an SDK-style project with PackageReference. Both `HDF.PInvoke` and `HDF.PInvoke.Filters` support application targets starting at .NET Framework 4.6.1 (`net461`). NuGet selects the `netstandard2.0` assembly from each package. For new projects, [Microsoft recommends targeting 4.7.2 or later](https://learn.microsoft.com/en-us/dotnet/standard/net-standard) when consuming .NET Standard 2.0 libraries.
+
+Windows x64 package consumers target `net461`, `net462` and `net472`. The full Framework integration suite targets `net462` and `net472`. These tests run on the installed .NET Framework 4.8 family runtime. They verify compatibility with projects targeting 4.6.1 but do not establish that the original 4.6.1 runtime can run those projects.
+
+For native ARM64 execution, use an ARM64 platform target with the .NET Framework 4.8.1 runtime. An AnyCPU executable without an ARM64 preference in its application manifest normally runs under x64 emulation on Windows ARM64 and needs the x64 native libraries. For x64, use the following project and publish with the matching runtime identifier. Replace `PACKAGE_VERSION` with the complete version of the package you downloaded.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
+    <TargetFramework>net461</TargetFramework>
     <OutputType>Exe</OutputType>
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
@@ -23,7 +27,7 @@ Use an SDK-style project with PackageReference. The validated Windows configurat
 dotnet publish -c Release -r win-x64
 ```
 
-Projects that do not set a runtime identifier, such as AnyCPU applications, class libraries and test projects, are covered by the package's `build/net462` and `buildTransitive/net462` targets: they copy the native libraries for the specified Windows platform target (both Windows architectures for AnyCPU) to `runtimes/<rid>/native` in the output directory, where the loader probes for them. When cross-building without a RID, set `HdfPInvokeNativePlatform` to `Windows` or `Linux` to select the destination OS. Set `HdfPInvokeCopyNativeRuntimes` to `false` to deploy the libraries yourself. On Linux, a Framework build without a RID stages the packaged Linux runtimes for standalone Mono. An AnyCPU process must still run as 64-bit; disable `Prefer32Bit` in non-SDK projects.
+Projects that do not set a runtime identifier, such as AnyCPU applications, class libraries and test projects, are covered by the package's `build/net461` and `buildTransitive/net461` targets: they copy the native libraries for the specified Windows platform target (both Windows architectures for AnyCPU) to `runtimes/<rid>/native` in the output directory, where the loader probes for them. When cross-building without a RID, set `HdfPInvokeNativePlatform` to `Windows` or `Linux` to select the destination OS. Set `HdfPInvokeCopyNativeRuntimes` to `false` to deploy the libraries yourself. On Linux, a Framework build without a RID stages the packaged Linux runtimes for standalone Mono. An AnyCPU process must still run as 64-bit; disable `Prefer32Bit` in non-SDK projects.
 
 .NET 5–7 are outside the supported runtime matrix. NuGet selects the legacy assembly for these targets. On .NET 6 and 7, explicitly naming `CLong` or `CULong` can produce CS0433 because both the framework and this legacy assembly define them.
 
@@ -146,7 +150,7 @@ The loader lock makes configuration and first loading consistent. It does not ma
 
 ### C long and Windows structure layouts
 
-The legacy assembly exposes [CLong](../Sources/HDF.PInvoke/Interop/Legacy/CLong.cs) and [CULong](../Sources/HDF.PInvoke/Interop/Legacy/CULong.cs) in the `System.Runtime.InteropServices` namespace with the exact constructor, `IntPtr`/`UIntPtr` `Value` property and `IEquatable<T>` signatures of .NET 8, while the modern `net8.0` assembly forwards both types via `[TypeForwardedTo]` to the runtime's built-in definitions. This allows `.NET Standard 2.0` libraries referencing `HDF.PInvoke` to load cleanly on `.NET 8+` without type mismatches, while remaining compatible with `.NET Framework 4.7.2+` and standalone Mono. These legacy polyfills are compatibility representations for the structures used here, not a general runtime intrinsic for arbitrary P/Invoke declarations on legacy runtimes.
+The legacy assembly exposes [CLong](../Sources/HDF.PInvoke/Interop/Legacy/CLong.cs) and [CULong](../Sources/HDF.PInvoke/Interop/Legacy/CULong.cs) in the `System.Runtime.InteropServices` namespace with the exact constructor, `IntPtr`/`UIntPtr` `Value` property and `IEquatable<T>` signatures of .NET 8, while the modern `net8.0` assembly forwards both types via `[TypeForwardedTo]` to the runtime's built-in definitions. This allows `.NET Standard 2.0` libraries referencing `HDF.PInvoke` to load cleanly on `.NET 8+` without type mismatches, while remaining compatible with applications targeting .NET Framework 4.6.1 or later and standalone Mono. These legacy polyfills are compatibility representations for the structures used here, not a general runtime intrinsic for arbitrary P/Invoke declarations on legacy runtimes.
 
 On 64-bit legacy runtimes, `CLong` stores a pointer-sized (`IntPtr`) 8-byte value while validating the 32-bit C `long` range on Windows. Passing the public metadata-cache structure directly on legacy Windows would therefore give native code incorrect field offsets after its 32-bit `long` field. The generator creates `H5AC.WindowsCacheConfig` with the native Windows field widths and fixed trace-file-name buffer, plus conversion methods. The generated `H5F.get_mdc_config`, `H5F.set_mdc_config`, `H5P.get_mdc_config` and `H5P.set_mdc_config` forwarders select this bridge on Windows; Unix calls and modern `.NET 8+` calls use the shared structure directly.
 
@@ -224,12 +228,12 @@ Validation covers distinct failure classes:
 | --- | --- |
 | [Generator regression checks](../Tests/BindingGenerator.Tests) | Preserve marshalling contracts and metadata; validate source diagnostics, cancellation, input removal, stable output names and incremental caching |
 | Shared integration suite with `HdfLegacy=true` | Exercise the actual .NET Standard assembly against native HDF5, including metadata-cache conversions, UTF-8 strings and callback lifetimes |
-| Windows net472 execution | Exercise legacy CLR marshalling on the installed .NET Framework 4.8 runtime |
+| Windows x64 net462 and net472 execution | Exercise legacy CLR marshalling on the installed .NET Framework 4.8 runtime |
 | Header-derived ABI and export checks | Compare native structure sizes/offsets with the layouts actually used by bridges, and verify imported symbols through legacy metadata |
 | Separate-process loader scenarios | Check first-use ordering, path failures, retry of direct initialization, version rejection, globals, load contexts and shutdown behavior |
-| Clean package consumers | Verify NuGet asset selection, native deployment, compression, core/high-level integration and both managed implementations |
+| Windows x64 package consumers (`net461`, `net462`, `net472`) | Verify direct and transitive references, native deployment with and without a RID, dataset and attribute I/O, UTF-8, callbacks, Deflate, SZIP and Zstandard |
 
-The [legacy test script](../Build/testLegacy.ps1) first runs the generator regression suite, then runs the shared integration suite against `netstandard2.0`, adds a net472 run on Windows x64, and checks loader behavior in separate processes. `-SkipAbi` is available only for local reuse of previously validated native binaries. The native upstream suite validates HDF5 itself; it does not replace tests of managed signatures and marshalling.
+The [legacy test script](../Build/testLegacy.ps1) first runs the generator regression suite, then runs the shared integration suite against `netstandard2.0`, adds net462 and net472 runs on Windows x64, and checks loader behavior in separate processes. `-SkipAbi` is available only for local reuse of previously validated native binaries. The native upstream suite validates HDF5 itself; it does not replace tests of managed signatures and marshalling.
 
 CI tests the legacy assembly on every supported native RID. Unix CI legacy tests execute on modern .NET hosts; standalone Mono is checked separately as described below, and Unity compatibility is not established. Clean consumers explicitly force the .NET Standard asset where NuGet would otherwise prefer the modern asset, then verify which implementation was loaded. See [ADVANCED.md](ADVANCED.md#validation-and-ci) for the shared native suite and package-validation process.
 

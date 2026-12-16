@@ -2,6 +2,8 @@
 
 This optional package adds the HDF Group’s Zstandard filter (ID 32015) to HDF.PInvoke. It brings in the core package and supplies prebuilt plugins for Windows x64 and ARM64, Linux x64 and ARM64 with glibc or musl, and macOS ARM64. Deflate and SZIP are already included in HDF.PInvoke.
 
+The minimum supported .NET Framework project target is **4.6.1 (`net461`)**. Use a 64-bit process. With SDK-style projects and PackageReference, referencing `HDF.PInvoke.Filters` also deploys the native HDF5 libraries, even without an explicit runtime identifier. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for runtime requirements.
+
 ## Reading Zstandard datasets
 
 ```csharp

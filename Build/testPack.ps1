@@ -29,7 +29,7 @@ Restores and publishes without executing the consumer on this host.
 #>
 param(
   [Parameter(Mandatory)][ValidateSet('win-x64', 'win-arm64', 'linux-x64', 'linux-arm64', 'linux-musl-x64', 'linux-musl-arm64', 'osx-arm64')][string]$Rid,
-  [ValidateSet('net8.0', 'net10.0', 'net472')][string]$Framework = 'net8.0',
+  [ValidateSet('net8.0', 'net10.0', 'net461', 'net462', 'net472')][string]$Framework = 'net8.0',
   [switch]$Legacy,
   [switch]$Aot,
   [ValidateSet('SideBySide', 'Extract')][string]$Bundle,
@@ -47,17 +47,20 @@ $root = Split-Path $PSScriptRoot -Parent
 
 $version = dotnet msbuild "$root/Sources/HDF.PInvoke/HDF.PInvoke.csproj" -nologo -getProperty:PackageVersion | Select-Object -Last 1
 
-if ($Framework -eq 'net472' -and $Rid -notin @('win-x64', 'win-arm64', 'linux-x64')) {
+$isFramework = $Framework.StartsWith('net4')
+if ($isFramework -and $Rid -notin @('win-x64', 'win-arm64', 'linux-x64')) {
   throw 'Framework package validation requires Windows x64/ARM64 or Linux x64 Mono.'
 }
 
-if (($Aot -or $Bundle) -and ($Legacy -or $Framework -eq 'net472' -or ($Aot -and $Bundle))) {
+if (($Aot -or $Bundle) -and ($Legacy -or $isFramework -or ($Aot -and $Bundle))) {
   throw 'NativeAOT and single-file validation require a modern consumer and mutually exclusive publish modes.'
 }
 
-if ($FrameworkDefaults -and ($Framework -ne 'net472' -or !$Rid.StartsWith('win-') -or !$NoRuntimeIdentifier)) { throw '-FrameworkDefaults requires a Windows net472 consumer without a supplied RID.' }
+if ($FrameworkDefaults -and (!$isFramework -or !$Rid.StartsWith('win-') -or !$NoRuntimeIdentifier)) {
+  throw '-FrameworkDefaults requires a Windows .NET Framework consumer without a supplied RID.'
+}
 
-if ($NoRuntimeIdentifier -and $Framework -ne 'net472') {
+if ($NoRuntimeIdentifier -and !$isFramework) {
   throw '-NoRuntimeIdentifier applies to .NET Framework consumers.'
 }
 
@@ -78,7 +81,7 @@ if (-not $BuildOnly) {
 
 $selfContained = if ($Aot -or $Bundle -or $Framework -eq 'net8.0') { 'true' } else { 'false' }
 $reference = "<PackageReference Include='HDF.PInvoke' Version='[$version]' />"
-if ($Legacy -and $Framework -ne 'net472') {
+if ($Legacy -and !$isFramework) {
   $reference = @"
 <PackageReference Include="HDF.PInvoke" Version="[$version]" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
     <Reference Include="HDF.PInvoke">
@@ -87,7 +90,7 @@ if ($Legacy -and $Framework -ne 'net472') {
 "@
 }
 
-if ($Framework -eq 'net472') {
+if ($isFramework) {
   $reference += "`n    <PackageReference Include='Microsoft.NETFramework.ReferenceAssemblies' Version='1.0.3' PrivateAssets='all' />"
 }
 
@@ -95,7 +98,7 @@ $work = Join-Path $PSScriptRoot "Artifacts/package-consumer/$Rid/$([Guid]::NewGu
 New-Item -ItemType Directory -Force $work | Out-Null
 $xmlWork = [Security.SecurityElement]::Escape($work)
 $xmlFeed = [Security.SecurityElement]::Escape("$PSScriptRoot/Artifacts/packages")
-if ($Aot -or $Bundle -or ($Framework -eq 'net472' -and !$FrameworkDefaults)) {
+if ($Aot -or $Bundle -or ($isFramework -and !$FrameworkDefaults)) {
   New-Item -ItemType Directory -Force "$work/BridgeLib" | Out-Null
   $bridgeXml = @"
 <Project Sdk="Microsoft.NET.Sdk">
@@ -117,7 +120,7 @@ if ($Aot -or $Bundle -or ($Framework -eq 'net472' -and !$FrameworkDefaults)) {
   $reference += "`n    <Compile Remove='BridgeLib/**/*.cs' />`n    <ProjectReference Include='BridgeLib/BridgeLib.csproj' />"
 }
 
-$searchPaths = if ($Legacy -and $Framework -ne 'net472') { '<AssemblySearchPaths>{HintPathFromItem};{RawFileName}</AssemblySearchPaths>' } else { '' }
+$searchPaths = if ($Legacy -and !$isFramework) { '<AssemblySearchPaths>{HintPathFromItem};{RawFileName}</AssemblySearchPaths>' } else { '' }
 $aotProps = if ($Aot) { "<PublishAot>true</PublishAot>`n    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>`n    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>" } else { "<SelfContained>$selfContained</SelfContained>`n    <UseAppHost>$selfContained</UseAppHost>" }
 
 if ($Bundle) {
@@ -132,7 +135,7 @@ $platformOverride = if ($BuildOnly -and $NoRuntimeIdentifier) {
 }
 $platformTarget = if ($NoRuntimeIdentifier) {
   $FrameworkPlatform
-} elseif ($Framework -eq 'net472' -and $Rid -eq 'win-arm64') {
+} elseif ($isFramework -and $Rid -eq 'win-arm64') {
   'ARM64'
 } elseif ($Rid -eq 'win-x64' -and -not $Aot) {
   'x64'
@@ -167,7 +170,7 @@ if ($FrameworkDefaults) {
 [IO.File]::WriteAllText("$work/Consumer.csproj", $xml)
 if ($Aot -or $Bundle) {
   Copy-Item "$root/Tests/PackageConsumer/AotProgram.cs" "$work/Program.cs"
-} elseif ($Framework -eq 'net472') {
+} elseif ($isFramework) {
   Copy-Item "$root/Tests/PackageConsumer/FrameworkProgram.cs" "$work/Program.cs"
 } else {
   Copy-Item "$root/Tests/HDF.PInvoke.Smoke/Program.cs", "$root/Tests/HDF.PInvoke.Smoke/LoaderScenarios.cs" -Destination $work
@@ -206,6 +209,13 @@ if ($NoRuntimeIdentifier) {
   $publishArgs = @('publish', "$work/Consumer.csproj", '-c', 'Release', '-r', $Rid, '--no-restore', '-o', "$work/publish")
   if (-not $Aot) { $publishArgs += @('--self-contained', $selfContained) }
   dotnet @publishArgs
+
+  # Fail on missing package assets even if a system-wide HDF5 installation is available.
+  if ($isFramework -and $Rid.StartsWith('win-')) {
+    foreach ($name in 'hdf5.dll', 'hdf5_hl.dll') {
+      if (!(Test-Path "$work/publish/$name")) { throw "Missing $Rid native asset: $name" }
+    }
+  }
 }
 
 if ($Bundle) {
@@ -226,7 +236,7 @@ if (-not $BuildOnly) {
   }
   $savedRid = $env:HDF5_EXPECTED_RID
   # An unmanifested AnyCPU Framework executable uses the x64 CLR on Windows ARM64.
-  $env:HDF5_EXPECTED_RID = if ($Framework -eq 'net472' -and $Rid -eq 'win-arm64' -and $NoRuntimeIdentifier -and $FrameworkPlatform -eq 'AnyCPU') {
+  $env:HDF5_EXPECTED_RID = if ($isFramework -and $Rid -eq 'win-arm64' -and $NoRuntimeIdentifier -and $FrameworkPlatform -eq 'AnyCPU') {
     'win-x64'
   } else {
     $Rid
@@ -252,7 +262,7 @@ if (-not $BuildOnly) {
       & $exe --registered-close
       $shutdown = & $exe --implicit-close
       if ($shutdown -notcontains 'PASS: HDF5 closed during managed process exit') { throw 'HDF5 close callback did not run at process exit.' }
-    } elseif ($Framework -eq 'net472') {
+    } elseif ($isFramework) {
       $frameworkHost = if ($IsLinux) { 'mono' } else { "$work/publish/Consumer.exe" }
       [string[]]$frameworkArgs = if ($IsLinux) { @("$work/publish/Consumer.exe") } else { @() }
       & $frameworkHost @frameworkArgs
@@ -303,7 +313,7 @@ $consumer = if ($Aot -or $Bundle -or $selfContained -eq 'true') {
   } else {
     "$work/publish/Consumer"
   }
-} elseif ($Framework -eq 'net472') { "$work/publish/Consumer.exe" }
+} elseif ($isFramework) { "$work/publish/Consumer.exe" }
 else { "$work/publish/Consumer.dll" }
 [IO.File]::WriteAllText("$PSScriptRoot/Artifacts/package-consumer/$Rid/latest.txt", $consumer)
 Write-Information "Package consumer: $consumer" -InformationAction Continue

@@ -16,7 +16,7 @@
     <None Include="../../LICENSE.txt" Pack="true" PackagePath="/" />
     <None Include="../../HDF5.png" Pack="true" PackagePath="/" Visible="false" />
     <!-- NuGet imports these only into .NET Framework consumers, directly and through transitive references. -->
-    <None Include="Package/HDF.PInvoke.targets" Pack="true" PackagePath="build/net462/;buildTransitive/net462/" />
+    <None Include="Package/HDF.PInvoke.targets" Pack="true" PackagePath="build/$(MinimumNetFrameworkTarget)/;buildTransitive/$(MinimumNetFrameworkTarget)/" />
   </ItemGroup>
   <Target Name="RequireNativeRuntimes" BeforeTargets="GenerateNuspec">
     <ItemGroup>

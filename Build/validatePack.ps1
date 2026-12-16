@@ -66,8 +66,9 @@ try {
   }
   $id = if ($Filters) { 'HDF.PInvoke.Filters' } else { 'HDF.PInvoke' }
   $docs = if ($Filters) { "$PSScriptRoot/../AddOns/HDF.PInvoke.Filters" } else { "$PSScriptRoot/.." }
-  foreach ($name in @("lib/net8.0/$id.dll", "lib/net8.0/$id.xml", "lib/netstandard2.0/$id.dll", "lib/netstandard2.0/$id.xml", 'LICENSE.txt', 'README.md', 'HDF5.png', "$id.nuspec",
-      "build/net462/$id.targets", "buildTransitive/net462/$id.targets")) {
+  $managed = @("lib/net8.0/$id.dll", "lib/net8.0/$id.xml", "lib/netstandard2.0/$id.dll", "lib/netstandard2.0/$id.xml")
+  $targets = @("build/net461/$id.targets", "buildTransitive/net461/$id.targets")
+  foreach ($name in $managed + $targets + @('LICENSE.txt', 'README.md', 'HDF5.png', "$id.nuspec")) {
     $null = Get-RequiredEntry $name
   }
 
@@ -93,7 +94,7 @@ try {
       }
     }
   }
-  $managed = @("lib/net8.0/$id.dll", "lib/net8.0/$id.xml", "lib/netstandard2.0/$id.dll", "lib/netstandard2.0/$id.xml")
+
   foreach ($name in $entries.Keys | Where-Object { $_.StartsWith('lib/') }) {
     if ($name -notin $managed) {
       throw "Unexpected managed asset: $name"
@@ -102,10 +103,20 @@ try {
 
   # MSBuild assets are limited to the .NET Framework native-deployment targets.
   foreach ($name in $entries.Keys | Where-Object { $_ -match '^build(Transitive|MultiTargeting)?/' }) {
-    if ($name -notin @("build/net462/$id.targets", "buildTransitive/net462/$id.targets")) {
+    if ($name -cnotin $targets) {
       throw "Unexpected build asset: $name"
     }
   }
+
+  # Both packages use the same copy rules for their respective native libraries.
+  $source = "$PSScriptRoot/../Sources/HDF.PInvoke/Package/HDF.PInvoke.targets"
+  $expectedTargets = (Get-Content -LiteralPath $source -Raw).Replace("`r", '').TrimEnd()
+  foreach ($name in $targets) {
+    if ((Read-EntryText $name).Replace("`r", '').TrimEnd() -cne $expectedTargets) {
+      throw "Native deployment rules differ from the source: $name"
+    }
+  }
+
   if ($metadata.icon -cne 'HDF5.png' -or -not $metadata.repository.url -or -not $metadata.repository.commit) {
     throw 'Missing package icon or repository metadata.'
   }

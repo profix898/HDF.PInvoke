@@ -42,10 +42,15 @@ try {
   $env:HDF5_NATIVE_PATH = $native
   dotnet @('test', "$root/Tests/HDF.PInvoke.Tests", '-c', 'Release', '-p:HdfLegacy=true', '-p:RestoreLockedMode=true',
     '--logger', 'trx;LogFileName=legacy.trx', '--results-directory', "$PSScriptRoot/Artifacts/tests/$Rid")
+
   if ($IsWindows -and $Rid -eq 'win-x64') {
-    dotnet @('test', "$root/Tests/HDF.PInvoke.Tests", '-c', 'Release', '-p:HdfLegacy=true', '-p:HdfTestFramework=net472', '-p:RestoreLockedMode=true',
-      '--logger', 'trx;LogFileName=framework.trx', '--results-directory', "$PSScriptRoot/Artifacts/tests/$Rid")
+    # Compile against each reference set and execute on the installed Framework runtime.
+    foreach ($framework in 'net462', 'net472') {
+      dotnet @('test', "$root/Tests/HDF.PInvoke.Tests", '-c', 'Release', '-p:HdfLegacy=true', "-p:HdfTestFramework=$framework", '-p:RestoreLockedMode=true',
+        '--logger', "trx;LogFileName=$framework.trx", '--results-directory', "$PSScriptRoot/Artifacts/tests/$Rid")
+    }
   }
+
   dotnet publish "$root/Tests/HDF.PInvoke.Smoke" -c Release '-p:HdfLegacy=true' '-p:RestoreLockedMode=true' '-p:UseAppHost=false' -o $publish
   $env:HDF5_NATIVE_PATH = $null
   $app = Join-Path $publish 'HDF.PInvoke.Smoke.dll'

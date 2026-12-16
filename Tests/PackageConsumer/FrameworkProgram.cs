@@ -86,7 +86,7 @@ internal static class Program
                     if (error is DllNotFoundException && error.Message.Contains(missing))
                     {
                         Console.WriteLine("PASS: Framework direct call obeys explicit path without fallback");
-                        
+
                         return 0;
                     }
 
@@ -114,21 +114,22 @@ internal static class Program
                 throw new Exception("Framework must select the .NET Standard assembly.");
             }
 
-            RoundTrip();
+            RoundTrip(szip: false);
+            RoundTrip(szip: true);
 
             if (H5.dont_atexit() >= 0)
             {
                 throw new Exception("Late shutdown opt-out succeeded.");
             }
 
-            Console.WriteLine("PASS: Framework selects netstandard2.0; UTF-8, Deflate, high-level append, globals and shutdown");
-            
+            Console.WriteLine("PASS: Framework selects netstandard2.0; UTF-8 attributes, callbacks, Deflate, SZIP, high-level append and shutdown");
+
             return 0;
         }
         catch (Exception error)
         {
             Console.Error.WriteLine(error);
-            
+
             return 1;
         }
     }
@@ -144,11 +145,73 @@ internal static class Program
         }
     }
 
-    /// <summary>
-    /// Writes and reads a compressed UTF-8 dataset through the packaged core and high-level libraries.
-    /// </summary>
-    private static void RoundTrip()
+    /// <summary>Stores variable-length UTF-8 metadata for verification after reopening the file.</summary>
+    private static void WriteLabel(long dataset)
     {
+        long type = -1, space = -1, attribute = -1;
+
+        try
+        {
+            Check(type = H5T.copy(H5T.C_S1));
+            Check(H5T.set_size(type, H5T.VARIABLE));
+            Check(H5T.set_cset(type, H5T.cset_t.UTF8));
+            Check(space = H5S.create(H5S.class_t.SCALAR));
+            Check(attribute = H5A.create(dataset, "label", type, space));
+            Check(H5A.write_utf8_strings(attribute, new[] { "Température 温度" }));
+        }
+        finally
+        {
+            if (attribute >= 0) H5A.close(attribute);
+            if (space >= 0) H5S.close(space);
+            if (type >= 0) H5T.close(type);
+        }
+    }
+
+    /// <summary>Checks native callback dispatch and string ownership through the legacy bindings.</summary>
+    private static void VerifyLabel(long dataset)
+    {
+        ulong index = 0;
+        int visits = 0;
+
+        Check(H5A.iterate(dataset, H5.index_t.NAME, H5.iter_order_t.INC, ref index,
+            (long location, IntPtr name, ref H5A.info_t info, IntPtr state) =>
+            {
+                if (Marshal.PtrToStringAnsi(name) == "label")
+                {
+                    visits++;
+                }
+
+                return 0;
+            }, IntPtr.Zero));
+
+        if (visits != 1)
+        {
+            throw new InvalidDataException("Expected one attribute callback.");
+        }
+
+        long attribute = H5A.open(dataset, "label");
+        Check(attribute);
+
+        try
+        {
+            Check(H5A.read_utf8_strings(attribute, out var labels));
+            if (labels.Length != 1 || labels[0] != "Température 温度")
+            {
+                throw new InvalidDataException("UTF-8 attribute mismatch.");
+            }
+        }
+        finally
+        {
+            H5A.close(attribute);
+        }
+    }
+
+    /// <summary>
+    /// Appends and reopens compressed integer data with UTF-8 metadata through the packaged core and high-level libraries.
+    /// </summary>
+    private static void RoundTrip(bool szip)
+    {
+        const int count = 1024;
         string path = Path.Combine(Path.GetTempPath(), "legacy-hdf-" + Guid.NewGuid() + ".h5");
         long file = -1, space = -1, properties = -1, dataset = -1;
         GCHandle buffer = default;
@@ -157,26 +220,49 @@ internal static class Program
         {
             Check(file = H5F.create(path, H5F.ACC_EXCL));
             TransitiveBridge.ReadCIntegers(file);
+
             Check(space = H5S.create_simple(1, new ulong[] { 0 }, new ulong[] { H5S.UNLIMITED }));
             Check(properties = H5P.create(H5P.DATASET_CREATE));
-            Check(H5P.set_chunk(properties, 1, new ulong[] { 3 }));
-            Check(H5P.set_deflate(properties, 6));
+            Check(H5P.set_chunk(properties, 1, new ulong[] { 256 }));
+            Check(szip ? H5P.set_szip(properties, H5Z.SZIP_NN_OPTION_MASK, 8) : H5P.set_deflate(properties, 6));
+
             Check(dataset = H5D.create(file, "données_数据", H5T.NATIVE_INT, space, H5P.DEFAULT, properties));
-            int[] values = { 17, -42, 12345 };
+            WriteLabel(dataset);
+
+            var values = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                values[i] = i / 32 - 16;
+            }
+
             buffer = GCHandle.Alloc(values, GCHandleType.Pinned);
-            Check(H5DO.append(dataset, H5P.DEFAULT, 0, (IntPtr)3, H5T.NATIVE_INT, buffer.AddrOfPinnedObject()));
+            Check(H5DO.append(dataset, H5P.DEFAULT, 0, (IntPtr)count, H5T.NATIVE_INT, buffer.AddrOfPinnedObject()));
             Check(H5D.close(dataset));
             dataset = -1;
+
             Check(H5F.close(file));
             file = -1;
+
             Check(file = H5F.open(path, H5F.ACC_RDONLY));
             Check(dataset = H5D.open(file, "données_数据"));
+            VerifyLabel(dataset);
+
+            // An optional filter can be skipped. Require actual compression on this repetitive input.
+            ulong stored = H5D.get_storage_size(dataset);
+            if (stored == 0 || stored >= count * sizeof(int))
+            {
+                throw new InvalidDataException(szip ? "SZIP compression failed." : "Deflate compression failed.");
+            }
+
             Array.Clear(values, 0, values.Length);
             Check(H5D.read(dataset, H5T.NATIVE_INT, H5S.ALL, H5S.ALL, H5P.DEFAULT, buffer.AddrOfPinnedObject()));
 
-            if (values[0] != 17 || values[1] != -42 || values[2] != 12345)
+            for (int i = 0; i < count; i++)
             {
-                throw new Exception("Data mismatch.");
+                if (values[i] != i / 32 - 16)
+                {
+                    throw new InvalidDataException($"Dataset mismatch at index {i}.");
+                }
             }
         }
         finally

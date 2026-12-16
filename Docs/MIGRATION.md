@@ -60,6 +60,6 @@ The loader requires compatible native HDF5 2.3.x libraries. Optional driver and 
 
 ## Target and deployment requirements
 
-The package contains `net8.0` and `netstandard2.0` managed assets. Supported .NET Framework deployment uses .NET Framework 4.7.2 or later with Windows x64 or ARM64 native libraries matching the process architecture. On .NET 8 and later, trimming, single-file deployment and NativeAOT (`PublishAot=true`) are supported and validated across all seven packaged runtime identifiers. Unity and IL2CPP are not validated configurations.
+The package contains `net8.0` and `netstandard2.0` managed assets. For .NET Framework, target 4.6.1 or later and use a 64-bit process. Windows x64 validation uses the installed 4.8 family runtime. Native ARM64 execution requires 4.8.1. On .NET 8 and later, trimming, single-file deployment and NativeAOT (`PublishAot=true`) are supported and validated across all seven packaged runtime identifiers. Unity and IL2CPP are not validated configurations.
 
 See [README.md](../README.md) for the platform matrix and file-compatibility example, [LEGACY.md](LEGACY.md) for legacy deployment, and [API_COVERAGE.md](API_COVERAGE.md) for current and superseded native entry points.

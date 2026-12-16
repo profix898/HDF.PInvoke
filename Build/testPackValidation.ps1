@@ -47,6 +47,7 @@ try {
     'wrong-frameworks'
     'wrong-license-metadata'
     'missing-targets'
+    'corrupt-targets'
     'extra-build-asset'
   )
 
@@ -65,7 +66,8 @@ try {
       $library = $prefix + $manifest.files[0].name
       $target = switch ($case) {
         'extra-managed' { 'lib/net10.0/HDF.PInvoke.dll' }
-        'missing-targets' { 'buildTransitive/net462/HDF.PInvoke.targets' }
+        'corrupt-targets' { 'build/net461/HDF.PInvoke.targets' }
+        'missing-targets' { 'buildTransitive/net461/HDF.PInvoke.targets' }
         'extra-build-asset' { 'build/net8.0/HDF.PInvoke.targets' }
         'corrupt-api-docs' { 'lib/netstandard2.0/HDF.PInvoke.xml' }
         'empty-api-summary' { 'lib/netstandard2.0/HDF.PInvoke.xml' }

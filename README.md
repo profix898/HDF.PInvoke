@@ -6,7 +6,7 @@
 
 [HDF5](https://www.hdfgroup.org/solutions/hdf5/) is a file format and library for storing multidimensional datasets and their metadata in a hierarchy of groups. HDF.PInvoke lets C# applications read and write these files through the HDF5 C API.
 
-The NuGet package includes the native HDF5 libraries and two sets of managed bindings. The modern bindings are optimized for .NET 8 and later, with source-generated interop and zero-copy span overloads. The .NET Standard 2.0 bindings support older runtimes, including .NET Framework 4.7.2+ and standalone Mono.
+The NuGet package includes the native HDF5 libraries and two sets of managed bindings. The modern bindings are optimized for .NET 8 and later, with source-generated interop and zero-copy span overloads. The .NET Standard 2.0 bindings support older runtimes, including applications targeting .NET Framework 4.6.1 or later and standalone Mono.
 
 ## Supported platforms
 
@@ -75,7 +75,7 @@ The assembly enables `DisableRuntimeMarshalling` and uses source-generated `Libr
 
 ## Legacy .NET
 
-For .NET Framework 4.7.2+ on Windows x64 or ARM64 and standalone Mono, use the package’s `netstandard2.0` asset. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for setup and native loading. Unity and IL2CPP are not supported.
+The minimum supported .NET Framework project target is **4.6.1 (`net461`)**. For new .NET Framework projects, we recommend 4.7.2 or later. Windows x64 tests run `net461`, `net462` and `net472` applications on the installed .NET Framework 4.8 family runtime. Native Windows ARM64 execution requires .NET Framework 4.8.1. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for setup and native loading. Unity and IL2CPP are not supported.
 
 ## Threads, SWMR and compression
 

@@ -20,7 +20,7 @@
     <Reference Include="HDF.PInvoke.Filters" HintPath="$(PkgHDF_PInvoke_Filters)/lib/netstandard2.0/HDF.PInvoke.Filters.dll" />
     <Reference Include="HDF.PInvoke" HintPath="$(PkgHDF_PInvoke)/lib/netstandard2.0/HDF.PInvoke.dll" />
   </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+  <ItemGroup Condition="$(TargetFramework.StartsWith('net4'))">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 </Project>

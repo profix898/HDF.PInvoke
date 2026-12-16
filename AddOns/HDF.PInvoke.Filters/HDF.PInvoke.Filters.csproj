@@ -9,7 +9,7 @@
     <None Remove="README.md;LICENSE.txt" />
     <None Include="README.md;LICENSE.txt" Pack="true" PackagePath="/" />
     <None Include="../../HDF5.png" Pack="true" PackagePath="/" Visible="false" />
-    <None Include="../../Sources/HDF.PInvoke/Package/HDF.PInvoke.targets" Pack="true" PackagePath="build/net462/HDF.PInvoke.Filters.targets;buildTransitive/net462/HDF.PInvoke.Filters.targets" />
+    <None Include="../../Sources/HDF.PInvoke/Package/HDF.PInvoke.targets" Pack="true" PackagePath="build/$(MinimumNetFrameworkTarget)/HDF.PInvoke.Filters.targets;buildTransitive/$(MinimumNetFrameworkTarget)/HDF.PInvoke.Filters.targets" />
     <ExcludedRid Include="win-x64;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-arm64" Exclude="$([MSBuild]::Unescape('$(RequiredNativeRids)'))" />
     <Plugin Include="../../Build/Native/runtimes/**/filters/*H5Zzstd.*" Exclude="@(ExcludedRid->'../../Build/Native/runtimes/%(Identity)/filters/*')" />
     <None Include="@(Plugin)" Pack="true" PackagePath="runtimes/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/').Replace('/filters/', '/native/'))%(Filename)%(Extension)" />

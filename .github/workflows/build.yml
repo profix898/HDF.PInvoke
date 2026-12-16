@@ -364,10 +364,14 @@ jobs:
             ./Build/testPack.ps1 -Rid linux-x64 -Framework net472 -NoRuntimeIdentifier
           }
           if ('${{ matrix.rid }}' -like 'win-*') {
-            ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net472
-            ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net472 -NoRuntimeIdentifier
-            ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net472 -NoRuntimeIdentifier -FrameworkDefaults
-            ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net472 -NoRuntimeIdentifier -FrameworkPlatform ("${{ matrix.rid }}".Split("-")[-1])
+            $frameworks = @('net472')
+            if ('${{ matrix.rid }}' -eq 'win-x64') { $frameworks += @('net461', 'net462') }
+            foreach ($framework in $frameworks) {
+              ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework $framework
+              ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework $framework -NoRuntimeIdentifier
+              ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework $framework -NoRuntimeIdentifier -FrameworkDefaults
+              ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework $framework -NoRuntimeIdentifier -FrameworkPlatform ("${{ matrix.rid }}".Split("-")[-1])
+            }
           }
 
   package-consumer-musl:
