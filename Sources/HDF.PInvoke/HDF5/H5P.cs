@@ -35,6 +35,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5P
     {
+        /// <summary>Creates a stateless H5P instance for compatibility. Call the API directly through <see cref="H5P"/>.</summary>
+        public H5P() { }
+
         /// <summary>Caches the optional H5Pget_fapl_direct export after successful resolution.</summary>
 #if NETSTANDARD2_0
         private static get_fapl_direct_delegate? H5Pget_fapl_directCache;
@@ -334,6 +337,10 @@ namespace HDF.PInvoke
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pfill_value_defined"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t H5Pfill_value_defined
             (hid_t plist_id, ref H5D.fill_value_t status);
+
+        /// <inheritdoc cref="H5Pfill_value_defined"/>
+        public static herr_t fill_value_defined(hid_t plist_id, ref H5D.fill_value_t status) =>
+            H5Pfill_value_defined(plist_id, ref status);
 
         /// <summary>
         /// Clears the list of paths stored in the object copy property list

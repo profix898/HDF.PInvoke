@@ -2,9 +2,11 @@ name: build
 
 on:
   push:
-    branches: [main, master]
+    branches: [master]
+    # Report malformed release tags before scheduling native runners.
     tags: ['v*']
   pull_request:
+    branches: [master]
   workflow_dispatch:
     inputs:
       stress:
@@ -19,11 +21,38 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}
+  group: build-${{ github.event_name }}-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  validate-version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Test release version policy offline
+        shell: pwsh
+        run: ./Build/testVersion.ps1
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        if: &release-tag github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.deleted == false
+        with:
+          global-json-file: global.json
+
+      - name: Validate the pushed tag and package versions
+        if: *release-tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = ./Build/validateVersion.ps1 -Tag $env:GITHUB_REF_NAME -Commit $env:GITHUB_SHA -VerifyTag
+          Write-Host "Verified $($release.Version) at $env:GITHUB_SHA"
+
   native:
+    needs: validate-version
     name: Native ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
@@ -64,17 +93,17 @@ jobs:
           "revision=$revision" >> $env:GITHUB_OUTPUT
 
       - name: Restore verified native runtime
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
         id: native-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             Build/Native/runtimes
             Build/Native/interop/${{ matrix.rid }}
-          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'AddOns/HDF.PInvoke.Filters/LICENSE.txt', 'Build/buildNative.ps1', 'Build/buildManylinux.sh', '.github/workflows/build.yml') }}
+          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('LICENSE.txt', 'Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'AddOns/HDF.PInvoke.Filters/LICENSE.txt', 'Build/buildNative.ps1', 'Build/getHostRid.ps1', 'Build/buildManylinux.sh', '.github/workflows/build.yml') }}
 
       - name: Install macOS build tools
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && steps.native-cache.outputs.cache-hit != 'true'
         run: brew list ninja || brew install ninja
 
       - name: Build and verify native runtime
@@ -120,7 +149,7 @@ jobs:
 
       - name: Build the independent HDF5 1.10 reader
         if: matrix.rid == 'linux-x64'
-        working-directory: Tests/Compatibility
+        working-directory: Tests/Data
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libhdf5-dev
@@ -136,11 +165,11 @@ jobs:
           ./Build/testCoverage.ps1 -Rid ${{ matrix.rid }} @options
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always() && (matrix.rid == 'win-x64' || matrix.rid == 'linux-x64')
+        if: success() && (matrix.rid == 'win-x64' || matrix.rid == 'linux-x64')
         with:
           name: managed-coverage-${{ matrix.rid }}
           path: Build/Artifacts/coverage/${{ matrix.rid }}/
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Run both binding suites on .NET 11
         if: matrix.rid == 'win-x64'
@@ -176,6 +205,7 @@ jobs:
 
   # Native-architecture Alpine containers exercise musl rather than glibc.
   native-musl:
+    needs: validate-version
     name: Native ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
@@ -196,14 +226,14 @@ jobs:
       - *verify-native-revision
 
       - name: Restore verified native runtime
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
         id: native-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             Build/Native/runtimes
             Build/Native/interop/${{ matrix.rid }}
-          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'AddOns/HDF.PInvoke.Filters/LICENSE.txt', 'Build/Alpine/**', '.github/workflows/build.yml') }}
+          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('LICENSE.txt', 'Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'AddOns/HDF.PInvoke.Filters/LICENSE.txt', 'Build/Alpine/**', '.github/workflows/build.yml') }}
 
       - name: Build and test native and managed libraries on musl
         env:
@@ -267,6 +297,9 @@ jobs:
   # Packing waits for every native runtime and its upstream test results.
   collect-native:
     needs: [native, native-musl]
+    timeout-minutes: 30
+    outputs:
+      candidate-id: ${{ steps.candidate.outputs.artifact-id }}
     runs-on: ubuntu-24.04
 
     steps:
@@ -287,11 +320,11 @@ jobs:
       - name: Pack all supported native runtimes
         shell: pwsh
         run: |
-          ./Build/pack.ps1
+          # Selection tests finish by packing the complete candidate. Validate that final pair.
+          ./Build/testPackSelection.ps1
           $package = (Get-Item 'Build/Artifacts/packages/HDF.PInvoke.[0-9]*.nupkg').FullName
           ./Build/testPackValidation.ps1 -Package $package
           ./Build/testRelease.ps1 -Package $package
-          ./Build/testPackSelection.ps1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -300,6 +333,7 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: candidate
         with:
           name: nuget-packages-candidate
           path: |
@@ -341,7 +375,8 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: nuget-packages-candidate
+          artifact-ids: ${{ needs.collect-native.outputs.candidate-id }}
+          merge-multiple: true
           path: Build/Artifacts/packages
 
       - name: Install Mono for the transitive Framework package consumer
@@ -394,7 +429,8 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: nuget-packages-candidate
+          artifact-ids: ${{ needs.collect-native.outputs.candidate-id }}
+          merge-multiple: true
           path: Build/Artifacts/packages
 
       - name: Verify clean musl package consumer
@@ -403,6 +439,12 @@ jobs:
   # Only promote an archive after every platform has consumed that exact candidate.
   validate-package:
     needs: [collect-native, package-consumer, package-consumer-musl, mono]
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      release-id: ${{ steps.assets.outputs.artifact-id }}
+      publish-nuget: ${{ steps.summary.outputs.publish-nuget }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
@@ -413,7 +455,8 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: nuget-packages-candidate
+          artifact-ids: ${{ needs.collect-native.outputs.candidate-id }}
+          merge-multiple: true
           path: Build/Artifacts/packages
 
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
@@ -428,19 +471,21 @@ jobs:
           ./Build/validatePack.ps1 -Filters -Package (Get-Item Build/Artifacts/packages/HDF.PInvoke.Filters.*.nupkg).FullName
 
       - name: Prepare tagged release without publishing
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.deleted == false
+        if: *release-tag
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $package = (Get-Item 'Build/Artifacts/packages/HDF.PInvoke.[0-9]*.nupkg').FullName
-          ./Build/prepareRelease.ps1 -Package $package -Tag $env:GITHUB_REF_NAME -Commit $env:GITHUB_SHA -Repository $env:GITHUB_REPOSITORY -OutputDirectory release
+          ./Build/prepareRelease.ps1 -Package $package -Tag $env:GITHUB_REF_NAME -Commit $env:GITHUB_SHA -Repository $env:GITHUB_REPOSITORY -OutputDirectory release -VerifyTag
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.deleted == false
+        if: *release-tag
+        id: assets
         with:
           name: release-assets
           path: release/
           if-no-files-found: error
-          overwrite: true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -450,21 +495,66 @@ jobs:
             Build/Artifacts/packages/*.snupkg
           if-no-files-found: error
 
-  # Only validated version tags may publish after the entire consumer matrix passes.
+      - name: Summarize the release for review
+        if: steps.assets.outputs.artifact-id != ''
+        id: summary
+        shell: pwsh
+        env:
+          ARTIFACT_URL: ${{ steps.assets.outputs.artifact-url }}
+          # Publishing stays disabled in source until Trusted Publishing is configured.
+          PUBLISH_NUGET: ${{ false && github.repository == 'HDFGroup/HDF.PInvoke' && !contains(github.ref_name, '-') && vars.ENABLE_NUGET_PUBLISHING == 'true' }}
+        run: |
+          $review = @{
+            Directory = 'release'
+            Tag = $env:GITHUB_REF_NAME
+            Commit = $env:GITHUB_SHA
+            Repository = $env:GITHUB_REPOSITORY
+            RunUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            ArtifactUrl = $env:ARTIFACT_URL
+            CiPassed = $true
+            PublishNuGet = $env:PUBLISH_NUGET -eq 'true'
+          }
+          ./Build/writeReleaseSummary.ps1 @review >> $env:GITHUB_STEP_SUMMARY
+          "publish-nuget=$env:PUBLISH_NUGET" >> $env:GITHUB_OUTPUT
+
+      # Referencing a missing environment would otherwise create it without protection.
+      - name: Require a configured release reviewer
+        if: steps.assets.outputs.artifact-id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/environments/release" |
+            jq -e 'any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length > 0))' ||
+            { echo "::error::Configure required reviewers for the release environment."; exit 1; }
+
+  # Both destinations share one approval for the same immutable artifact.
   release:
     needs: validate-package
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.deleted == false
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.deleted == false && needs.validate-package.outputs.release-id != ''
+    environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: write
       id-token: write
       attestations: write
       artifact-metadata: write
+
     steps:
+      - name: Confirm approval before using release permissions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e 'any(.[]; .state == "approved" and any(.environments[]; .name == "release"))'
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: release-assets
+          artifact-ids: ${{ needs.validate-package.outputs.release-id }}
+          merge-multiple: true
           path: release
 
       - name: Verify the release assets
@@ -516,47 +606,29 @@ jobs:
             # A completed release is immutable. A rerun may only verify the existing files.
             jq -e --argjson expected "$prerelease" '.isPrerelease == $expected' "$RUNNER_TEMP/state.json"
             verify_assets "$RUNNER_TEMP/published"
+            check_tag
             exit 0
           fi
           gh release upload "$tag" "${assets[@]}" --clobber
           verify_assets "$RUNNER_TEMP/verified"
           check_tag
           gh release edit "$tag" "${flags[@]}" --notes-file notes.md --draft=false
-
-  # Enable only after configuring the nuget.org trusted publisher and protected environment.
-  nuget:
-    needs: release
-    if: ${{ false }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: nuget.org
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-assets
-          path: release
-
-      - name: Verify package identity against GitHub Releases
-        working-directory: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          sha256sum --strict --check SHA256SUMS
-          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/published"
-          for asset in *.nupkg *.snupkg; do cmp "$asset" "$RUNNER_TEMP/published/$asset"; done
+          verify_assets "$RUNNER_TEMP/published"
+          check_tag
 
       - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        if: needs.validate-package.outputs.publish-nuget == 'true'
         id: login
         with:
           user: ${{ vars.NUGET_USER }}
 
-      - name: Publish the verified package and companion symbols
+      - name: Publish the verified packages and companion symbols
+        if: needs.validate-package.outputs.publish-nuget == 'true' && steps.login.outcome == 'success'
         working-directory: release
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push *.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+        run: |
+          set -euo pipefail
+          for package in ./HDF.PInvoke.[0-9]*.nupkg ./HDF.PInvoke.Filters.*.nupkg; do
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+          done

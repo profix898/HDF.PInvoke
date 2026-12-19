@@ -25,6 +25,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5S
     {
+        /// <summary>Creates a stateless H5S instance for compatibility. Call the API directly through <see cref="H5S"/>.</summary>
+        public H5S() { }
+
         /// <summary>
         /// Initializes HDF5 before this API is first used.
         /// </summary>
@@ -335,8 +338,8 @@ namespace HDF.PInvoke
             (hid_t space1_id, hid_t space2_id);
 
         /// <summary>
-        /// Retrieves a regular hyperslab selection.
-        /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
+        /// Retrieves a regular hyperslab selection. Each output array receives one value per
+        /// dimension. Pass <see langword="null"/> or an empty array to omit an output.
         /// </summary>
         /// <param name="space_id">The identifier of the dataspace.</param>
         /// <param name="start">Offset of the start of the regular hyperslab.</param>
@@ -349,6 +352,11 @@ namespace HDF.PInvoke
         /// becomes irregular through selection operations, and then becomes
         /// regular again, the final regular selection may be equivalent but
         /// not identical to the original regular selection.</remarks>
+        public static herr_t get_regular_hyperslab
+            (hid_t space_id, hsize_t[]? start, hsize_t[]? stride, hsize_t[]? count, hsize_t[]? block) =>
+            H5Sget_regular_hyperslab(space_id, start, stride, count, block);
+
+        /// <inheritdoc cref="get_regular_hyperslab(long, ulong[], ulong[], ulong[], ulong[])"/>
         public static herr_t H5Sget_regular_hyperslab
             (hid_t space_id, hsize_t[]? start, hsize_t[]? stride, hsize_t[]? count, hsize_t[]? block)
         {

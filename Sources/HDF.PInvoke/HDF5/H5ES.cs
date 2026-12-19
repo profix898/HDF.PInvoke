@@ -8,6 +8,9 @@ namespace HDF.PInvoke
     /// <remarks>Event sets do not own application buffers. Keep all operation buffers and callbacks alive until completion; the packaged native connector executes synchronously.</remarks>
     public unsafe sealed partial class H5ES
     {
+        /// <summary>Creates a stateless H5ES instance for compatibility. Call the API directly through <see cref="H5ES"/>.</summary>
+        public H5ES() { }
+
         /// <summary>Initializes native HDF5 before using event sets.</summary>
         static H5ES()
         {

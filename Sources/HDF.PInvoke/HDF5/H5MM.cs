@@ -20,6 +20,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed class H5MM
     {
+        /// <summary>Creates a stateless H5MM instance for compatibility. Call the API directly through <see cref="H5MM"/>.</summary>
+        public H5MM() { }
+
         /// <summary>
         /// Allocates a requested number of bytes for native HDF5 use.
         /// </summary>

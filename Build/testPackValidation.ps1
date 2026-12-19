@@ -21,6 +21,9 @@ try {
   $prefix = "runtimes/$($RequiredRids[0])/native/"
   $manifestPath = "manifests/$($RequiredRids[0])/build-info.json"
   $cases = @(
+    'wrong-binding'
+    'extra-reference'
+    'unexpected-dependency'
     'missing-managed'
     'missing-legacy'
     'missing-library'
@@ -35,9 +38,16 @@ try {
     'extra-manifest'
     'wrong-pin'
     'wrong-libaec-pin'
-    'missing-szip'
+    'disabled-szip'
     'unverified-suite'
     'malformed-feature'
+    'malformed-level'
+    'debug-build'
+    'misnamed-managed-folder'
+    'misnamed-runtime-folder'
+    'mixed-runtime-rid'
+    'mixed-manifest-rid'
+    'duplicate-api-member'
     'unexpected-feature'
     'extra-managed'
     'wrong-readme-case'
@@ -66,6 +76,11 @@ try {
       $library = $prefix + $manifest.files[0].name
       $target = switch ($case) {
         'extra-managed' { 'lib/net10.0/HDF.PInvoke.dll' }
+        'misnamed-managed-folder' { 'Lib/net8.0/extra.dll' }
+        'mixed-runtime-rid' { "runtimes/$($RequiredRids[0].ToUpperInvariant())/native/extra.dll" }
+        'mixed-manifest-rid' { "manifests/$($RequiredRids[0].ToUpperInvariant())/extra.json" }
+        'misnamed-runtime-folder' { "Runtimes/$($RequiredRids[0])/native/extra.dll" }
+        'duplicate-api-member' { 'lib/netstandard2.0/HDF.PInvoke.xml' }
         'corrupt-targets' { 'build/net461/HDF.PInvoke.targets' }
         'missing-targets' { 'buildTransitive/net461/HDF.PInvoke.targets' }
         'extra-build-asset' { 'build/net8.0/HDF.PInvoke.targets' }
@@ -75,6 +90,9 @@ try {
         'wrong-readme-case' { 'README.md' }
         'wrong-frameworks' { 'HDF.PInvoke.nuspec' }
         'wrong-license-metadata' { 'HDF.PInvoke.nuspec' }
+        'wrong-binding' { 'lib/net8.0/HDF.PInvoke.dll' }
+        'extra-reference' { 'ref/net8.0/HDF.PInvoke.dll' }
+        'unexpected-dependency' { 'HDF.PInvoke.nuspec' }
         'missing-managed' { 'lib/net8.0/HDF.PInvoke.dll' }
         'missing-legacy' { 'lib/netstandard2.0/HDF.PInvoke.dll' }
         'missing-library' { $library }
@@ -103,14 +121,38 @@ try {
       if ($entry) {
         $entry.Delete()
       }
-      if (-not $case.StartsWith('missing-')) {
+      if ($case -eq 'wrong-binding') {
+        $inputStream = $zip.GetEntry('lib/netstandard2.0/HDF.PInvoke.dll').Open()
+        $outputStream = $zip.CreateEntry($target).Open()
+        try {
+          $inputStream.CopyTo($outputStream)
+        } finally {
+          $inputStream.Dispose()
+          $outputStream.Dispose()
+        }
+      } elseif (-not $case.StartsWith('missing-')) {
         $content = 'damaged'
         if ($case -eq 'wrong-readme-case') {
           $target = 'readme.md'
           $content = $original
         }
+        if ($case -eq 'malformed-level') {
+          $manifest.upstreamTests.expressLevel = '1'
+          $content = $manifest | ConvertTo-Json -Depth 10
+        }
+        if ($case -eq 'debug-build') {
+          $manifest.configuration = 'Debug'
+          $content = $manifest | ConvertTo-Json -Depth 10
+        }
+        if ($case -eq 'duplicate-api-member') {
+          $member = '<member name="T:HDF.PInvoke.H5"><summary>HDF5 library.</summary></member>'
+          $content = "<doc><assembly><name>HDF.PInvoke</name></assembly><members>$member$member</members></doc>"
+        }
         if ($case -eq 'empty-api-summary') {
           $content = '<doc><assembly><name>HDF.PInvoke</name></assembly><members><member name="T:HDF.PInvoke.H5"><summary> </summary></member></members></doc>'
+        }
+        if ($case -eq 'unexpected-dependency') {
+          $content = $original.Replace('<group targetFramework="net8.0" />', '<group targetFramework="net8.0"><dependency id="Extra" version="1.0.0" /></group>')
         }
         if ($case -eq 'wrong-frameworks') {
           $content = $original.Replace('targetFramework="net8.0"', 'targetFramework="net10.0"')
@@ -122,7 +164,7 @@ try {
           $manifest.libaecRevision = 'wrong'
           $content = $manifest | ConvertTo-Json -Depth 10
         }
-        if ($case -eq 'missing-szip') {
+        if ($case -eq 'disabled-szip') {
           $manifest.features.szip = $false
           $content = $manifest | ConvertTo-Json -Depth 10
         }
@@ -157,6 +199,12 @@ try {
     try {
       & "$PSScriptRoot/validatePack.ps1" -Package $copy -RequiredRids $RequiredRids
     } catch {
+      # Check the reason when a damaged manifest could otherwise mask a regression.
+      if ($case -eq 'wrong-binding' -and $_.Exception.Message -notlike 'Wrong target framework*') { throw }
+      if ($case -eq 'unexpected-dependency' -and $_.Exception.Message -notlike 'Unexpected package dependency*') { throw }
+      if ($case -eq 'disabled-szip' -and $_.Exception.Message -notlike 'Unexpected native feature szip*') { throw }
+      if ($case -eq 'mixed-runtime-rid' -and $_.Exception.Message -notlike 'Package runtime set differs*') { throw }
+      if ($case -eq 'mixed-manifest-rid' -and $_.Exception.Message -notlike 'Package manifest set differs*') { throw }
       $rejected = $true
     }
     if (-not $rejected) {

@@ -8,6 +8,7 @@ param(
   [string[]]$RequiredRids
 )
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
 $root = Join-Path ([IO.Path]::GetTempPath()) "hdf-release-$([guid]::NewGuid().ToString('N'))"
 $null = New-Item -ItemType Directory $root
 try {
@@ -65,6 +66,68 @@ try {
     throw 'Unexpected release inventory.'
   }
 
+  # The review must identify the exact artifact and all payloads before approval.
+  $review = @{
+    Directory = 'assets'
+    Repository = $options.Repository
+    Tag = $options.Tag
+    Commit = $options.Commit
+    RunUrl = 'https://github.com/example/repo/actions/runs/123'
+    ArtifactUrl = 'https://github.com/example/repo/actions/runs/123/artifacts/456'
+  }
+  Push-Location $root
+  try {
+    $summary = & "$PSScriptRoot/writeReleaseSummary.ps1" @review
+  } finally {
+    Pop-Location
+  }
+  $kind = if ($version.Contains('-')) { 'pre-release' } else { 'stable release' }
+  foreach ($value in @($review.Commit, $review.Tag, $review.ArtifactUrl, "GitHub $kind", 'NuGet.org** — Disabled', $name)) {
+    if (!$summary.Contains($value)) { throw "Missing review detail: $value" }
+  }
+  foreach ($line in $checksums) {
+    $expected, $file = $line.Split('  ', [StringSplitOptions]::None)
+    if (!$summary.Contains($expected) -or !$summary.Contains($file)) { throw "Incomplete review for $file" }
+  }
+
+  $review.Directory = $options.OutputDirectory
+  $checksumPath = "$root/assets/SHA256SUMS"
+  $original = [IO.File]::ReadAllBytes($checksumPath)
+  try {
+    foreach ($case in 'missing', 'duplicate', 'unexpected') {
+      $damaged = $checksums.Clone()
+      switch ($case) {
+        'missing' { $damaged = $damaged[1..5] }
+        'duplicate' { $damaged[0] = $damaged[1] }
+        'unexpected' { $damaged[0] = ('0' * 64) + '  unexpected.txt' }
+      }
+      $damaged | Set-Content -LiteralPath $checksumPath
+      try {
+        $null = & "$PSScriptRoot/writeReleaseSummary.ps1" @review
+        throw "Summary accepted $case checksum."
+      } catch {
+        if ($_.Exception.Message -notmatch '^(Incomplete|Invalid or duplicate) release checksum') { throw }
+      }
+    }
+  } finally {
+    [IO.File]::WriteAllBytes($checksumPath, $original)
+  }
+
+  foreach ($case in @(
+    @{ Repository = 'example/fork'; Tag = 'v1.0.0' }
+    @{ Repository = 'HDFGroup/HDF.PInvoke'; Tag = 'v1.0.0-beta.1' }
+    @{ Repository = 'HDFGroup/HDF.PInvoke'; Tag = 'v1.0.0-rc.1' }
+  )) {
+    $review.Repository = $case.Repository
+    $review.Tag = $case.Tag
+    try {
+      & "$PSScriptRoot/writeReleaseSummary.ps1" @review -PublishNuGet
+      throw 'Unexpected NuGet destination.'
+    } catch {
+      if ($_.Exception.Message -notlike 'Only stable upstream*') { throw }
+    }
+  }
+
   # Publishing a retry must never replace a different set of release assets.
   $retry = $options.Clone()
   $retry.OutputDirectory = "$root/retry"
@@ -85,16 +148,10 @@ try {
     }
     throw "Invalid release passed validation: $ExpectedError"
   }
-  foreach ($invalid in 'v1.2.3-extra', '1.2.3', 'v01.2.3', 'v1.2.3-beta1', 'v1.2.3-beta.0',
-           'v1.2.3-rc.01', 'v1.2.3-RC.1', 'v1.2.3+build', 'v1.2.3-beta.1.2') {
-    Assert-Rejected @{ Tag = $invalid } 'Expected a canonical*'
-  }
-
-  # Valid tags must reach the identity check, even for a different build of this same version.
-  $core = $version.Split('-')[0]
-  foreach ($tag in "v$core", "v$core-beta.1", "v$core-beta.10", "v$core-rc.1", 'v0.0.0') {
-    if ($tag -cne $options.Tag) { Assert-Rejected @{ Tag = $tag } 'Tag and package*' }
-  }
+  # Release preparation must enforce the same policy as the early CI check.
+  Assert-Rejected @{ Tag = 'v1.2.3-beta.0' } 'Expected a canonical*'
+  $other = if ($version.Contains('-')) { $version.Split('-')[0] } else { "$version-rc.1" }
+  Assert-Rejected @{ Tag = "v$other" } '*declares VersionSuffix*'
   Assert-Rejected @{ Commit = ('0' * 40) } 'Release package identity*'
   Assert-Rejected @{ Repository = 'example/other' } 'Release package identity*'
 

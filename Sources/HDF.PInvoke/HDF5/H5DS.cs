@@ -7,6 +7,9 @@ namespace HDF.PInvoke
     /// <summary>Provides native dimension-scale operations.</summary>
     public unsafe sealed partial class H5DS
     {
+        /// <summary>Creates a stateless H5DS instance for compatibility. Call the API directly through <see cref="H5DS"/>.</summary>
+        public H5DS() { }
+
         /// <summary>Initializes native HDF5 before the first operation.</summary>
         static H5DS()
         {

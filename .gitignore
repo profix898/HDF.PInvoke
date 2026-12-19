@@ -1,4 +1,6 @@
 # Managed/native compiler output and test results.
+/[Aa]rtifacts/
+/[Oo]utput/
 [Bb]in/
 [Oo]bj/
 [Dd]ebug/

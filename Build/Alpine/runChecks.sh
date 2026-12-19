@@ -95,7 +95,7 @@ EOF
   <ItemGroup>$reference</ItemGroup>
 </Project>
 EOF
-    cp "$root"/Tests/HDF.PInvoke.Smoke/{Program.cs,LoaderScenarios.cs} "$dir/"
+    cp "$root"/Tests/HDF.PInvoke.LoaderTests/{Program.cs,LoaderScenarios.cs} "$dir/"
     cp "$work/NuGet.Config" "$dir/NuGet.Config"
     cd "$dir"
     dotnet restore Consumer.csproj -r "$rid" --packages "$work/packages"
@@ -106,15 +106,17 @@ EOF
       exit 1
     fi
 
+    [[ -s "$work/$variant/libhdf5.so" && -s "$work/$variant/libhdf5_hl.so" ]]
     chmod -R a-w "$work/$variant"
     cd /tmp
-    for mode in --auto --recover-loader --registered-close --implicit-close --context --dont-atexit --late-dont-atexit --configure-first --concurrent-first; do
-      if [[ "$self_contained" == true ]]; then
-        HDF5_EXPECTED_RUNTIME_MAJOR=8 "$work/$variant/Consumer" "$mode"
-      else
-        dotnet "$work/$variant/Consumer.dll" "$mode"
-      fi
+    consumer=(dotnet "$work/$variant/Consumer.dll")
+    if [[ "$self_contained" == true ]]; then
+      consumer=(env HDF5_EXPECTED_RUNTIME_MAJOR=8 "$work/$variant/Consumer")
+    fi
+    for mode in --auto --recover-loader --registered-close --context --dont-atexit --late-dont-atexit --configure-first --concurrent-first; do
+      "${consumer[@]}" "$mode"
     done
+    "${consumer[@]}" --implicit-close | grep -Fx "PASS: HDF5 closed during managed process exit"
   done
 
   unset HDF5_EXPECTED_BINDING
@@ -139,7 +141,7 @@ EOF
   <ItemGroup><PackageReference Include="HDF.PInvoke" Version="[$version]" /></ItemGroup>
 </Project>
 EOF
-    cp "$root/Tests/PackageConsumer/TransitiveBridge.cs" "$aot_dir/BridgeLib/TransitiveBridge.cs"
+    cp "$root/Tests/PackageConsumers/TransitiveBridge.cs" "$aot_dir/BridgeLib/TransitiveBridge.cs"
     cat >"$aot_dir/Consumer.csproj" <<EOF
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -156,7 +158,7 @@ EOF
   </ItemGroup>
 </Project>
 EOF
-    cp "$root/Tests/PackageConsumer/AotProgram.cs" "$aot_dir/Program.cs"
+    cp "$root/Tests/PackageConsumers/AotProgram.cs" "$aot_dir/Program.cs"
     cp "$work/NuGet.Config" "$aot_dir/NuGet.Config"
     cd "$aot_dir"
     dotnet restore Consumer.csproj -r "$rid" --packages "$work/packages"
@@ -169,7 +171,7 @@ EOF
 
     for library in libhdf5.so libhdf5_hl.so; do
       path=$(find "$aot_out" -name "$library" -print -quit)
-      if [[ "$layout" == Extract && -n "$path" || "$layout" == SideBySide && -z "$path" ]]; then
+      if [[ "$layout" == Extract && -n "$path" || "$layout" != Extract && ! -s "$aot_out/$library" ]]; then
         echo "Unexpected $library layout for $scenario." >&2
         exit 1
       fi
@@ -177,7 +179,8 @@ EOF
     chmod -R a-w "$aot_out"
     cd /tmp
     "$aot_out/Consumer"
-    for mode in --dont-atexit --recover-loader --configure-first --missing-direct --registered-close --implicit-close; do
+    "$aot_out/Consumer" --implicit-close | grep -Fx "PASS: HDF5 closed during managed process exit"
+    for mode in --dont-atexit --recover-loader --configure-first --missing-direct --registered-close; do
       if [[ "$layout" == Extract && ( "$mode" == --configure-first || "$mode" == --recover-loader ) ]]; then continue; fi
       "$aot_out/Consumer" "$mode"
     done
@@ -187,7 +190,7 @@ EOF
   for variant in net8.0 modern legacy aot; do
     dir="$work/filters-$variant"
     mkdir -p "$dir"
-    cp "$root"/Tests/PackageConsumer/Filters/{Consumer.csproj,Program.cs} "$dir/"
+    cp "$root"/Tests/PackageConsumers/Filters/{Consumer.csproj,Program.cs} "$dir/"
     options=("-p:FilterVersion=$version" "-p:RestorePackagesPath=$work/packages" "-p:RestoreConfigFile=$work/NuGet.Config")
     if [[ "$variant" == net8.0 ]]; then options+=(-p:FilterFramework=net8.0 -p:LangVersion=12.0 --self-contained); fi
     if [[ "$variant" == legacy ]]; then options+=(-p:LegacyFilters=true); fi
@@ -213,10 +216,22 @@ stage="$root/Build/Native/runtimes/$rid/native"
 interop="$root/Build/Native/interop/$rid"
 filters="$root/Build/Native/runtimes/$rid/filters"
 
+# Verify both core libraries before reusing a cached native build.
+verifyCachedCore() {
+  local manifest="$stage/build-info.json"
+  jq -e --arg rid "$rid" --arg revision "$(readPinnedProperty Hdf5Revision Build/HDF5.props)" '
+    .rid == $rid and .hdf5Revision == $revision and .configuration == "Release" and
+    .upstreamTests.passed == true and (.upstreamTests.expressLevel == 0 or .upstreamTests.expressLevel == 1) and
+    ([.files[].name] | sort) == ["libhdf5.so", "libhdf5_hl.so"] and
+    all(.files[]; .sha256 | test("^[0-9a-f]{64}$"))
+  ' "$manifest" >/dev/null &&
+    (cd "$stage" && jq -r '.files[] | "\(.sha256)  \(.name)"' "$manifest" | sha256sum -c -)
+}
+
 # CI restores a verified runtime from its cache while the native inputs are unchanged.
 if [[ "${REUSE_NATIVE:-0}" == 1 && -s "$stage/build-info.json" && -s "$interop/abi-layout.txt" && -s "$interop/native-features.json" &&
       -s "$filters/sha256.txt" && $(wc -l <"$filters/sha256.txt") == 2 ]] &&
-    (cd "$filters" && sha256sum -c sha256.txt); then
+    verifyCachedCore && (cd "$filters" && sha256sum -c sha256.txt); then
   echo "Reusing verified native runtime: $stage"
 else
   mkdir -p "$stage"
@@ -240,7 +255,8 @@ else
   cp -L "$install"/lib/*hdf5*.so* "$stage/"
   [[ -s "$stage/libhdf5.so" && -s "$stage/libhdf5_hl.so" ]]
 
-  cmake -S Native/Tests -B "$interop" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$install"
+  # The previous run's temporary installation no longer exists.
+  cmake --fresh -S Native/Tests -B "$interop" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$install"
 
   cmake --build "$interop" --parallel "$jobs"
   ctest --test-dir "$interop" --output-on-failure --no-tests=error
@@ -288,27 +304,27 @@ for legacy in false true; do
   HDF5_NATIVE_PATH="$stage" dotnet test Tests/HDF.PInvoke.Tests -c Release --no-build --no-restore -p:HdfLegacy="$legacy" \
     --logger "trx;LogFileName=managed-legacy-$legacy.trx" --results-directory "$results"
   publish="$root/Build/Artifacts/loader/$rid/$legacy"
-  dotnet publish Tests/HDF.PInvoke.Smoke -c Release --no-restore -p:HdfLegacy="$legacy" -p:UseAppHost=false -p:RequiredNativeRids="$rid" -o "$publish"
-  smoke="$publish/HDF.PInvoke.Smoke.dll"
+  dotnet publish Tests/HDF.PInvoke.LoaderTests -c Release --no-restore -p:HdfLegacy="$legacy" -p:UseAppHost=false -p:RequiredNativeRids="$rid" -o "$publish"
+  loader="$publish/HDF.PInvoke.LoaderTests.dll"
   abi="$interop/abi-layout.txt"
   cd "$work"
   for mode in --auto --globals-first "$stage"; do
-    dotnet "$smoke" "$mode" "$abi"
+    dotnet "$loader" "$mode" "$abi"
   done
-  dotnet "$smoke" --global-state
+  dotnet "$loader" --global-state
   if [[ "${HDF5_STRESS:-0}" == 1 ]]; then
-    dotnet "$smoke" --stress
+    dotnet "$loader" --stress
   fi
-  dotnet "$smoke" --implicit-close | grep -Fx "PASS: HDF5 closed during managed process exit"
+  dotnet "$loader" --implicit-close | grep -Fx "PASS: HDF5 closed during managed process exit"
   for mode in --recover-loader --registered-close --appcontext --context --relative --dont-atexit --late-dont-atexit --configure-first --concurrent-first; do
-    dotnet "$smoke" "$mode"
+    dotnet "$loader" "$mode"
   done
   mkdir -p missing invalid empty
   printf 'invalid ELF' >invalid/libhdf5.so
   : >empty/libhdf5.so
-  dotnet "$smoke" --missing "$work/missing"
-  dotnet "$smoke" --missing-direct "$work/missing"
-  dotnet "$smoke" --invalid "$work/invalid"
-  dotnet "$smoke" --invalid "$work/empty"
-  dotnet "$smoke" --incompatible "$interop/incompatible/Release"
+  dotnet "$loader" --missing "$work/missing"
+  dotnet "$loader" --missing-direct "$work/missing"
+  dotnet "$loader" --invalid "$work/invalid"
+  dotnet "$loader" --invalid "$work/empty"
+  dotnet "$loader" --incompatible "$interop/incompatible/Release"
 done

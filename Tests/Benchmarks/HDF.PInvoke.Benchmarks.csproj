@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework Condition="'$(BenchFramework)' != ''">$(BenchFramework)</TargetFramework>
+    <DefineConstants Condition="'$(BenchAsset)' == 'old'">$(DefineConstants);OLD_RELEASE</DefineConstants>
+    <DefineConstants Condition="'$(BenchAsset)' != 'old' And '$(BenchAsset)' != 'legacy'">$(DefineConstants);MODERN_BINDINGS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BenchAssembly)' == ''">
+    <ProjectReference Include="../../Sources/HDF.PInvoke/HDF.PInvoke.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BenchAssembly)' != ''">
+    <Reference Include="HDF.PInvoke" HintPath="$(BenchAssembly)" Private="true" />
+  </ItemGroup>
+</Project>

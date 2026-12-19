@@ -23,6 +23,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5G
     {
+        /// <summary>Creates a stateless H5G instance for compatibility. Call the API directly through <see cref="H5G"/>.</summary>
+        public H5G() { }
+
         /// <summary>
         /// Initializes HDF5 before this API is first used.
         /// </summary>

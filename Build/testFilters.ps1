@@ -7,9 +7,16 @@ param([Parameter(Mandatory)][string]$Rid)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
+if ($Rid -cne (& "$PSScriptRoot/getHostRid.ps1")) {
+  throw 'Filter consumers must run on the target architecture.'
+}
+
 $version = dotnet msbuild "$PSScriptRoot/../AddOns/HDF.PInvoke.Filters" -nologo -getProperty:PackageVersion | Select-Object -Last 1
 $feed = [Security.SecurityElement]::Escape("$PSScriptRoot/Artifacts/packages")
 $work = Join-Path $PSScriptRoot "Artifacts/filter-consumer/$Rid/$([guid]::NewGuid().ToString('N'))"
+
+# Keep NativeAOT linker inputs below the Windows path limit even in nested checkouts.
+$cache = New-Item -ItemType Directory -Path "$PSScriptRoot/Artifacts/nuget/$([IO.Path]::GetRandomFileName())"
 
 $scenarios = @('net8.0', 'modern', 'legacy', 'aot')
 if ($IsWindows -or $Rid -eq 'linux-x64') { $scenarios += 'net472' }
@@ -23,7 +30,7 @@ try {
     $explicitRid = $scenario.EndsWith('-rid')
 
     $dir = New-Item -ItemType Directory -Force "$work/$scenario"
-    Copy-Item "$PSScriptRoot/../Tests/PackageConsumer/Filters/Consumer.csproj", "$PSScriptRoot/../Tests/PackageConsumer/Filters/Program.cs" -Destination $dir
+    Copy-Item "$PSScriptRoot/../Tests/PackageConsumers/Filters/Consumer.csproj", "$PSScriptRoot/../Tests/PackageConsumers/Filters/Program.cs" -Destination $dir
     @"
 <configuration>
   <packageSources>
@@ -38,7 +45,7 @@ try {
 </configuration>
 "@ | Set-Content "$dir/NuGet.Config"
 
-    $options = @("-p:FilterVersion=$version", "-p:RestorePackagesPath=$work/packages", "-p:RestoreConfigFile=$dir/NuGet.Config")
+    $options = @("-p:FilterVersion=$version", "-p:RestorePackagesPath=$($cache.FullName)", "-p:RestoreConfigFile=$dir/NuGet.Config")
     if ($isFramework) {
       $platform = if ($Rid -eq 'win-arm64') { 'ARM64' } else { 'x64' }
       $framework = $scenario.Split('-')[0]

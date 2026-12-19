@@ -47,6 +47,12 @@ internal sealed class FilterPlugin
                 return available == 0 ? H5Z.register(descriptor) : 0;
             }
 
+            // The Windows loader resolves the plugin's hdf5.dll import by module name.
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                WindowsLibraryConflict.CheckCore(IntPtr.Zero, moduleName + ".dll");
+            }
+
             IntPtr module = LoadPlugin();
             try
             {

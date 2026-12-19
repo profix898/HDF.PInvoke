@@ -7,6 +7,9 @@ namespace HDF.PInvoke
     /// <summary>Provides native H5PT high-level operations.</summary>
     public unsafe sealed partial class H5PT
     {
+        /// <summary>Creates a stateless H5PT instance for compatibility. Call the API directly through <see cref="H5PT"/>.</summary>
+        public H5PT() { }
+
         /// <summary>Initializes native HDF5 before the first high-level call.</summary>
         static H5PT()
         {

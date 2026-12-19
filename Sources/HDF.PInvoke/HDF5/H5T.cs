@@ -26,6 +26,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5T
     {
+        /// <summary>Creates a stateless H5T instance for compatibility. Call the API directly through <see cref="H5T"/>.</summary>
+        public H5T() { }
+
         /// <summary>
         /// Initializes HDF5 before this API is first used.
         /// </summary>
@@ -1412,6 +1415,9 @@ namespace HDF.PInvoke
         /// returns a negative value.</returns>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Trefresh"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t H5Trefresh(hid_t type_id);
+
+        /// <inheritdoc cref="H5Trefresh"/>
+        public static herr_t refresh(hid_t type_id) => H5Trefresh(type_id);
 
         /// <summary>
         /// Registers a conversion function.

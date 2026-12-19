@@ -30,6 +30,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5F
     {
+        /// <summary>Creates a stateless H5F instance for compatibility. Call the API directly through <see cref="H5F"/>.</summary>
+        public H5F() { }
+
         /// <summary>Resets the file access property list page buffer size to its native default.</summary>
         public static IntPtr PAGE_BUFFER_SIZE_DEFAULT => new IntPtr(-1);
 

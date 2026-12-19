@@ -24,6 +24,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5Z
     {
+        /// <summary>Creates a stateless H5Z instance for compatibility. Call the API directly through <see cref="H5Z"/>.</summary>
+        public H5Z() { }
+
         /// <summary>Native <c>H5Z_FILTER_ALL</c> value.</summary>
         public const filter_t FILTER_ALL = filter_t.NONE;
 

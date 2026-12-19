@@ -20,9 +20,11 @@ namespace HDF.PInvoke
                 return -1;
             }
 
+            // HDF5 requires a non-null address even for an attribute with zero elements.
+            byte empty = 0;
             fixed (T* ptr = buf)
             {
-                return read(attr_id, type_id, (IntPtr)ptr);
+                return read(attr_id, type_id, ptr == null ? (IntPtr)(&empty) : (IntPtr)ptr);
             }
         }
 
@@ -42,9 +44,11 @@ namespace HDF.PInvoke
                 return -1;
             }
 
+            // HDF5 requires a non-null address even for an attribute with zero elements.
+            byte empty = 0;
             fixed (T* ptr = buf)
             {
-                return write(attr_id, type_id, (IntPtr)ptr);
+                return write(attr_id, type_id, ptr == null ? (IntPtr)(&empty) : (IntPtr)ptr);
             }
         }
 

@@ -27,6 +27,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5I
     {
+        /// <summary>Creates a stateless H5I instance for compatibility. Call the API directly through <see cref="H5I"/>.</summary>
+        public H5I() { }
+
         /// <summary>
         /// Initializes HDF5 before this API is first used.
         /// </summary>
@@ -254,7 +257,7 @@ namespace HDF.PInvoke
         /// </summary>
         /// <param name="obj_id">Identifier of the object whose associated file
         /// identifier will be returned.</param>
-        /// <returns>Returns a file identifier on success, negative on failure.S</returns>
+        /// <returns>A file identifier to release with <see cref="H5F.close"/> on success, or a negative value on failure.</returns>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Iget_file_id"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t get_file_id(hid_t obj_id);
 
@@ -328,6 +331,9 @@ namespace HDF.PInvoke
         /// on failure.</returns>
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Iget_type_ref"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int H5Iget_type_ref(type_t type);
+
+        /// <inheritdoc cref="H5Iget_type_ref"/>
+        public static int get_type_ref(type_t type) => H5Iget_type_ref(type);
 
         /// <summary>
         /// Increments the reference count for an object.

@@ -6,7 +6,7 @@ Macros, exported datatype/property globals, VFD-specific headers and VOL connect
 
 Superseded functions have their supported replacements listed below. MPI and collective-I/O functions require a parallel native build. Map functions and map iteration hints are not exported by this package, although map property classes exist. Driver-specific and connector-author interfaces are not comprehensively inventoried here.
 
-Modern and legacy targets share these bindings. Asynchronous entry points require unmanaged buffers and callbacks to remain alive through completion; the packaged native connector completes synchronously. Pending operations, cancellation races and failure records from third-party async connectors require connector-specific validation. See [ASYNC.md](ASYNC.md) for ownership requirements and [ADVANCED.md](ADVANCED.md) and [LEGACY.md](LEGACY.md) for runtime integration and testing.
+Modern and legacy targets share these bindings. Asynchronous entry points require unmanaged buffers and callbacks to remain alive through completion; the packaged native connector completes synchronously. Pending operations, cancellation races and failure records from third-party async connectors require connector-specific validation. See [event set ownership](ADVANCED.md#native-event-sets-and-asynchronous-entry-points) and the [legacy guide](LEGACY.md) for runtime integration and testing.
 
 Every unbound function is classified below as superseded or unavailable in the packaged build; an unclassified addition appears as `Gap`. Predefined datatype and property identifiers have separate tables after the function inventory.
 

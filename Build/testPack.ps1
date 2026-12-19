@@ -69,12 +69,8 @@ if ($RollForward -and ($Aot -or $Bundle -or $Framework -ne 'net10.0')) {
 }
 
 if (-not $BuildOnly) {
-  $arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()
-  $os = if ($IsWindows) { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' }
-  if ($IsLinux -and [Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier.StartsWith('linux-musl-')) {
-    $os = 'linux-musl'
-  }
-  if ($Rid -ne "$os-$arch") {
+  $hostRid = & "$PSScriptRoot/getHostRid.ps1"
+  if ($Rid -cne $hostRid) {
     throw 'Run consumers on the target architecture, or use -BuildOnly.'
   }
 }
@@ -96,7 +92,10 @@ if ($isFramework) {
 
 $work = Join-Path $PSScriptRoot "Artifacts/package-consumer/$Rid/$([Guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force $work | Out-Null
-$xmlWork = [Security.SecurityElement]::Escape($work)
+
+# Keep NativeAOT linker inputs below the Windows path limit even in nested checkouts.
+$cache = New-Item -ItemType Directory -Path "$PSScriptRoot/Artifacts/nuget/$([IO.Path]::GetRandomFileName())"
+$xmlCache = [Security.SecurityElement]::Escape($cache.FullName)
 $xmlFeed = [Security.SecurityElement]::Escape("$PSScriptRoot/Artifacts/packages")
 if ($Aot -or $Bundle -or ($isFramework -and !$FrameworkDefaults)) {
   New-Item -ItemType Directory -Force "$work/BridgeLib" | Out-Null
@@ -107,7 +106,7 @@ if ($Aot -or $Bundle -or ($isFramework -and !$FrameworkDefaults)) {
     <LangVersion>latest</LangVersion>
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-    <RestorePackagesPath>$xmlWork-packages</RestorePackagesPath>
+    <RestorePackagesPath>$xmlCache</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="HDF.PInvoke" Version="[$version]" />
@@ -115,11 +114,12 @@ if ($Aot -or $Bundle -or ($isFramework -and !$FrameworkDefaults)) {
 </Project>
 "@
   [IO.File]::WriteAllText("$work/BridgeLib/BridgeLib.csproj", $bridgeXml)
-  Copy-Item "$root/Tests/PackageConsumer/TransitiveBridge.cs" "$work/BridgeLib/TransitiveBridge.cs"
+  Copy-Item "$root/Tests/PackageConsumers/TransitiveBridge.cs" "$work/BridgeLib/TransitiveBridge.cs"
   $reference = $reference.Replace("<PackageReference Include='HDF.PInvoke' Version='[$version]' />", '')
   $reference += "`n    <Compile Remove='BridgeLib/**/*.cs' />`n    <ProjectReference Include='BridgeLib/BridgeLib.csproj' />"
 }
 
+# Prefer the explicit legacy HintPath over the modern asset during validation.
 $searchPaths = if ($Legacy -and !$isFramework) { '<AssemblySearchPaths>{HintPathFromItem};{RawFileName}</AssemblySearchPaths>' } else { '' }
 $aotProps = if ($Aot) { "<PublishAot>true</PublishAot>`n    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>`n    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>" } else { "<SelfContained>$selfContained</SelfContained>`n    <UseAppHost>$selfContained</UseAppHost>" }
 
@@ -128,7 +128,7 @@ if ($Bundle) {
   $aotProps += "<DefineConstants>`$(DefineConstants);BUNDLED_JIT</DefineConstants><PublishSingleFile>true</PublishSingleFile><PublishTrimmed>true</PublishTrimmed><TrimMode>full</TrimMode><IncludeNativeLibrariesForSelfExtract>$extract</IncludeNativeLibrariesForSelfExtract><AllowUnsafeBlocks>true</AllowUnsafeBlocks><TreatWarningsAsErrors>true</TreatWarningsAsErrors>"
 }
 
-# Prioritize the explicit legacy HintPath over NuGet's preferred modern asset during validation.
+# Simulate the target OS when cross-building a RID-less Framework application.
 $platformOverride = if ($BuildOnly -and $NoRuntimeIdentifier) {
   $platformName = if ($Rid.StartsWith('win-')) { 'Windows' } else { 'Linux' }
   "<HdfPInvokeNativePlatform>$platformName</HdfPInvokeNativePlatform>"
@@ -156,7 +156,7 @@ $xml = @"
     $searchPaths
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-    <RestorePackagesPath>$xmlWork-packages</RestorePackagesPath>
+    <RestorePackagesPath>$xmlCache</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
     $reference
@@ -165,15 +165,15 @@ $xml = @"
 "@
 if ($FrameworkDefaults) {
   $xml = $xml -replace '(?m)^\s*<(Prefer32Bit|PlatformTarget)>[^\r\n]*\r?\n', ''
-  Copy-Item "$root/Tests/PackageConsumer/TransitiveBridge.cs" "$work/TransitiveBridge.cs"
+  Copy-Item "$root/Tests/PackageConsumers/TransitiveBridge.cs" "$work/TransitiveBridge.cs"
 }
 [IO.File]::WriteAllText("$work/Consumer.csproj", $xml)
 if ($Aot -or $Bundle) {
-  Copy-Item "$root/Tests/PackageConsumer/AotProgram.cs" "$work/Program.cs"
+  Copy-Item "$root/Tests/PackageConsumers/AotProgram.cs" "$work/Program.cs"
 } elseif ($isFramework) {
-  Copy-Item "$root/Tests/PackageConsumer/FrameworkProgram.cs" "$work/Program.cs"
+  Copy-Item "$root/Tests/PackageConsumers/FrameworkProgram.cs" "$work/Program.cs"
 } else {
-  Copy-Item "$root/Tests/HDF.PInvoke.Smoke/Program.cs", "$root/Tests/HDF.PInvoke.Smoke/LoaderScenarios.cs" -Destination $work
+  Copy-Item "$root/Tests/HDF.PInvoke.LoaderTests/Program.cs", "$root/Tests/HDF.PInvoke.LoaderTests/LoaderScenarios.cs" -Destination $work
 }
 
 $nuget = @"
@@ -190,12 +190,17 @@ $nuget = @"
 </configuration>
 "@
 [IO.File]::WriteAllText("$work/NuGet.Config", $nuget)
+
+$libraries = if ($Rid.StartsWith('win-')) { 'hdf5.dll', 'hdf5_hl.dll' }
+elseif ($Rid.StartsWith('osx-')) { 'libhdf5.dylib', 'libhdf5_hl.dylib' }
+else { 'libhdf5.so', 'libhdf5_hl.so' }
+
 if ($NoRuntimeIdentifier) {
   # The SDK infers win-x64 for desktop projects with an explicit PlatformTarget. Exercise true RID-less deployment.
   [string[]]$ridOverride = if ($FrameworkDefaults) { @() } else { @('-p:RuntimeIdentifier=') }
   dotnet restore "$work/Consumer.csproj" @ridOverride --configfile "$work/NuGet.Config"
   dotnet publish "$work/Consumer.csproj" @ridOverride -c Release --no-restore -o "$work/publish"
-  foreach ($name in $(if ($Rid.StartsWith('linux-')) { @('libhdf5.so', 'libhdf5_hl.so') } else { @('hdf5.dll', 'hdf5_hl.dll') })) {
+  foreach ($name in $libraries) {
     if (-not (Test-Path "$work/publish/runtimes/$Rid/native/$name")) {
       throw "Package targets did not deploy runtimes/$Rid/native/$name."
     }
@@ -211,18 +216,14 @@ if ($NoRuntimeIdentifier) {
   dotnet @publishArgs
 
   # Fail on missing package assets even if a system-wide HDF5 installation is available.
-  if ($isFramework -and $Rid.StartsWith('win-')) {
-    foreach ($name in 'hdf5.dll', 'hdf5_hl.dll') {
-      if (!(Test-Path "$work/publish/$name")) { throw "Missing $Rid native asset: $name" }
-    }
-  }
-}
-
-if ($Bundle) {
-  $libraries = if ($Rid.StartsWith('win-')) { 'hdf5.dll', 'hdf5_hl.dll' } elseif ($Rid.StartsWith('osx-')) { 'libhdf5.dylib', 'libhdf5_hl.dylib' } else { 'libhdf5.so', 'libhdf5_hl.so' }
   foreach ($name in $libraries) {
-    $present = @(Get-ChildItem "$work/publish" -Recurse -File -Filter $name).Count -gt 0
-    if ($present -ne ($Bundle -eq 'SideBySide')) { throw "Unexpected native library layout for $Bundle ($name)." }
+    if ($Bundle -eq 'Extract') {
+      if (Get-ChildItem "$work/publish" -Recurse -File -Filter $name) {
+        throw "$name should be embedded in the single-file application."
+      }
+    } elseif (!(Test-Path -LiteralPath "$work/publish/$name" -PathType Leaf)) {
+      throw "Missing $Rid native asset: $name"
+    }
   }
 }
 
@@ -287,15 +288,19 @@ if (-not $BuildOnly) {
         $env:DOTNET_ROLL_FORWARD = 'LatestMajor'
         $env:HDF5_EXPECTED_RUNTIME_MAJOR = "$newest"
       }
-      foreach ($mode in @('--auto', '--implicit-close', '--recover-loader', '--registered-close', '--context', '--dont-atexit', '--late-dont-atexit', '--configure-first', '--concurrent-first')) {
-        if ($selfContained -eq 'true') {
-          $env:HDF5_EXPECTED_RUNTIME_MAJOR = $Framework.Substring(3).Split('.')[0]
-          $exe = if ($IsWindows) { "$work/publish/Consumer.exe" } else { "$work/publish/Consumer" }
-          & $exe $mode
-        } else {
-          dotnet "$work/publish/Consumer.dll" $mode
-        }
+      $exe = 'dotnet'
+      [string[]]$consumerArgs = @("$work/publish/Consumer.dll")
+      if ($selfContained -eq 'true') {
+        $env:HDF5_EXPECTED_RUNTIME_MAJOR = $Framework.Substring(3).Split('.')[0]
+        $exe = if ($IsWindows) { "$work/publish/Consumer.exe" } else { "$work/publish/Consumer" }
+        $consumerArgs = @()
       }
+      foreach ($mode in @('--auto', '--recover-loader', '--registered-close', '--context', '--dont-atexit', '--late-dont-atexit', '--configure-first', '--concurrent-first')) {
+        & $exe @consumerArgs $mode
+      }
+      # A zero exit code alone does not prove that the close callback ran.
+      $shutdown = & $exe @consumerArgs --implicit-close
+      if ($shutdown -notcontains 'PASS: HDF5 closed during managed process exit') { throw 'HDF5 close callback did not run at process exit.' }
     }
   } finally {
     Pop-Location

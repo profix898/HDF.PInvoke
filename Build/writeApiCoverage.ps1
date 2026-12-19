@@ -14,7 +14,8 @@ param([string]$Output = (Join-Path $PSScriptRoot '../Docs/API_COVERAGE.md'))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $bindingText = (Get-ChildItem "$root/Sources/HDF.PInvoke" -Recurse -Filter '*.cs' | Where-Object { $_.FullName -notmatch '[/\\](obj|bin)[/\\]' } | Get-Content -Raw) -join "`n"
-$covered = @{}
+# HDF5 symbols are case-sensitive. Keep the same distinction in the generated inventory.
+$covered = [Collections.Generic.Dictionary[string, bool]]::new([StringComparer]::Ordinal)
 [regex]::Matches($bindingText, 'EntryPoint\s*=\s*"(H5\w+)"') | ForEach-Object { $covered[$_.Groups[1].Value] = $true }
 
 # Optional native exports are resolved by name when a caller first requests the feature.
@@ -22,12 +23,12 @@ $covered = @{}
 
 # These public methods deliberately route through managed loader logic rather than a direct declaration.
 # The packaged native adapter calls the variadic H5Epush2 with a literal format.
-$covered['H5Epush2'] = $bindingText.Contains('HDFPinvoke_push_message')
-$covered['H5dont_atexit'] = $true
+$covered['H5Epush2'] = $bindingText -cmatch 'EntryPoint\s*=\s*"HDFPinvoke_push_message"'
+$covered['H5dont_atexit'] = $bindingText -cmatch 'public static \w+ dont_atexit\('
 
 # Palette reads use core bindings to check bounds and close all temporary IDs.
-$covered['H5IMget_palette'] = $true
-$covered['H5IMget_palette_info'] = $true
+$covered['H5IMget_palette'] = $bindingText -cmatch 'public static \w+ get_palette\('
+$covered['H5IMget_palette_info'] = $bindingText -cmatch 'public static \w+ get_palette_info\('
 $forwarded = @{ H5DOread_chunk = 'H5Dread_chunk1'; H5DOwrite_chunk = 'H5Dwrite_chunk'; H5Tdecode1 = 'H5Tdecode2' }
 foreach ($symbol in $forwarded.Keys) { $covered[$symbol] = $true }
 $replacements = @{
@@ -100,18 +101,18 @@ $lines.AddRange([string[]]@(
     'This inventory compares the pinned HDF5 2.3.0 core and high-level `*public.h` function declarations with the shared C# bindings used by both managed targets. Regenerate it with `Build/writeApiCoverage.ps1`. Each native symbol is counted once; managed overloads do not increase coverage. A binding means a declaration exists, not that every combination of arguments has been tested.', '',
     'Macros, exported datatype/property globals, VFD-specific headers and VOL connector-author interfaces are outside these function counts. Conditional and deprecated declarations are included, even when the packaged serial native build does not export them.', '',
     'Superseded functions have their supported replacements listed below. MPI and collective-I/O functions require a parallel native build. Map functions and map iteration hints are not exported by this package, although map property classes exist. Driver-specific and connector-author interfaces are not comprehensively inventoried here.', '',
-    'Modern and legacy targets share these bindings. Asynchronous entry points require unmanaged buffers and callbacks to remain alive through completion; the packaged native connector completes synchronously. Pending operations, cancellation races and failure records from third-party async connectors require connector-specific validation. See [ASYNC.md](ASYNC.md) for ownership requirements and [ADVANCED.md](ADVANCED.md) and [LEGACY.md](LEGACY.md) for runtime integration and testing.', '',
+    'Modern and legacy targets share these bindings. Asynchronous entry points require unmanaged buffers and callbacks to remain alive through completion; the packaged native connector completes synchronously. Pending operations, cancellation races and failure records from third-party async connectors require connector-specific validation. See [event set ownership](ADVANCED.md#native-event-sets-and-asynchronous-entry-points) and the [legacy guide](LEGACY.md) for runtime integration and testing.', '',
     'Every unbound function is classified below as superseded or unavailable in the packaged build; an unclassified addition appears as `Gap`. Predefined datatype and property identifiers have separate tables after the function inventory.', '',
     '| Group | Native functions | Bound | Not bound |', '|---|---:|---:|---:|'))
 foreach ($group in $groups) {
-  $count = @($group.Names | Where-Object { $covered.ContainsKey($_) }).Count
+  $count = @($group.Names | Where-Object { $covered[$_] }).Count
   $lines.Add("| $($group.Name) | $($group.Names.Count) | $count | $($group.Names.Count - $count) |")
 }
 
 foreach ($group in $groups) {
   $lines.AddRange([string[]]@('', "## $($group.Name)", '', "Native header: ``$($group.Header)``.", '', '| Native function | C# coverage |', '|---|---|'))
   foreach ($name in $group.Names) {
-    $status = if ($covered.ContainsKey($name)) { 'Bound' } else { 'Gap' }
+    $status = if ($covered[$name]) { 'Bound' } else { 'Gap' }
     if ($forwarded.ContainsKey($name)) { $status = 'Managed forwarder to ' + $forwarded[$name] }
     if ($status -eq 'Gap' -and ($name.StartsWith('H5M') -or $name -match 'map_iterate_hints|mpi|coll_metadata')) {
       $status = 'Unavailable in packaged serial build'
@@ -132,4 +133,6 @@ foreach ($group in 'H5P', 'H5T') {
     $lines.Add("| ``$global`` | $status |")
   }
 }
-[IO.File]::WriteAllText([IO.Path]::GetFullPath($Output), ($lines -join "`n") + "`n")
+# Resolve relative output paths against the caller's PowerShell location.
+$destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
+[IO.File]::WriteAllText($destination, ($lines -join "`n") + "`n")

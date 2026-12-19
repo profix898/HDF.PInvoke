@@ -7,6 +7,9 @@ namespace HDF.PInvoke
     /// <summary>Provides native high-level dataset and attribute convenience operations.</summary>
     public unsafe sealed partial class H5LT
     {
+        /// <summary>Creates a stateless H5LT instance for compatibility. Call the API directly through <see cref="H5LT"/>.</summary>
+        public H5LT() { }
+
         /// <summary>Initializes native HDF5 before the first operation.</summary>
         static H5LT()
         {

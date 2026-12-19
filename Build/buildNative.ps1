@@ -39,17 +39,12 @@ $PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path $PSScriptRoot -Parent
 
 $architecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
-$os = if ($IsWindows) { 'win' } elseif ($IsLinux) { 'linux' } elseif ($IsMacOS) { 'osx' } else { throw 'Unsupported OS' }
-if ($IsLinux -and [Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier.StartsWith("linux-musl-")) {
-  $os = "linux-musl"
-}
-
-$hostRid = "$os-$architecture"
+$hostRid = & "$PSScriptRoot/getHostRid.ps1"
 if (-not $Rid) {
   $Rid = $hostRid
 }
 
-if ($Rid -ne $hostRid -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant() -ne $architecture) {
+if ($Rid -cne $hostRid -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant() -ne $architecture) {
   throw "Build and test with native-architecture PowerShell on a $Rid host (current host: $hostRid)."
 }
 
@@ -137,17 +132,16 @@ if ($libraries.Count -lt 2) {
   throw 'Expected both HDF5 core and high-level shared libraries.'
 }
 
+[xml]$pins = Get-Content -LiteralPath "$PSScriptRoot/HDF5.props"
 foreach ($library in $libraries) {
-
   if ($IsWindows) {
-    [xml]$pins = Get-Content "$PSScriptRoot/HDF5.props"
     $info = $library.VersionInfo
     if ($info.FileVersion -ne "$($pins.Project.PropertyGroup.Hdf5Version).0" -or !$info.LegalCopyright) {
       throw "Invalid native version resource in $($library.Name)"
     }
   }
 
-  # Materialize symlinks: artifact upload and NuGet must carry each SONAME alias as a file.
+  # Materialize symlinks before uploading the unversioned shared libraries.
   [IO.File]::Copy($library.FullName, (Join-Path $stage $library.Name), $true)
 }
 
@@ -156,7 +150,6 @@ cmake --build $interop --config Release --parallel "$Jobs"
 ctest --test-dir $interop -C Release --output-on-failure '--no-tests=error'
 
 # Stage the plugins separately so a core-only installation never loads or ships them.
-$null = New-Item -ItemType Directory -Force $filterDir
 $plugins = foreach ($codec in 'lzf', 'zstd') {
   $name = if ($IsWindows) { "H5Z$codec.dll" } elseif ($IsMacOS) { "libH5Z$codec.dylib" } else { "libH5Z$codec.so" }
   Copy-Item -LiteralPath "$interop/plugin/Release/$name" -Destination $filterDir -Force -PassThru
@@ -186,7 +179,6 @@ if ($Rid -in @('linux-x64', 'linux-arm64')) {
   }
 }
 
-[xml]$pins = Get-Content -LiteralPath "$PSScriptRoot/HDF5.props"
 $zlibLicense = Get-ChildItem -Path "$build/_deps/hdf5_zlib-src/LICENSE*" -File | Select-Object -First 1
 if (-not $zlibLicense) {
   throw 'Missing zlib redistribution license'

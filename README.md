@@ -88,9 +88,9 @@ if (H5D.read_utf8_string(dataset, out var text) < 0)
 Console.WriteLine(text ?? "(null)");
 ```
 
-Use `H5D.write_utf8_string` to update the value. Attributes have the same helpers on `H5A`. When creating a dataset or attribute, use `H5T.create_variable_utf8_string()` and close the returned datatype with `H5T.close`. For arrays, use `read_utf8_strings` and `write_utf8_strings`. See [creating a scalar UTF-8 attribute](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md#creating-a-scalar-utf-8-attribute).
+Use `H5D.write_utf8_string` to update the value. Attributes have the same helpers on `H5A`. When creating a dataset or attribute, use `H5T.create_variable_utf8_string()` and close the returned datatype with `H5T.close`. For arrays, use `read_utf8_strings` and `write_utf8_strings`. See [creating a scalar UTF-8 attribute](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/STRINGS.md#creating-a-scalar-utf-8-attribute).
 
-On .NET 8+, write a scalar directly from UTF-8 bytes with `H5A.write_utf8_string(attribute, "Temperatur in °C"u8)`. Omit the terminating NUL. Use `value: null` for a null string. You can also pass string array slices to the plural helpers or process borrowed UTF-8 bytes with a visitor. See [UTF-8 spans and borrowed bytes](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md#utf-8-spans-and-borrowed-bytes-on-net-8).
+On .NET 8+, write a scalar directly from UTF-8 bytes with `H5A.write_utf8_string(attribute, "Temperatur in °C"u8)`. Omit the terminating NUL. Use `value: null` for a null string. You can also pass string array slices to the plural helpers or process borrowed UTF-8 bytes with a visitor. See [UTF-8 spans and borrowed bytes](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/STRINGS.md#utf-8-spans-and-borrowed-bytes-on-net-8).
 
 ## Threads, SWMR and compression
 
@@ -102,7 +102,7 @@ HDF5 2.3 also supports experimental internal worker threads for eligible chunked
 
 **Deflate (zlib) and SZIP (libaec)** are built into the native libraries. HDF5 automatically decompresses datasets that use either filter. To write SZIP-compressed data, set a chunk layout with `H5P.set_chunk`, then call `H5P.set_szip(dcpl, H5Z.SZIP_NN_OPTION_MASK, 8)` on the same dataset creation property list. Other readers need an SZIP decoder, even when you use older file format bounds. See [HDF5 compression documentation](https://support.hdfgroup.org/documentation/hdf5/latest/_comp_t_s.html).
 
-The optional [HDF.PInvoke.Filters](AddOns/HDF.PInvoke.Filters/README.md) NuGet package supplies Zstandard and LZF. Before reading a dataset, call `HDF.PInvoke.Filters.H5Filters.RegisterAll()` or register only the filter you need. For writes, configure chunking and call a helper such as `HDF.PInvoke.Filters.Zstandard.SetFilter(dcpl, level: 3)`. Check for a negative return value in either case. See [external plugins](Docs/ADVANCED.md#external-filter-plugins) for other filters.
+The optional [HDF.PInvoke.Filters](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/FILTERS.md) NuGet package supplies Zstandard and LZF. Before reading a dataset, call `HDF.PInvoke.Filters.H5Filters.RegisterAll()` or register only the filter you need. For writes, configure chunking and call a helper such as `HDF.PInvoke.Filters.Zstandard.SetFilter(dcpl, level: 3)`. Check for a negative return value in either case. See [compression examples and external plugin setup](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/FILTERS.md#write-a-compressed-dataset).
 
 ## Versioning and file compatibility
 
@@ -149,7 +149,7 @@ For a private native installation, call `NativeDependencies.Configure(absoluteDi
 
 [ADVANCED.md](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md) covers modern integration, builds, tests and packaging. [LEGACY.md](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) covers .NET Standard integration and implementation.
 
-[API_COVERAGE.md](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/API_COVERAGE.md) lists native function and predefined-identifier coverage by API group. [ASYNC.md](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ASYNC.md) explains event-set ownership and the distinction between async entry points and actual background execution.
+[API_COVERAGE.md](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/API_COVERAGE.md) lists native function and predefined-identifier coverage by API group. The [event set guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md#native-event-sets-and-asynchronous-entry-points) explains event-set ownership and the distinction between async entry points and actual background execution.
 
 ## License
 

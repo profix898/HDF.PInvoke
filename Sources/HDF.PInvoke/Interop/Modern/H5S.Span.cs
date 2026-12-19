@@ -122,6 +122,11 @@ namespace HDF.PInvoke
         /// <param name="block">Receives the block size per dimension, or empty to omit.</param>
         /// <returns>A non-negative value if successful; otherwise a negative value.</returns>
         [OverloadResolutionPriority(1)]
+        public static int get_regular_hyperslab(long space_id, Span<ulong> start, Span<ulong> stride, Span<ulong> count, Span<ulong> block) =>
+            H5Sget_regular_hyperslab(space_id, start, stride, count, block);
+
+        /// <inheritdoc cref="get_regular_hyperslab(long, Span{ulong}, Span{ulong}, Span{ulong}, Span{ulong})"/>
+        [OverloadResolutionPriority(1)]
         public static int H5Sget_regular_hyperslab(long space_id, Span<ulong> start, Span<ulong> stride, Span<ulong> count, Span<ulong> block)
         {
             var rank = H5S.get_simple_extent_ndims(space_id);

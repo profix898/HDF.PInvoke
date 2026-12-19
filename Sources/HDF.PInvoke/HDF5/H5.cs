@@ -25,6 +25,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5
     {
+        /// <summary>Creates a stateless H5 instance for compatibility. Call the API directly through <see cref="H5"/>.</summary>
+        public H5() { }
+
         /// <summary>
         /// The sentinel representing an undefined native size.
         /// </summary>

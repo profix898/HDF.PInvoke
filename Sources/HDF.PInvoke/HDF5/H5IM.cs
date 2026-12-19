@@ -7,6 +7,9 @@ namespace HDF.PInvoke
     /// <summary>Provides native H5IM high-level operations.</summary>
     public unsafe sealed partial class H5IM
     {
+        /// <summary>Creates a stateless H5IM instance for compatibility. Call the API directly through <see cref="H5IM"/>.</summary>
+        public H5IM() { }
+
         /// <summary>Initializes native HDF5 before the first high-level call.</summary>
         static H5IM()
         {

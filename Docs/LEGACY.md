@@ -2,6 +2,8 @@
 
 The `netstandard2.0` assembly provides the HDF.PInvoke API to runtimes that cannot use the `net8.0` assembly. NuGet selects the appropriate managed asset; both use the same HDF5 2.3.x native libraries. See [README.md](../README.md) for installation, supported native platforms and API examples, and [ADVANCED.md](ADVANCED.md) for native builds and packaging.
 
+The legacy target supports [scalar and array UTF-8 transfers](STRINGS.md) with managed strings and [Zstandard and LZF registration](FILTERS.md) with the same API as modern .NET. For numeric datasets, use the pointer-based I/O overloads on .NET Standard 2.0.
+
 ## .NET Framework applications
 
 Use an SDK-style project with PackageReference. Both `HDF.PInvoke` and `HDF.PInvoke.Filters` support application targets starting at .NET Framework 4.6.1 (`net461`). NuGet selects the `netstandard2.0` assembly from each package. For new projects, [Microsoft recommends targeting 4.7.2 or later](https://learn.microsoft.com/en-us/dotnet/standard/net-standard) when consuming .NET Standard 2.0 libraries.

@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Sources/HDF.PInvoke/HDF.PInvoke.csproj" />
+    <Compile Include="../../Sources/HDF.PInvoke/WindowsLibraryConflict.cs" Link="Interop/WindowsLibraryConflict.cs" />
     <None Remove="README.md;LICENSE.txt" />
     <None Include="README.md;LICENSE.txt" Pack="true" PackagePath="/" />
     <None Include="../../HDF5.png" Pack="true" PackagePath="/" Visible="false" />

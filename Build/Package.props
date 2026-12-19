@@ -8,7 +8,7 @@
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../Sources/HDF.PInvoke/HDF.PInvoke.snk</AssemblyOriginatorKeyFile>
     <VersionPrefix>2.3.0</VersionPrefix>
-    <VersionSuffix>beta.3</VersionSuffix>
+    <VersionSuffix>beta.4</VersionSuffix>
     <!-- Keep the assembly identity stable across wrapper patches in the 2.3 series. -->
     <AssemblyVersion>2.3.0.0</AssemblyVersion>
     <FileVersion>$(VersionPrefix).0</FileVersion>

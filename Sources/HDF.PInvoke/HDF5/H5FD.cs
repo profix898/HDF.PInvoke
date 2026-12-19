@@ -23,6 +23,9 @@ namespace HDF.PInvoke
     /// </summary>
     public unsafe sealed partial class H5FD
     {
+        /// <summary>Creates a stateless H5FD instance for compatibility. Call the API directly through <see cref="H5FD"/>.</summary>
+        public H5FD() { }
+
         /// <summary>Native <c>H5FD_FEAT_AGGREGATE_METADATA</c> value.</summary>
         public const ulong FEAT_AGGREGATE_METADATA = 0x00000001;
 

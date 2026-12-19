@@ -3,9 +3,9 @@
     <File Path="README.md" />
     <File Path="SECURITY.md" />
     <File Path="Docs/ADVANCED.md" />
-    <File Path="Docs/BENCHMARKS.md" />
+    <File Path="Docs/FILTERS.md" />
     <File Path="Docs/LEGACY.md" />
-    <File Path="Docs/ASYNC.md" />
+    <File Path="Docs/STRINGS.md" />
     <File Path="Docs/API_COVERAGE.md" />
     <File Path="Docs/MIGRATION.md" />
     <File Path="Docs/RELEASE_NOTES.md" />
@@ -22,18 +22,18 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/BindingGenerator.Tests/BindingGenerator.Tests.csproj" />
-    <Project Path="Tests/HDF.PInvoke.Smoke/HDF.PInvoke.Smoke.csproj" />
+    <Project Path="Tests/HDF.PInvoke.LoaderTests/HDF.PInvoke.LoaderTests.csproj" />
     <Project Path="Tests/HDF.PInvoke.Tests/HDF.PInvoke.Tests.csproj" />
-  </Folder>
-  <Folder Name="/Benchmarks/">
-    <Project Path="Benchmarks/HDF.PInvoke.Benchmarks.csproj" />
+    <Project Path="Tests/Benchmarks/HDF.PInvoke.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/Build/">
     <File Path="Build/benchmark.ps1" />
     <File Path="Build/HDF5.props" />
     <File Path="Build/Package.props" />
     <File Path="Build/writeApiCoverage.ps1" />
+    <File Path="Build/writeReleaseSummary.ps1" />
     <File Path="Build/buildNative.ps1" />
+    <File Path="Build/getHostRid.ps1" />
     <File Path="Build/testManaged.ps1" />
     <File Path="Build/testCoverage.ps1" />
     <File Path="Build/testLegacy.ps1" />
@@ -48,6 +48,8 @@
     <File Path="Build/pack.ps1" />
     <File Path="Build/prepareRelease.ps1" />
     <File Path="Build/testRelease.ps1" />
+    <File Path="Build/testVersion.ps1" />
+    <File Path="Build/validateVersion.ps1" />
     <File Path="Native/Bindings.cmake" />
     <File Path="Native/ErrorMessage.c" />
     <File Path="Native/Version.rc.in" />

@@ -2,7 +2,7 @@
 
 This guide covers the modern `net8.0` implementation, native builds and package contributions. Start with [README.md](../README.md) for installation and API examples. See [LEGACY.md](LEGACY.md) for .NET Standard and .NET Framework integration.
 
-For reproducible performance comparisons across package versions, managed targets and NativeAOT, see the [benchmark guide](BENCHMARKS.md).
+See [UTF-8 strings](STRINGS.md) for dataset and attribute transfers and [filter plugins](FILTERS.md) for compression and deployment.
 
 ## Repository layout
 
@@ -10,8 +10,11 @@ For reproducible performance comparisons across package versions, managed target
 | --- | --- |
 | `Sources/HDF.PInvoke` | Signed net8.0 and netstandard2.0 bindings and NuGet package |
 | [`AddOns`](../AddOns/README.md) | Optional compression filters and a separate ROS3 project excluded from the build |
+| [`Tests/Benchmarks`](../Tests/Benchmarks) | Package comparison workloads run by [benchmark.ps1](../Build/benchmark.ps1) |
+| [`Tests/Data`](../Tests/Data) | HDF5 compatibility fixtures and their independent C reader and writer |
 | `Tests/HDF.PInvoke.Tests` | Integration tests against real native HDF5 |
-| `Tests/HDF.PInvoke.Smoke` | Managed export, ABI, loading and plugin-context checks |
+| [`Tests/HDF.PInvoke.LoaderTests`](../Tests/HDF.PInvoke.LoaderTests) | Console application for isolated loader, ABI, shutdown and stress scenarios |
+| [`Tests/PackageConsumers`](../Tests/PackageConsumers) | Consumer templates restored and published against the built NuGet packages |
 | `Native/hdf5` | Unmodified official source submodule |
 | `Native/HDF5Options.cmake` | Native configuration and source-pin verification |
 | `Native/Tests` | Header-derived ABI probe and incompatible-version fixture |
@@ -55,36 +58,6 @@ Linux glibc artifacts are built with GCC inside the prebuilt PyPA manylinux_2_28
 
 The build intentionally disables MPI, ROS3, HDFS and the C++/Fortran/Java bindings. Thread safety is disabled because upstream does not support the high-level/thread-safe combination without an unsupported-build override. Applications must serialize calls across all users of the library in a process. Internal thread support is enabled for the HDF5 2.3 worker pool. A private native build needs that option to use the thread-control APIs. Calling one of those APIs when its native export is absent throws `PlatformNotSupportedException`. To advertise a filter’s capabilities, select `H5Z.CLASS_T_VERS_3` and set `feature_flags` only for guarantees the callback actually provides. Older filter class versions use zero flags.
 
-### External filter plugins
-
-Install [HDF.PInvoke.Filters](../AddOns/HDF.PInvoke.Filters/README.md) for Zstandard and LZF. Use `H5Filters.RegisterAll()` to register both. To load only Zstandard, call `Zstandard.Register()` before reading or `Zstandard.SetFilter(dcpl)` to register and configure compression for writes. The add-on resolves the plugin from the package’s native assets and retains the module across HDF5 shutdown. Register it again before reading after a shutdown.
-
-Deflate and SZIP work out of the box. Beyond the core and the two add-on filters, install the appropriate plugins separately. The IDs in `H5Z.filter_t` include [registered HDF5 plugin IDs](https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md) for Zstandard, LZ4, LZF, Blosc, Blosc2, Bitshuffle, ZFP and SZ. An ID identifies the on-disk filter. For example, a Blosc2 pipeline that uses Zstd internally still requires the Blosc2 plugin.
-
-HDF5 can discover native plugins in a trusted directory added with `H5PL.prepend(absoluteDirectory)` or configured through `HDF5_PLUGIN_PATH`. Only use directories whose contents you control. HDF5 loads executable code from them. Call `H5Z.filter_avail` to check availability and `H5Z.get_filter_info` to check the encoder and decoder separately. A reader needs the same filters used for each stored chunk.
-
-For example, after configuring discovery, enable Zstandard level 3 on a chunked dataset creation property list.
-
-```csharp
-const H5Z.filter_t zstd = H5Z.filter_t.ZSTD;
-uint capabilities = 0;
-if (H5Z.filter_avail(zstd) <= 0 ||
-    H5Z.get_filter_info(zstd, ref capabilities) < 0 ||
-    (capabilities & H5Z.CONFIG_ENCODE_ENABLED) == 0)
-{
-    throw new InvalidOperationException("A Zstandard encoder is required.");
-}
-
-if (H5P.set_filter(dcpl, zstd, H5Z.FLAG_MANDATORY, (IntPtr)1, new uint[] { 3 }) < 0)
-{
-    throw new InvalidOperationException("Cannot configure Zstandard compression.");
-}
-```
-
-For explicit registration, load HDF5 first and then load the trusted plugin by absolute path. Its architecture, HDF5 ABI and native dependencies must match the selected core. On musl, an absolute path used by the wrapper may not satisfy the plugin’s dependency on `libhdf5.so` by name. Deploy the plugin alongside the same core with a relative `$ORIGIN` runpath. Verify that `H5PLget_plugin_type()` returns `H5PL.type_t.TYPE_FILTER` (value zero) and that the versioned descriptor returned by `H5PLget_plugin_info()` has the expected filter ID. Pass that descriptor to `H5Z.register(IntPtr)`.
-
-Registration is global to the loaded HDF5 instance. A successful registration replaces an existing filter with the same ID. HDF5 copies the descriptor and borrows its name and function pointers. Keep the module loaded until all affected datasets are closed and `H5Z.unregister` succeeds, or until `H5.close()` succeeds. If unregistration fails, keep the module loaded. Register again after reopening the library. For managed callbacks use `H5Z.register(ref H5Z.class_t)` so the wrapper retains the delegates.
-
 ### Using a private ROS3 build
 
 The read-only S3 driver is compiled into HDF5. To use it, build the core and high-level libraries together with the AWS dependencies and pass `-DHDF5_ENABLE_ROS3_VFD=ON` after the initial CMake cache argument. Call `NativeDependencies.Configure(absoluteDirectory)` before any other HDF5 call, including `H5FD.is_ros3_available()`. The probe loads the selected core and checks for the driver without contacting S3. All property lists and file handles must belong to this same HDF5 instance.
@@ -105,106 +78,15 @@ The UTF-8 string helpers use an HDF5 variable-length string memory datatype. For
 
 The packaged core exports `HDFPinvoke_push_message` from [ErrorMessage.c](../Native/ErrorMessage.c). The platform C compiler calls variadic `H5Epush2` with a constant `"%s"` format, so .NET and NativeAOT pass only fixed arguments and percent signs remain literal. Private HDF5 builds must include this source in their shared core for `H5E.push`. A stock library without the adapter raises `EntryPointNotFoundException` when this method is called.
 
-Span overloads validate supplied coordinate counts and buffer byte capacity before calling native APIs that cannot see the span length. Typed buffers are checked against the HDF5 memory datatype size, rather than assuming `sizeof(T)` matches it. Dataset memory selections require storage through their row-major bounding endpoint, including selection offsets; a sparse selection's point count alone is not a sufficient capacity. These checks add metadata queries but do not copy element buffers or allocate managed storage on the successful core I/O path. Callers who already validate their buffers and need the lowest overhead can use the existing pointer overloads. Typed iteration requires an exact match between `sizeof(T)` and the native element size because its callback exposes each element as `ref T`.
+Span overloads validate coordinate counts and buffer capacity before calling native APIs that cannot see the span length. They use the HDF5 memory datatype size to calculate the required bytes. Typed iteration additionally requires an exact match between `sizeof(T)` and the native element size because its callback exposes each element as `ref T`.
+
+For sparse selections, reserve storage through the last element of the row-major bounding box, including selection offsets. Use `H5S.get_regular_hyperslab` to retrieve a regular selection’s start, stride, count and block size. Each requested output needs one value per dimension. Use an empty span to omit an output.
+
+An attribute with a null dataspace or a zero-length extent accepts an empty span for reads and writes. A scalar attribute needs room for one element. With an empty selection, `H5D.fill` and `H5D.iterate` accept empty spans and iteration invokes no callbacks.
+
+The validation checks add metadata queries without copying element buffers or allocating managed storage on the successful core I/O path. Callers who already validate their buffers and need the lowest overhead can use the pointer overloads.
 
 For dataset reads and writes, use `H5S.BLOCK` as the memory space to pack an explicit file selection contiguously. Use `H5S.PLIST` as the file space to apply a transfer property list selection. HDF5 has no public getter for that selection. With `H5S.PLIST` and either `H5S.ALL` or `H5S.BLOCK` memory, span overloads conservatively require capacity for the entire dataset. Supply an explicit memory dataspace to use a smaller buffer.
-
-### Creating a scalar UTF-8 attribute
-
-`H5T.create_variable_utf8_string()` returns a new, caller-owned copy of `H5T.C_S1` configured with `H5T.VARIABLE` and `H5T.cset_t.UTF8`. A negative identifier signals failure. Reuse the datatype for multiple creations if needed, then close it once. The stored datatype remains part of each object.
-
-This example adds a description to an existing writable dataset. It leaves the dataset open.
-
-```csharp
-long type = -1, space = -1, attribute = -1;
-try
-{
-    type = H5T.create_variable_utf8_string();
-    space = H5S.create(H5S.class_t.SCALAR);
-    if (type < 0 || space < 0)
-        throw new InvalidOperationException("Cannot create the string type or scalar dataspace.");
-
-    attribute = H5A.create(dataset, "description", type, space);
-    if (attribute < 0 || H5A.write_utf8_string(attribute, "Temperatur in °C") < 0)
-        throw new InvalidOperationException("Cannot create or write the description.");
-
-    if (H5A.read_utf8_string(attribute, out var description) < 0)
-        throw new InvalidOperationException("Cannot read the description.");
-
-    Console.WriteLine(description ?? "(null)");
-}
-finally
-{
-    if (attribute >= 0) H5A.close(attribute);
-    if (space >= 0) H5S.close(space);
-    if (type >= 0) H5T.close(type);
-}
-```
-
-Use the same type and space with `H5D.create` for a scalar dataset, then call `H5D.write_utf8_string` and `H5D.read_utf8_string`. Both classes require a scalar dataspace for these calls. A vector of length one, an empty array or a null dataspace raises `ArgumentException`. Check the status even if the returned string is null. A successful read can return a stored null, while a negative status indicates native failure. The returned string is managed and requires no native cleanup.
-
-### String arrays
-
-Both targets provide `read_utf8_strings` and `write_utf8_strings` on `H5D` and `H5A` for synchronous transfers of entire variable-length UTF-8 datasets and attributes. Entries follow row-major order. A scalar takes one entry, and a null dataspace takes none. Null and empty strings are distinct. Embedded NUL and invalid UTF-16 input are rejected. Dataset reads use a private transfer property list to track native string allocations independently of the output buffer. A failed read can release earlier allocations without inspecting partially written pointers. Attribute reads use the default HDF5 allocator and reclaim the successfully read buffer after decoding, including when decoding throws. Before writing an attribute, the UTF-8 helpers check the file's access mode. They return a negative status for a read-only file and preserve the value cached by the open attribute handle.
-
-### UTF-8 spans and borrowed bytes on .NET 8+
-
-`H5D` and `H5A` provide the same synchronous overloads. For a scalar, pass a `ReadOnlySpan<byte>` without a terminator. The wrapper validates UTF-8, rejects embedded NUL bytes and terminates a private copy without converting through UTF-16. An empty span stores an empty string. Use `value: null` to store a null string. This named argument also disambiguates a bare `null` on C# 12 and earlier compilers.
-
-```csharp
-if (H5A.write_utf8_string(attribute, "Temperatur in °C"u8) < 0)
-    throw new InvalidOperationException("Cannot write the description.");
-```
-
-For a dataset containing three strings, the following calls use slices of existing arrays. Both spans must match the full element count. A slice selects part of the managed buffer, while the transfer covers the entire dataset. Decoding still creates individual strings. A decoding error can leave earlier destination slots populated.
-
-```csharp
-string?[] source = ["skip", "東京", "", null, "skip"];
-string?[] destination = new string?[5];
-if (H5D.write_utf8_strings(dataset, source.AsSpan(1, 3)) < 0 ||
-    H5D.read_utf8_strings(dataset, destination.AsSpan(1, 3)) < 0)
-    throw new InvalidOperationException("Cannot transfer the labels.");
-```
-
-Use a `Utf8StringVisitor` to process validated bytes directly, for example to count matches without decoding managed strings.
-
-```csharp
-long matches = 0;
-int status = H5D.read_utf8_strings(dataset, (index, utf8, isNull) =>
-{
-    if (!isNull && utf8.SequenceEqual("東京"u8))
-        matches++;
-});
-
-if (status < 0)
-    throw new InvalidOperationException("Cannot read the labels.");
-```
-
-The visitor receives a zero-based row-major index and a borrowed span without the terminator. Null and empty strings both have zero bytes. Check `isNull` to distinguish them. Copy any bytes you need to retain before returning. Keep HDF5 open until the read returns so the wrapper can reclaim native memory. The native read completes before iteration begins, so memory usage still scales with the whole object. A visitor exception or invalid UTF-8 stops iteration and propagates after cleanup. Earlier callbacks may already have run.
-
-### Native UTF-8 pointer tables
-
-If your application already owns a contiguous table of pointers to NUL-terminated UTF-8 strings, pass the table directly to the typed write API. Each pointer must remain valid and stable throughout the synchronous call. A zero pointer represents null. An empty string needs a pointer to a zero byte. The wrapper checks buffer capacity but cannot validate the pointed-to memory, its encoding or its lifetime.
-
-```csharp
-static int WriteLabels(long dataset, ReadOnlySpan<nint> pointers)
-{
-    long type = H5T.create_variable_utf8_string();
-    if (type < 0)
-        return -1;
-
-    try
-    {
-        return H5D.write<nint>(dataset, type, H5S.ALL, H5S.ALL, H5P.DEFAULT, pointers);
-    }
-    finally
-    {
-        H5T.close(type);
-    }
-}
-```
-
-In unsafe code, construct the span with `new ReadOnlySpan<nint>((void*)tableAddress, count)`. For attributes use `H5A.write<nint>(attribute, type, pointers)`. On .NET Standard 2.0 the raw `IntPtr` overloads accept the address of the table and require caller-side capacity checks. Writes leave ownership with the caller. For reads, prefer the visitor so the wrapper handles reclamation of native strings.
 
 ### Raw chunks and encoded buffers
 
@@ -213,6 +95,50 @@ For raw chunks, use the span overload of `H5D.read_chunk2` to query the required
 The wrapper cannot validate pointers embedded in unmanaged records, variable-length payload ownership, or the contents of encoded buffers. `H5S.decode` and `H5P.decode` have no native input-length parameter: pass only complete, trusted serialized data. A span pins storage only for the synchronous call; it does not make retained native pointers safe or permit concurrent access to the serial HDF5 build. UTF-8 string getters retry if the native value grows and reject lengths that exceed managed capacity instead of silently truncating.
 
 The ABI probe compares sizes and field offsets from the pinned native headers with managed layouts. The export audit verifies required entry points exist; it does not by itself prove each signature is correct. Integration tests exercise actual calls, buffers, callbacks and data roundtrips.
+
+## UTF-8 strings
+
+Use `H5T.create_variable_utf8_string()` to create the datatype. The `H5D` and `H5A` helpers handle encoding and native memory reclamation. Choose `read_utf8_string` for a scalar and `read_utf8_strings` for a complete array. On .NET 8+, a visitor can inspect borrowed bytes without creating a managed string for each value.
+
+The [UTF-8 guide](STRINGS.md) covers [scalar attributes](STRINGS.md#creating-a-scalar-utf-8-attribute), [string arrays](STRINGS.md#string-arrays), [span overloads and visitors](STRINGS.md#utf-8-spans-and-borrowed-bytes-on-net-8) and [native pointer tables](STRINGS.md#native-utf-8-pointer-tables).
+
+## Filter plugins
+
+Deflate and SZIP are built into the core. For Zstandard or LZF, install `HDF.PInvoke.Filters` and call `H5Filters.RegisterAll()` before opening compressed datasets. To write compressed data, set chunk dimensions and call `Zstandard.SetFilter` or `LZF.SetFilter` on the dataset creation property list.
+
+The [filter guide](FILTERS.md) covers [reading](FILTERS.md#read-a-compressed-dataset), [writing](FILTERS.md#write-a-compressed-dataset), [deployment problems](FILTERS.md#diagnose-loading-and-decoding-failures) and [external plugin discovery and registration](FILTERS.md#external-filter-plugins).
+
+## Native event sets and asynchronous entry points
+
+The wrapper exposes HDF5 event sets (`H5ES`) and the native `*_async` entry points on both managed targets. These functions return native status codes and identifiers. The packaged native VOL connector completes these operations synchronously. Creating an event set does not introduce background I/O or return a .NET `Task`. Deferred execution through a third-party async connector, its threading requirements and its own native dependencies are outside the validated package configuration.
+
+### Resource lifetime
+
+Asynchronous imports deliberately accept `IntPtr` for strings, arrays, data buffers and output values. Automatic string or array marshalling would normally release temporary storage when the import returns, which is too early for a connector that retains those pointers.
+
+| Argument or resource | Caller responsibility |
+|---|---|
+| Source filename, source function and object names | Supply null-terminated UTF-8 storage and keep it allocated through completion |
+| Data buffers and coordinate arrays | Allocate or pin sufficient storage; keep it fixed through completion |
+| Output booleans, dimensions and structures | Allocate native-width storage and read it only after completion; C booleans occupy one byte |
+| Multi-dataset arrays | Supply native arrays of 64-bit identifiers and pointer-sized buffer addresses, each with at least `count` entries |
+| Callback delegates and user state | Keep strong managed roots until operations complete and callbacks are unregistered or their event set closes |
+| Object, datatype, dataspace and property-list identifiers | Keep required identifiers alive until the operation completes |
+| Modern reference buffers | Preserve the 64-byte reference storage and its owned resources until the reference operation completes |
+
+Use `H5ES.wait` and check both the return status and its `inProgress` and `errorOccurred` outputs. A successful wait call does not necessarily mean every operation completed: a finite timeout can leave operations pending. `H5ES.cancel` is a request and reports operations it could not cancel. Do not free buffers merely because cancellation was requested. `H5ES.NONE` explicitly requests synchronous execution.
+
+`H5O.get_info_by_name_async` writes native object information, whose file-number layout differs between Windows and Unix. Allocate at least 72 bytes on supported platforms and call `H5O.read_info2` after completion to obtain the portable managed representation. Other structure outputs must use the corresponding native layout; the native ABI probe verifies event metadata, reference storage and token-aware link/object layouts.
+
+### Errors and completion callbacks
+
+Inspect `H5ES.get_err_status` and `H5ES.get_err_count` after a failed operation. `H5ES.get_err_info` transfers up to the requested number of records into caller-owned array storage. For a positive returned count, call `H5ES.free_err_info` to release the records' strings and error-stack identifiers, then free the array storage. HDF5 rejects a zero count in `free_err_info`.
+
+Insertion (`H5ES.event_insert_t`) and completion (`H5ES.event_complete_t`) callbacks receive borrowed `IntPtr` addresses to `H5ES.op_info_t` operation metadata, and `H5L.iterate_async` (`H5L.iterate_async_t`) receives borrowed UTF-8 name and `H5L.info2_t` pointers. Copy any text or metadata needed after the callback returns. Do not free these callback strings, close borrowed identifiers, or allow managed exceptions to cross native callback frames. A connector can impose additional restrictions on callback execution and reentrancy; consult its documentation before using it.
+
+### Validation boundary
+
+The integration suite invokes every asynchronous entry point exported by the packaged serial build, checks explicit event-set completion boundaries, and exercises UTF-8 names, dataset I/O, attributes, groups, links, datatype commits and modern references. It runs on modern .NET, .NET Framework and Mono. This validates signatures and the native connector's synchronous path. It does not establish delayed buffer retention, actual background execution, cancellation races or callback delivery from an external async connector. Those require a separately configured connector and tests that force operations to remain pending.
 
 ## Build prerequisites
 
@@ -247,6 +173,8 @@ pwsh -File Build/buildNative.ps1 -Rid linux-x64 -BuildDirectory /tmp/hdf5-pinvok
 
 ## Validation and CI
 
+`Tests/HDF.PInvoke.Tests` runs the managed integration suite serially because tests share native library state. With `HDF5_NATIVE_PATH` set to the native library directory, run `dotnet test Tests/HDF.PInvoke.Tests -c Release --filter "TestCategory=H5D"` to exercise the dataset group. `Tests/HDF.PInvoke.LoaderTests` runs startup and shutdown scenarios in fresh processes. The packaging scripts use `Tests/PackageConsumers` as templates for applications that restore the actual NuGet packages.
+
 Native builds default to upstream full mode (level 1), which runs the registered suite with reduced stress repetition counts. Use `-TestExpressLevel 0` for exhaustive stress iterations. Packaging accepts levels 0 and 1, not quick/smoke levels 2 and 3. No individual test exclusions are added.
 
 `buildNative.ps1` configures and builds the pinned upstream source, runs its CTest suite, installs/stages the native assets, and builds/runs the ABI probe. It invalidates the previous build manifest before starting. Only a successful run writes the new manifest with source revisions, feature settings, hashes and the upstream test result.
@@ -273,7 +201,7 @@ After running `testManaged.ps1` and `testLegacy.ps1`, run `./Build/testCoverage.
 
 The rates cover managed execution within the integration test process. Compare each binding with its own baseline because each uses different generated code. Native HDF5, loader subprocesses, the source generator and published consumers are tested separately.
 
-[FileCompatibilityTests](../Tests/HDF.PInvoke.Tests/FileCompatibilityTests.cs) reads fixtures written by HDF5 1.8.22, 1.10.8 and 1.14.3. Each fixture contains a 2 × 3 big-endian integer dataset and a fixed-length string attribute. To reproduce a fixture, compile [reference.c](../Tests/Compatibility/reference.c) with the matching release's `h5cc` and run `./reference write <file.h5>`. Each writer uses the latest format available in its own release.
+[FileCompatibilityTests](../Tests/HDF.PInvoke.Tests/H5F/FileCompatibilityTests.cs) reads fixtures written by HDF5 1.8.22, 1.10.8 and 1.14.3. Each fixture contains a 2 × 3 big-endian integer dataset and a fixed-length string attribute. To reproduce a fixture, compile [reference.c](../Tests/Data/reference.c) with the matching release's `h5cc` and run `./reference write <file.h5>`. Each writer uses the latest format available in its own release.
 
 The coverage script also exchanges files between modern and legacy processes with both version bounds set to `V110`. On Linux x64, CI builds the independent reader with the system HDF5 1.10 toolchain and verifies both outputs. To repeat this check locally, pass `-ReferenceReader /absolute/path/to/reference` to the coverage script. These checks cover the fixture's features. Applications that need other filters, reference types or file-format features should verify their own files with the oldest supported reader.
 
@@ -307,24 +235,53 @@ The package consumer uses an isolated NuGet cache and an actual PackageReference
 
 ## GitHub Releases
 
-Protect the `v*` tag namespace and restrict tag creation to release maintainers. Set the project version, add a matching `## X.Y.Z` section for its numeric prefix to [the release notes](RELEASE_NOTES.md) and review the pinned native dependencies. The assembly version stays at `X.Y.0.0` for the release family. Tag the reviewed commit with `v` followed by the full NuGet package version. The file version uses only the numeric prefix. The informational version includes the complete package version and commit SHA. Branch pushes, pull requests and manual runs only build and validate artifacts.
+[CI](../.github/workflows/build.yml) runs automatically on pushes to `master`, pull requests targeting `master` and pushes of tags matching `v*`. Regular branch and pull request builds can reuse verified native runtimes. A push to a feature branch with an open pull request targeting `master` runs CI through that pull request.
 
-The tag workflow uses both packages and their symbols that passed the seven-platform matrix. It checks the repository, commit, version, native manifests and portable symbols before staging the release. The release job verifies checksums, requests GitHub build provenance, uploads to a draft, downloads and compares the assets, and checks the tag again before publication. Download both packages, both symbol archives, SPDX component inventory, native build manifests and `SHA256SUMS` together to run `sha256sum --check SHA256SUMS`. The inventory records dependency versions and source revisions. It does not establish whether a security advisory applies to a particular build.
+Version tags and manual runs build and test all seven native runtimes from source. Pushing `master` and a version tag for the same commit starts two independent runs. Only the tag push can request publication. Use **Actions → build → Run workflow** to validate a branch or tag manually, optionally enabling managed stress and cross-process SWMR tests.
 
-Rehearse the checks from the checkout that produced the package. For a partial local build, pass the same `-RequiredRids` array used for packing.
+### Validate a version before tagging
+
+The `validate-version` job runs the offline version policy tests on every build. For a `v*` tag push, [validateVersion.ps1](../Build/validateVersion.ps1) also checks the actual tag before either native build matrix starts. Invalid tags such as `v2.3`, `v2.3.0-beta1` or `v2.3.0-rc.0` fail here. Tags outside the `v*` pattern do not trigger CI.
+
+The checked-out commit and the current GitHub tag must both match the push event. The validator evaluates both package projects with MSBuild, checks their version properties against the tag, matches the major and minor numbers to [HDF5.props](../Build/HDF5.props) and requires exactly one nonempty release notes section for the numeric version. Release preparation repeats these checks before staging the files for approval.
+
+Run the policy tests and check the intended tag locally before creating it. The offline check uses the current project files and does not require built packages or a remote tag.
+
+```powershell
+./Build/testVersion.ps1
+$version = dotnet msbuild Sources/HDF.PInvoke/HDF.PInvoke.csproj -nologo -getProperty:PackageVersion
+./Build/validateVersion.ps1 -Tag "v$version" -Commit (git rev-parse HEAD)
+```
+
+### Configure the approval gate
+
+Before pushing a release tag, protect the `v*` namespace with a repository ruleset that restricts creation, updates and deletion to release maintainers. In **Settings → Environments**, create [the GitHub environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) named `release`. Allow deployments only from selected **tags** matching `v*`. Enable **Required reviewers**, select the maintainers or team and disable administrator bypass. One listed reviewer approves the entire release. Enable **Prevent self-review** when a second maintainer is available.
+
+The workflow checks for required reviewers before requesting approval and checks the [run’s review history](https://docs.github.com/en/rest/actions/workflow-runs#get-the-review-history-for-a-workflow-run) before publishing. A missing environment or empty reviewer list stops publication. The build artifacts remain available for inspection.
+
+### Prepare and review a release
+
+1. Set the version in [Package.props](../Build/Package.props), review the native dependency pins and add a matching `## X.Y.Z` section to [the release notes](RELEASE_NOTES.md). Assembly versions stay at `X.Y.0.0` within a release family. File versions use `X.Y.Z.0`. Informational versions include the full package version and commit SHA.
+2. Tag the reviewed commit with `v` followed by the exact package version. Stable tags use `vX.Y.Z`. Pre-release tags append `-beta.N` or `-rc.N` with a positive integer. CI verifies both packages, their symbols, source identity and native manifests after the native, managed, Mono and clean consumer jobs pass.
+3. Open the tagged run in **Actions**. Review the summary for the commit, release type, destinations, runtime list, package sizes and hashes. Inspect the test logs and both managed coverage reports. Download `release-assets`, read `notes.md` and run `sha256sum --check SHA256SUMS` in the extracted directory. The six checksummed files comprise two packages, two symbol archives, the SPDX dependency inventory and the native build manifests.
+4. Choose **Review deployments**, select `release` and approve or reject the candidate. Approval publishes a GitHub pre-release or stable release. The job downloads the reviewed artifact by ID, checks its hashes, requests GitHub provenance, verifies the tag and compares the uploaded files byte for byte before and after publishing the draft. No rebuild occurs after approval.
+
+Retry a failed release job from the original run while its artifact is available. A retry can complete a partial draft. An already published release must match the expected files and release type. Investigate any mismatch and use a new version for corrections. Never move a published tag or replace its assets.
+
+Rehearse release preparation and the summary checks from the checkout that produced the package. For a partial local build, pass the same `-RequiredRids` array used for packing.
 
 ```powershell
 $version = dotnet msbuild Sources/HDF.PInvoke/HDF.PInvoke.csproj -nologo -getProperty:PackageVersion
 ./Build/testRelease.ps1 -Package "./Build/Artifacts/packages/HDF.PInvoke.$version.nupkg"
 ```
 
-Retry a failed release job using the original run and artifacts. A retry can complete a draft and only verifies an already published release. Investigate any mismatch. Never move a published tag or replace its files. Use a new patch version for corrections.
-
 ### NuGet Trusted Publishing
 
-The `nuget` job in [build.yml](../.github/workflows/build.yml) is disabled in source. Before enabling it, a package owner must configure [NuGet Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) for the intended GitHub owner, repository, workflow filename `build.yml` and environment `nuget.org`. Protect that GitHub environment with release tag restrictions and required reviewers. Set its `NUGET_USER` variable to the NuGet account name that owns the policy.
+NuGet publishing is disabled in the workflow source for all versions. Pre-releases always go to GitHub only. The stable release path uses the same approval for both destinations and compares the GitHub assets before requesting a NuGet credential.
 
-Enable the job in a reviewed change that restricts it to the authorized repository and successful stable tag releases. It compares both packages with the published GitHub assets before exchanging a GitHub OIDC token for a short-lived NuGet API key. The NuGet client pushes the package and companion symbols together. If a push partially succeeds, verify which files NuGet accepted before retrying. No long-lived NuGet API key is required.
+To enable stable publishing, a package owner must configure [NuGet Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) for `HDFGroup/HDF.PInvoke`, workflow `build.yml` and environment `release`. Set the `NUGET_USER` configuration variable on the GitHub `release` environment to the policy owner’s NuGet account name. Set the **repository** variable `ENABLE_NUGET_PUBLISHING` to `true` so the destination is known before approval. Remove the literal `false &&` from the workflow’s `PUBLISH_NUGET` expression in a reviewed change, preserving the repository and stable-version checks.
+
+The login step exchanges GitHub OIDC identity for a short-lived API key. The NuGet client pushes the core package first, then Filters, with their companion symbols. If a push partially succeeds, verify which files NuGet accepted before retrying. No long-lived NuGet API key is required.
 
 ## Updating dependencies
 
@@ -368,6 +325,6 @@ Use short comments to explain interop constraints and non-obvious decisions. Hel
 
 `InteropRegressionTests` covers negative chunk-count status, error-detection settings, identifier-type reference counts, conversion-data pointers, page-buffer outputs, and reverse P/Invoke callback arguments. Append callbacks receive a read-only native pointer to one `ulong` per dataset dimension; filter callbacks receive `IntPtr` addresses for `cd_nelmts` `uint` values, the `size_t` buffer capacity (`size_t*`), and the chunk buffer pointer (`void**`). Read those pointers only during the callback and keep the delegate alive while HDF5 can invoke it. External-link traversal callbacks (`H5L.elink_traverse_t`) receive borrowed UTF-8 `IntPtr` name pointers and an `IntPtr` flags address (`unsigned*`). `H5T.find` returns a native-owned conversion-data pointer; never free it. Page-buffer statistics validate all five arrays before native code can write two counters into each.
 
-`Build/validatePack.ps1` checks the completed archive for the exact requested runtime and manifest sets (`runtimes/<rid>/native/` containing only native shared libraries and `manifests/<rid>/build-info.json` holding verification metadata), the exact managed framework groups, parseable XML API documentation, matching package metadata and README, native source pins, full-suite test records, native hashes and the combined root license. `Build/testPackValidation.ps1` checks rejection of missing managed/native/manifest/license files, altered licenses, duplicate runtime licenses, extra documentation, corrupt API documentation and README, incorrect framework or license metadata, unexpected managed assets, corrupt libraries, extra RIDs, unverified runtime or manifest files, wrong source pins and failed test records. A local `-RequiredRids` selection excludes other staged supported RIDs consistently on every operating system. `Build/testPackSelection.ps1` switches repeatedly between partial and combined packages to detect stale incremental-pack output; the project tracks the RID/file selection as a pack input.
+`Build/validatePack.ps1` checks the completed archive for the exact requested runtime and manifest sets (`runtimes/<rid>/native/` containing only native shared libraries and `manifests/<rid>/build-info.json` holding verification metadata), the dependency groups, assembly names and target frameworks read from each DLL, parseable XML API documentation, matching package metadata and README, native source pins, full-suite test records, native hashes and the combined root license. `Build/testPackValidation.ps1` checks rejection of missing managed/native/manifest/license files, altered licenses, duplicate runtime licenses, extra documentation, corrupt API documentation and README, incorrect framework or license metadata, unexpected managed assets, corrupt libraries, extra RIDs, unverified runtime or manifest files, wrong source pins and failed test records. A local `-RequiredRids` selection excludes other staged supported RIDs consistently on every operating system. `Build/testPackSelection.ps1` switches repeatedly between partial and combined packages to detect stale incremental-pack output; the project tracks the RID/file selection as a pack input.
 
 Clean consumers map `HDF.PInvoke` and `HDF.PInvoke.Filters` exclusively to the local candidate feed and use isolated caches. They reopen and read a compressed UTF-8-named dataset written with `H5DO.append`, exercising both libraries and zlib, then check load contexts and shutdown ordering in separate processes. GitHub Actions keeps `nuget-packages-candidate` separate from the final `nuget-packages` artifact; the final job depends on all seven consumer checks and validates the archive again.

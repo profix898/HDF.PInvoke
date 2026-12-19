@@ -2,6 +2,8 @@
 <#
 .SYNOPSIS
 Checks the exact package pair and creates release assets without publishing.
+.PARAMETER VerifyTag
+Recheck the GitHub tag and local checkout against the event commit before staging.
 .PARAMETER RequiredRids
 Override only for a local rehearsal with a partial package.
 #>
@@ -11,18 +13,14 @@ param(
   [Parameter(Mandatory)][string]$Commit,
   [Parameter(Mandatory)][string]$Repository,
   [Parameter(Mandatory)][string]$OutputDirectory,
+  [switch]$VerifyTag,
   [string[]]$RequiredRids
 )
 
 $ErrorActionPreference = 'Stop'
-# Only the package and informational versions carry the optional release suffix.
-$number = '(?:0|[1-9][0-9]*)'
-$match = [regex]::Match($Tag, "^v(?<core>$number\.$number\.$number)(?:-(?:beta|rc)\.[1-9][0-9]*)?\z")
-if (!$match.Success -or $Commit -cnotmatch '^[a-f0-9]{40}\z') {
-  throw 'Expected a canonical release tag and a full commit SHA.'
-}
-$core = $match.Groups['core'].Value
-$version = $Tag.Substring(1)
+$release = & "$PSScriptRoot/validateVersion.ps1" -Tag $Tag -Commit $Commit -VerifyTag:$VerifyTag
+$version = $release.Version
+$native = $release.Native
 $prefix = "HDF.PInvoke.$version"
 $packageFile = Get-Item -LiteralPath $Package
 if ($packageFile.Name -cne "$prefix.nupkg") { throw 'Tag and package filename differ.' }
@@ -31,14 +29,7 @@ $validation = @{ Package = $packageFile.FullName }
 if ($RequiredRids) { $validation.RequiredRids = $RequiredRids }
 & "$PSScriptRoot/validatePack.ps1" @validation
 
-[xml]$pins = Get-Content "$PSScriptRoot/HDF5.props" -Raw
-$native = $pins.Project.PropertyGroup
-$family = ([version]$core).ToString(2)
-if ($family -ne ([version]$native.Hdf5Version).ToString(2)) { throw 'Native and managed release families differ.' }
 $repoUrl = "https://github.com/$Repository"
-$notes = Get-Content "$PSScriptRoot/../Docs/RELEASE_NOTES.md" -Raw
-$section = [regex]::Match($notes, "(?ms)^## $([regex]::Escape($core))\r?\n(.*?)(?=^## |\z)")
-if (!$section.Success -or !$section.Groups[1].Value.Trim()) { throw "Missing release notes for $core" }
 
 # Read only known paths from the archives, never extract arbitrary entry names.
 function Read-Asset($Archive, [string]$Name) {
@@ -85,7 +76,7 @@ function Test-ReleasePair($packageId, $packageFile, $symbolFile) {
       try {
         $reader = [Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
         $assembly = $reader.GetAssemblyDefinition()
-        if ($assembly.Version.ToString() -ne "$family.0.0") { throw "Wrong assembly version for $tfm" }
+        if ($assembly.Version.ToString() -ne $release.AssemblyVersion) { throw "Wrong assembly version for $tfm" }
         $codeView = @($pe.ReadDebugDirectory() | Where-Object Type -eq CodeView)
         $pdbId = [Reflection.Metadata.BlobContentId]::new($provider.GetMetadataReader().DebugMetadataHeader.Id)
         if ($codeView.Count -ne 1 -or $pe.ReadCodeViewDebugDirectoryData($codeView[0]).Guid -ne $pdbId.Guid -or $codeView[0].Stamp -ne $pdbId.Stamp) {
@@ -98,7 +89,7 @@ function Test-ReleasePair($packageId, $packageFile, $symbolFile) {
           if ($info.ProductVersion -cne "$version+$Commit") {
             throw "Wrong informational version for $tfm ($($info.ProductVersion))"
           }
-          if ($info.FileVersion -ne "$core.0") {
+          if ($info.FileVersion -ne $release.FileVersion) {
             throw "Wrong file version for $tfm"
           }
         } finally { Remove-Item -LiteralPath $temp.FullName }
@@ -196,4 +187,4 @@ $hashes = foreach ($asset in Get-ChildItem -LiteralPath $out.FullName -File | So
   "$((Get-FileHash $asset.FullName).Hash.ToLowerInvariant())  $($asset.Name)"
 }
 ($hashes -join "`n") + "`n" | Set-Content "$out/SHA256SUMS" -NoNewline
-$section.Groups[1].Value.Trim() -replace '\]\(([A-Za-z_]+\.md(?:#[a-z0-9-]+)?)\)', "]($repoUrl/blob/$Tag/Docs/`$1)" | Set-Content "$out/notes.md"
+$release.Notes -replace '\]\(([A-Za-z_]+\.md(?:#[a-z0-9-]+)?)\)', "]($repoUrl/blob/$Tag/Docs/`$1)" | Set-Content "$out/notes.md"

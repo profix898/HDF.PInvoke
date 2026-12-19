@@ -7,6 +7,9 @@ namespace HDF.PInvoke
     /// <summary>Provides virtual object layer discovery and configuration.</summary>
     public unsafe sealed partial class H5VL
     {
+        /// <summary>Creates a stateless H5VL instance for compatibility. Call the API directly through <see cref="H5VL"/>.</summary>
+        public H5VL() { }
+
         /// <summary>VOL connector interface version.</summary>
         public const int VERSION = 3;
 

@@ -2,9 +2,11 @@
 
 ## Reporting a vulnerability
 
-For a suspected security issue in the [profix898/HDF.PInvoke fork](https://github.com/profix898/HDF.PInvoke), email [codedev@profix898.de](mailto:codedev@profix898.de) privately. Please keep sensitive details, sample files and reproductions out of public issues, discussions and pull requests.
+If you discover a security vulnerability in [HDF.PInvoke](https://github.com/HDFGroup/HDF.PInvoke), please report it privately to [security@hdfgroup.org](mailto:security@hdfgroup.org). Please do not disclose vulnerabilities through public GitHub issues, discussions or pull requests.
 
-For an issue in the native HDF5 library, use [The HDF Group’s vulnerability disclosure process](https://ssp.hdfgroup.org/policy/Vulnerability_Disclosure_Policy). If the issue also affects a package distributed by this fork, please notify the fork maintainer so the packaged binaries can be assessed.
+For vulnerabilities in the native HDF5 library, please use [GitHub Security Advisories for HDF5](https://github.com/HDFGroup/hdf5/security/advisories/new).
+
+For more information, including the PGP key for encrypted reports, see [The HDF Group’s Vulnerability Disclosure Policy](https://ssp.hdfgroup.org/policy/Vulnerability_Disclosure_Policy).
 
 ## What to include
 

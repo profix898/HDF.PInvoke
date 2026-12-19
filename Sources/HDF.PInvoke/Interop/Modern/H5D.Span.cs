@@ -96,10 +96,12 @@ namespace HDF.PInvoke
                 return -1;
             }
 
+            // An empty selection still requires a non-null buffer for H5Dfill.
+            byte empty = 0;
             fixed (TFill* fillPtr = &fill_value)
             fixed (TElement* bufPtr = buf)
             {
-                return fill((IntPtr)fillPtr, fill_type_id, (IntPtr)bufPtr, buf_type_id, space_id);
+                return fill((IntPtr)fillPtr, fill_type_id, bufPtr == null ? (IntPtr)(&empty) : (IntPtr)bufPtr, buf_type_id, space_id);
             }
         }
 
@@ -119,9 +121,10 @@ namespace HDF.PInvoke
                 return -1;
             }
 
+            byte empty = 0;
             fixed (TElement* bufPtr = buf)
             {
-                return fill(IntPtr.Zero, buf_type_id, (IntPtr)bufPtr, buf_type_id, space_id);
+                return fill(IntPtr.Zero, buf_type_id, bufPtr == null ? (IntPtr)(&empty) : (IntPtr)bufPtr, buf_type_id, space_id);
             }
         }
 
@@ -146,11 +149,14 @@ namespace HDF.PInvoke
                 return -1;
             }
 
+            // H5Diterate rejects null before inspecting the selection.
+            byte empty = 0;
             fixed (T* bufPtr = buf)
             {
+                IntPtr address = bufPtr == null ? (IntPtr)(&empty) : (IntPtr)bufPtr;
                 if (op == null)
                 {
-                    return iterate_native((IntPtr)bufPtr, type_id, space_id, IntPtr.Zero, IntPtr.Zero);
+                    return iterate_native(address, type_id, space_id, IntPtr.Zero, IntPtr.Zero);
                 }
 
                 var context = new SpanIterateContext
@@ -163,7 +169,7 @@ namespace HDF.PInvoke
                 try
                 {
                     var callbackPtr = (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, long, uint, ulong*, IntPtr, int>)&SpanIterateCallback;
-                    result = iterate_native((IntPtr)bufPtr, type_id, space_id, callbackPtr, (IntPtr)(&context));
+                    result = iterate_native(address, type_id, space_id, callbackPtr, (IntPtr)(&context));
                     if (context.FailureHandle.IsAllocated)
                     {
                         CallbackBridge.Rethrow(context.FailureHandle.Target as Exception);

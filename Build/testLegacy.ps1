@@ -15,13 +15,8 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path $PSScriptRoot -Parent
 
-$arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()
-$os = if ($IsWindows) { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' }
-if ($IsLinux -and [Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier.StartsWith('linux-musl-')) {
-  $os = 'linux-musl'
-}
-
-if ($Rid -ne "$os-$arch") {
+$hostRid = & "$PSScriptRoot/getHostRid.ps1"
+if ($Rid -cne $hostRid) {
   throw 'Legacy integration tests must run on the target architecture.'
 }
 
@@ -51,9 +46,9 @@ try {
     }
   }
 
-  dotnet publish "$root/Tests/HDF.PInvoke.Smoke" -c Release '-p:HdfLegacy=true' '-p:RestoreLockedMode=true' '-p:UseAppHost=false' -o $publish
+  dotnet publish "$root/Tests/HDF.PInvoke.LoaderTests" -c Release '-p:HdfLegacy=true' '-p:RestoreLockedMode=true' '-p:UseAppHost=false' -o $publish
   $env:HDF5_NATIVE_PATH = $null
-  $app = Join-Path $publish 'HDF.PInvoke.Smoke.dll'
+  $app = Join-Path $publish 'HDF.PInvoke.LoaderTests.dll'
   Push-Location ([IO.Path]::GetTempPath())
   try {
     foreach ($mode in @('--auto', '--globals-first', $native)) {

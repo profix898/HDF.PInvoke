@@ -4,6 +4,8 @@ This optional package adds Zstandard and LZF to HDF.PInvoke. It brings in the co
 
 The minimum supported .NET Framework project target is **4.6.1 (`net461`)**. Use a 64-bit process. With SDK-style projects and PackageReference, referencing `HDF.PInvoke.Filters` also deploys the native HDF5 libraries, even without an explicit runtime identifier. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for runtime requirements.
 
+See the [filter guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/FILTERS.md) for installation, complete read and write examples, and troubleshooting.
+
 ## Choosing a filter
 
 | Filter | HDF5 ID | Example for a chunked dataset creation property list |
@@ -22,7 +24,9 @@ if (H5Filters.RegisterAll() < 0)
     throw new InvalidOperationException("Could not register HDF5 filters.");
 ```
 
-Register before opening the dataset. To load a single module, use its `Register()` method instead, for example `LZF.Register()`. If registration fails partway through, earlier registrations remain active. Read with the usual HDF5 APIs. Call again after `H5.close()` if you reopen HDF5. The plugin stays loaded for the process lifetime. Avoid mixing plugins that claim the same filter ID. Serialize calls to HDF5 across the application.
+Register before opening the dataset. To load a single module, use its `Register()` method instead, for example `LZF.Register()`. If registration fails partway through, earlier registrations remain active. Read with the usual HDF5 APIs. Call again after `H5.close()` if you reopen HDF5. The plugin stays loaded for the process lifetime.
+
+On Windows, load a single `hdf5.dll` in the process. Initial registration rejects multiple loaded copies because a plugin could resolve its imports against a different core. Avoid mixing plugins that claim the same filter ID. Serialize calls to HDF5 across the application.
 
 ## Writing datasets
 

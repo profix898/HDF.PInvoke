@@ -6,7 +6,7 @@ Validates the contents of a finished NuGet archive, without relying on staging f
 .PARAMETER Package
 The NuGet archive to validate.
 .PARAMETER Filters
-Validate the optional Zstandard plugin package and its dependency on the core.
+Validate the optional Zstandard and LZF package and its dependency on the core.
 .PARAMETER RequiredRids
 The exact runtime set expected in the archive. Defaults to all supported platforms.
 #>
@@ -25,13 +25,13 @@ if ($RequiredRids.Count -eq 0 -or @($RequiredRids | Select-Object -Unique).Count
 }
 
 foreach ($rid in $RequiredRids) {
-  if ($rid -notin $supported) {
+  if ($rid -cnotin $supported) {
     throw "Unsupported RID: $rid"
   }
 }
 
 [xml]$pins = Get-Content "$PSScriptRoot/HDF5.props"
-$archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $Package))
+$archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Package).ProviderPath)
 try {
   $entries = @{}
   foreach ($entry in $archive.Entries) {
@@ -39,10 +39,14 @@ try {
     if ($name.EndsWith('/')) {
       continue
     }
-    if ($entries.ContainsKey($name) -or $name.Contains('\') -or $name -match '(^|/)\.\.(/|$)') {
+    if ($entries.ContainsKey($name) -or $name.Contains('\') -or $name -match '(^/|//|(^|/)\.{1,2}(/|$))') {
       throw "Invalid or duplicate archive path: $name"
     }
 
+    # NuGet may recognize asset folders case-insensitively. Require canonical paths on every OS.
+    if ($name -match '^(lib|runtimes|manifests)/' -and $name -cnotmatch '^(lib|runtimes|manifests)/') {
+      throw "Noncanonical package path: $name"
+    }
     $entries[$name] = $entry
   }
 
@@ -87,6 +91,11 @@ try {
   if ($frameworks.Count -ne 2 -or @(Compare-Object @('net8.0', '.NETStandard2.0') $frameworks -CaseSensitive).Count -ne 0) {
     throw 'Wrong managed framework groups.'
   }
+
+  # Core has no dependencies. Filters must reference only the matching core package.
+  if ($metadata.dependencies.dependency -or (!$Filters -and ($metadata.dependencies.group | Where-Object { $_.dependency }))) {
+    throw 'Unexpected package dependency.'
+  }
   if ($Filters) {
     foreach ($group in $metadata.dependencies.group) {
       if (@($group.dependency).Count -ne 1 -or $group.dependency.id -cne 'HDF.PInvoke' -or $group.dependency.version -cne $version) {
@@ -95,8 +104,15 @@ try {
     }
   }
 
+  # A ref assembly can override lib/ for compilation, while analyzers and content can change consumers.
+  foreach ($name in $entries.Keys) {
+    if ($name -match '^(ref|analyzers|content|contentFiles|tools)/' -or ($name -match '\.nuspec$' -and $name -cne "$id.nuspec")) {
+      throw "Unexpected package asset: $name"
+    }
+  }
+
   foreach ($name in $entries.Keys | Where-Object { $_.StartsWith('lib/') }) {
-    if ($name -notin $managed) {
+    if ($name -cnotin $managed) {
       throw "Unexpected managed asset: $name"
     }
   }
@@ -120,10 +136,56 @@ try {
   if ($metadata.icon -cne 'HDF5.png' -or -not $metadata.repository.url -or -not $metadata.repository.commit) {
     throw 'Missing package icon or repository metadata.'
   }
+
+  # Inspect metadata without loading either binding into the PowerShell process.
+  foreach ($tfm in 'net8.0', 'netstandard2.0') {
+    $expectedFramework = if ($tfm -eq 'net8.0') { '.NETCoreApp,Version=v8.0' } else { '.NETStandard,Version=v2.0' }
+    $stream = (Get-RequiredEntry "lib/$tfm/$id.dll").Open()
+    $buffer = [IO.MemoryStream]::new()
+    try {
+      $stream.CopyTo($buffer)
+      $buffer.Position = 0
+      $pe = [Reflection.PortableExecutable.PEReader]::new($buffer)
+      try {
+        $reader = [Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+        $assembly = $reader.GetAssemblyDefinition()
+        if ($reader.GetString($assembly.Name) -cne $id) { throw "Wrong assembly identity for $tfm." }
+        $framework = $null
+        foreach ($handle in $assembly.GetCustomAttributes()) {
+          $attribute = $reader.GetCustomAttribute($handle)
+          if ($attribute.Constructor.Kind -ne 'MemberReference') { continue }
+          $parent = $reader.GetMemberReference([Reflection.Metadata.MemberReferenceHandle]$attribute.Constructor).Parent
+          if ($parent.Kind -ne 'TypeReference') { continue }
+          $type = $reader.GetTypeReference([Reflection.Metadata.TypeReferenceHandle]$parent)
+          if ($reader.GetString($type.Name) -ceq 'TargetFrameworkAttribute' -and
+              $reader.GetString($type.Namespace) -ceq 'System.Runtime.Versioning') {
+            $blob = $reader.GetBlobReader($attribute.Value)
+            if ($blob.ReadUInt16() -ne 1) { throw "Invalid target framework attribute for $tfm." }
+            $framework = $blob.ReadSerializedString()
+            break
+          }
+        }
+        if ($framework -cne $expectedFramework) { throw "Wrong target framework for $tfm ($framework)." }
+      } finally {
+        $pe.Dispose()
+      }
+    } finally {
+      $buffer.Dispose()
+      $stream.Dispose()
+    }
+  }
+
   foreach ($name in $managed | Where-Object { $_.EndsWith('.xml') }) {
     [xml]$documentation = Read-EntryText $name
     if ($documentation.doc.assembly.name -cne $id -or @($documentation.doc.members.member).Count -eq 0) {
       throw "Invalid API documentation: $name"
+    }
+    $members = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($member in $documentation.doc.members.member) {
+      $key = $member.GetAttribute('name')
+      if ([string]::IsNullOrWhiteSpace($key) -or !$members.Add($key)) {
+        throw "Missing or duplicate API member identifier in ${name}: $key"
+      }
     }
     $undocumented = $documentation.SelectSingleNode('/doc/members/member[not(summary[normalize-space(.) != "" or *] or inheritdoc)]')
     if ($undocumented) {
@@ -141,12 +203,12 @@ try {
   foreach ($name in $entries.Keys | Where-Object { $_ -match '^[^/]+\.md$' -and $_ -ne 'README.md' }) {
     throw "Unexpected package documentation: $name"
   }
-  $actualRids = @($entries.Keys | Where-Object { $_.StartsWith('runtimes/') } | ForEach-Object { $_.Split('/')[1] } | Sort-Object -Unique)
-  if (@(Compare-Object $RequiredRids $actualRids).Count -ne 0) {
+  $actualRids = @($entries.Keys | Where-Object { $_.StartsWith('runtimes/') } | ForEach-Object { $_.Split('/')[1] } | Sort-Object -Unique -CaseSensitive)
+  if (@(Compare-Object $RequiredRids $actualRids -CaseSensitive).Count -ne 0) {
     throw "Package runtime set differs: expected $RequiredRids; found $actualRids"
   }
-  $actualManifestRids = @($entries.Keys | Where-Object { $_.StartsWith('manifests/') } | ForEach-Object { $_.Split('/')[1] } | Sort-Object -Unique)
-  if (@(Compare-Object $RequiredRids $actualManifestRids).Count -ne 0) {
+  $actualManifestRids = @($entries.Keys | Where-Object { $_.StartsWith('manifests/') } | ForEach-Object { $_.Split('/')[1] } | Sort-Object -Unique -CaseSensitive)
+  if (@(Compare-Object $RequiredRids $actualManifestRids -CaseSensitive).Count -ne 0) {
     throw "Package manifest set differs: expected $RequiredRids; found $actualManifestRids"
   }
   foreach ($rid in $RequiredRids) {
@@ -179,7 +241,10 @@ try {
       $manifest.libaecRevision -ne $pins.Project.PropertyGroup.LibaecRevision) {
       throw "Wrong source pin: $rid"
     }
-    if (![object]::Equals($manifest.upstreamTests.passed, $true) -or $manifest.upstreamTests.expressLevel -notin @(0, 1)) {
+    # PowerShell membership converts numeric strings and booleans. Require a JSON integer.
+    $level = $manifest.upstreamTests.expressLevel
+    if ($manifest.configuration -cne 'Release' -or ![object]::Equals($manifest.upstreamTests.passed, $true) -or
+        ($level -isnot [long] -and $level -isnot [int]) -or $level -notin @(0, 1)) {
       throw "Unverified native suite: $rid"
     }
     foreach ($feature in @('highLevel', 'deflate', 'threadSafe', 'mpi', 'szip')) {
@@ -220,12 +285,12 @@ try {
       $allowed += $name
     }
     foreach ($name in $entries.Keys | Where-Object { $_.StartsWith("runtimes/$rid/") }) {
-      if ($name -notin $allowed) {
+      if ($name -cnotin $allowed) {
         throw "Unverified runtime entry: $name"
       }
     }
     foreach ($name in $entries.Keys | Where-Object { $_.StartsWith("manifests/$rid/") }) {
-      if ($name -ne $manifestPath) {
+      if ($name -cne $manifestPath) {
         throw "Unverified manifest entry: $name"
       }
     }

@@ -8,7 +8,7 @@ from the modern binding, completing the bidirectional V110 interchange test.
 .PARAMETER Rid
 The native runtime staged by buildNative.ps1 or buildManylinux.sh.
 .PARAMETER ReferenceReader
-Optional independent HDF5 1.10 executable built from Tests/Compatibility/reference.c.
+Optional independent HDF5 1.10 executable built from Tests/Data/reference.c.
 #>
 param(
   [Parameter(Mandatory)][ValidateSet('win-x64', 'linux-x64')][string]$Rid,
@@ -17,6 +17,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
+if ($Rid -cne (& "$PSScriptRoot/getHostRid.ps1")) {
+  throw 'Coverage must run on the target architecture.'
+}
+
 $root = Split-Path $PSScriptRoot -Parent
 $project = "$root/Tests/HDF.PInvoke.Tests"
 $results = "$PSScriptRoot/Artifacts/coverage/$Rid"

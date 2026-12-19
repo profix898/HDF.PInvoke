@@ -57,10 +57,13 @@ $allVariants = @(
 $variants = if ($InvestigationOnly) { $allVariants | Where-Object { $_.Framework -eq 'net472' } } else { $allVariants }
 $savedInvestigation = $env:HDF_BENCH_INVESTIGATION
 if ($BaselinePackage) { $BaselinePackage = (Resolve-Path $BaselinePackage).Path }
+$savedNativePath = $env:HDF5_NATIVE_PATH
 $savedAot = $env:HDF_BENCH_AOT
 $savedCulture = [cultureinfo]::CurrentCulture
 Push-Location $work
 try {
+  # Always measure the libraries extracted from the two packages.
+  $env:HDF5_NATIVE_PATH = $null
   $env:HDF_BENCH_INVESTIGATION = if ($InvestigationOnly) { '1' } else { '0' }
   # Keep numeric CSV fields portable across benchmark hosts and analysis tools.
   [cultureinfo]::CurrentCulture = [cultureinfo]::InvariantCulture
@@ -92,7 +95,7 @@ try {
   foreach ($v in $variants) {
     $dir = Join-Path $work $v.Name
     $null = New-Item -ItemType Directory $dir
-    Copy-Item "$root/Benchmarks/*.cs", "$root/Benchmarks/*.csproj" $dir
+    Copy-Item "$root/Tests/Benchmarks/*.cs", "$root/Tests/Benchmarks/*.csproj" $dir
     $pkg = if ($v.Asset -eq 'old') { "$work/old" } else { "$work/current" }
     $aot = $v.Name -eq 'aot-net11'
     $properties = @("-p:BenchAsset=$($v.Asset)", "-p:BenchFramework=$($v.Framework)",
@@ -162,6 +165,7 @@ try {
 } finally {
   [cultureinfo]::CurrentCulture = $savedCulture
   $env:HDF_BENCH_INVESTIGATION = $savedInvestigation
+  $env:HDF5_NATIVE_PATH = $savedNativePath
   $env:HDF_BENCH_AOT = $savedAot
   Pop-Location
   # Only remove the unique scratch directory created above; retain samples and runtime logs.
