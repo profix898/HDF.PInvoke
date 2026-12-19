@@ -117,7 +117,8 @@ New-Item -ItemType Directory -Force $testResults | Out-Null
 ctest --test-dir $build -C Release --parallel "$Jobs" --output-on-failure '--no-tests=error' --output-junit "$testResults/native-upstream.xml"
 
 # Remove only generated install/staging/probe trees to prevent stale libraries or CMake caches surviving upgrades.
-foreach ($directory in @($install, $stage, $interop)) {
+$filterDir = Join-Path $PSScriptRoot "Native/runtimes/$Rid/filters"
+foreach ($directory in @($install, $stage, $filterDir, $interop)) {
   $resolved = [IO.Path]::GetFullPath($directory)
   $allowed = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'Native')) + [IO.Path]::DirectorySeparatorChar
   if (-not $resolved.StartsWith($allowed, [StringComparison]::OrdinalIgnoreCase)) {
@@ -154,19 +155,19 @@ cmake @consumer
 cmake --build $interop --config Release --parallel "$Jobs"
 ctest --test-dir $interop -C Release --output-on-failure '--no-tests=error'
 
-# Stage the plugin separately so a core-only installation never loads or ships it.
-$filterDir = Join-Path $PSScriptRoot "Native/runtimes/$Rid/filters"
+# Stage the plugins separately so a core-only installation never loads or ships them.
 $null = New-Item -ItemType Directory -Force $filterDir
-$pluginName = if ($IsWindows) { 'H5Zzstd.dll' } elseif ($IsMacOS) { 'libH5Zzstd.dylib' } else { 'libH5Zzstd.so' }
-Copy-Item -LiteralPath "$interop/plugin/Release/$pluginName" -Destination $filterDir -Force
-$plugin = Get-Item -LiteralPath "$filterDir/$pluginName"
-(Get-FileHash $plugin.FullName).Hash.ToLowerInvariant() | Set-Content "$filterDir/sha256.txt"
+$plugins = foreach ($codec in 'lzf', 'zstd') {
+  $name = if ($IsWindows) { "H5Z$codec.dll" } elseif ($IsMacOS) { "libH5Z$codec.dylib" } else { "libH5Z$codec.so" }
+  Copy-Item -LiteralPath "$interop/plugin/Release/$name" -Destination $filterDir -Force -PassThru
+}
+$plugins | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)" } | Set-Content "$filterDir/sha256.txt"
 
 # The newest versioned glibc symbol a library imports is the oldest glibc it can load on.
 $glibc = $null
 if ($Rid -in @('linux-x64', 'linux-arm64')) {
   $glibc = [version]'0.0'
-  foreach ($library in ($libraries + $plugin)) {
+  foreach ($library in ($libraries + $plugins)) {
     $versions = (env LC_ALL=C readelf --version-info --wide $library.FullName) -join "`n"
     # Reject unrecognized ABI tags before comparing complete numeric versions.
     $requirements = [regex]::Matches($versions, 'Name: GLIBC_(\S+)')

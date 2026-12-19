@@ -152,16 +152,22 @@ try {
   foreach ($rid in $RequiredRids) {
     $prefix = "runtimes/$rid/native/"
     if ($Filters) {
-      $plugin = if ($rid.StartsWith('win-')) { 'H5Zzstd.dll' } elseif ($rid.StartsWith('osx-')) { 'libH5Zzstd.dylib' } else { 'libH5Zzstd.so' }
       $manifestPath = "manifests/$rid/sha256.txt"
-      $expected = (Read-EntryText $manifestPath).Trim()
-      $stream = (Get-RequiredEntry "$prefix$plugin").Open()
-      try {
-        $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream))
-      } finally { $stream.Dispose() }
-      if ($hash -ne $expected) { throw "Filter hash mismatch: $rid" }
+      $lines = (Read-EntryText $manifestPath).TrimEnd() -split '\r?\n'
+      if ($lines.Count -ne 2) { throw "Incomplete filter manifest: $rid" }
+
+      $allowed = @($manifestPath)
+      foreach ($codec in 'lzf', 'zstd') {
+        $plugin = if ($rid.StartsWith('win-')) { "H5Z$codec.dll" } elseif ($rid.StartsWith('osx-')) { "libH5Z$codec.dylib" } else { "libH5Z$codec.so" }
+        $allowed += "$prefix$plugin"
+        $stream = (Get-RequiredEntry "$prefix$plugin").Open()
+        try {
+          $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)).ToLowerInvariant()
+        } finally { $stream.Dispose() }
+        if ("$hash  $plugin" -cnotin $lines) { throw "Filter hash mismatch: $rid/$plugin" }
+      }
       foreach ($path in $entries.Keys | Where-Object { $_ -like "runtimes/$rid/*" -or $_ -like "manifests/$rid/*" }) {
-        if ($path -cnotin @("$prefix$plugin", $manifestPath)) { throw "Unexpected filter asset: $path" }
+        if ($path -cnotin $allowed) { throw "Unexpected filter asset: $path" }
       }
       continue
     }

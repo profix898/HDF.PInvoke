@@ -68,7 +68,7 @@ internal static unsafe class Program
                     if (error is DllNotFoundException && error.Message.Contains(missing))
                     {
                         Console.WriteLine("PASS: Published consumer direct call obeys explicit path without fallback");
-                        
+
                         return 0;
                     }
 
@@ -100,7 +100,7 @@ internal static unsafe class Program
                 NativeDependencies.Configure(AppContext.BaseDirectory);
                 Check(H5.open());
                 Console.WriteLine("PASS: Published consumer corrected configuration recovers a failed direct initialization");
-                
+
                 return 0;
             }
 
@@ -123,7 +123,7 @@ internal static unsafe class Program
                 }
 
                 Console.WriteLine("PASS: Published consumer library shutdown invokes close callbacks and clears registrations");
-                
+
                 return 0;
             }
 
@@ -163,13 +163,13 @@ internal static unsafe class Program
             }
 
             Console.WriteLine($"PASS: Published consumer ({NativeDependencies.RuntimeIdentifier}) verified HDF5 {major}.{minor}.{patch}, type forwards, and callback bridges");
-            
+
             return 0;
         }
         catch (Exception error)
         {
             Console.Error.WriteLine(error);
-            
+
             return 1;
         }
     }
@@ -180,6 +180,51 @@ internal static unsafe class Program
         if (status < 0)
         {
             throw new InvalidOperationException("HDF5 operation failed.");
+        }
+    }
+
+    /// <summary>Checks visitor exception propagation and recovery in published builds.</summary>
+    private static void VerifyUtf8Recovery(long file, long type)
+    {
+        long space = -1, dataset = -1;
+        try
+        {
+            Check(space = H5S.create_simple(1, new ulong[] { 3 }, null));
+            Check(dataset = H5D.create(file, "labels", type, space));
+            string[] labels = [null, "", "東京"];
+            Check(H5D.write_utf8_strings(dataset, labels));
+            var failure = new OperationCanceledException();
+            try
+            {
+                Check(H5D.read_utf8_strings(dataset, (index, _, _) =>
+                {
+                    if (index == 1) throw failure;
+                }));
+                throw new InvalidOperationException("Expected a visitor exception.");
+            }
+            catch (OperationCanceledException ex) when (ReferenceEquals(ex, failure))
+            {
+                // A second read must still see all three values.
+            }
+
+            int count = 0;
+            Check(H5D.read_utf8_strings(dataset, (index, bytes, isNull) =>
+            {
+                if (index != count++ || isNull != (index == 0) || !bytes.SequenceEqual(index == 2 ? "東京"u8 : ""u8))
+                {
+                    throw new InvalidOperationException("Unexpected UTF-8 bytes after visitor failure.");
+                }
+            }));
+
+            if (count != labels.Length)
+            {
+                throw new InvalidOperationException("Incomplete UTF-8 traversal.");
+            }
+        }
+        finally
+        {
+            if (dataset >= 0) H5D.close(dataset);
+            if (space >= 0) H5S.close(space);
         }
     }
 
@@ -256,28 +301,65 @@ internal static unsafe class Program
 
             // 4. Compressed high-level append + custom-filtered dataset + transitive CLong/CULong check.
             Check(file = H5F.create(path, H5F.ACC_EXCL));
-            var textType = H5T.copy(H5T.C_S1);
-            var scalar = H5S.create(H5S.class_t.SCALAR);
-            long strings = -1;
-
+            long textType = -1, scalar = -1, strings = -1, label = -1;
             try
             {
-                Check(H5T.set_size(textType, H5T.VARIABLE));
-                Check(H5T.set_cset(textType, H5T.cset_t.UTF8));
+                Check(textType = H5T.create_variable_utf8_string());
+                Check(scalar = H5S.create(H5S.class_t.SCALAR));
                 Check(strings = H5D.create(file, "text", textType, scalar));
-                Check(H5D.write_utf8_strings(strings, ["Größe 🌍"]));
-                Check(H5D.read_utf8_strings(strings, out var decoded));
-                if (decoded.Length != 1 || decoded[0] != "Größe 🌍")
-                    throw new InvalidOperationException("Variable-length UTF-8 round trip failed.");
+                Check(label = H5A.create(strings, "label", textType, scalar));
+
+                Check(H5D.write_utf8_string(strings, value: null));
+                Check(H5A.write_utf8_string(label, value: null));
+                Check(H5D.write_utf8_string(strings, "Größe 🌍"u8));
+                Check(H5A.write_utf8_string(label, "温度"u8));
+
+                VerifyUtf8Recovery(file, textType);
+                try
+                {
+                    H5A.write_utf8_string(label, "🌍"u8[..3]);
+                    throw new InvalidOperationException("Accepted truncated UTF-8.");
+                }
+                catch (ArgumentException)
+                {
+                    // Verify the original attribute bytes below.
+                }
+
+                int visits = 0;
+                void Visit(long index, ReadOnlySpan<byte> bytes, bool isNull)
+                {
+                    if (index != 0 || isNull || !bytes.SequenceEqual(visits == 0 ? "Größe 🌍"u8 : "温度"u8))
+                    {
+                        throw new InvalidOperationException("Borrowed UTF-8 bytes differ.");
+                    }
+
+                    visits++;
+                }
+
+                Check(H5D.read_utf8_strings(strings, Visit));
+                Check(H5A.read_utf8_strings(label, Visit));
+
+                string[] buffer = ["", ""];
+                Check(H5D.read_utf8_strings(strings, buffer.AsSpan(0, 1)));
+                Check(H5A.read_utf8_strings(label, buffer.AsSpan(1, 1)));
+                Check(H5D.write_utf8_strings(strings, buffer.AsSpan(0, 1)));
+                Check(H5A.write_utf8_strings(label, buffer.AsSpan(1, 1)));
+                Check(H5D.read_utf8_string(strings, out var text));
+                Check(H5D.read_utf8_strings(strings, out var entries));
+                Check(H5A.read_utf8_string(label, out var caption));
+                if (visits != 2 || text != "Größe 🌍" || entries.Length != 1 || entries[0] != text || caption != "温度")
+                {
+                    throw new InvalidOperationException("Scalar UTF-8 round trip failed.");
+                }
             }
             finally
             {
+                if (label >= 0) H5A.close(label);
                 if (strings >= 0) H5D.close(strings);
-                
-                H5S.close(scalar);
-                H5T.close(textType);
+                if (scalar >= 0) H5S.close(scalar);
+                if (textType >= 0) H5T.close(textType);
             }
-            
+
             Check(group = H5G.create(file, "target"));
             Check(H5G.close(group));
             group = -1;
@@ -319,7 +401,7 @@ internal static unsafe class Program
             Check(H5P.set_filter(customDcpl, customFilter, 0, ReadOnlySpan<uint>.Empty));
             Check(customDataset = H5D.create(file, "xor_2d", H5T.NATIVE_INT, space, H5P.DEFAULT, customDcpl));
             Span<int> grid = [1, 2, 3, 4];
-            
+
             // A sliced span must be rejected before native code can read beyond its boundary.
             var shortBufferRejected = false;
 
@@ -331,7 +413,7 @@ internal static unsafe class Program
             {
                 shortBufferRejected = true;
             }
-            
+
             if (!shortBufferRejected)
             {
                 throw new InvalidOperationException("NativeAOT span boundary check failed.");
@@ -343,7 +425,7 @@ internal static unsafe class Program
             {
                 coordinateSum += point[0] * 10 + point[1];
                 elem *= 10;
-                
+
                 return 0;
             }));
 
@@ -372,7 +454,7 @@ internal static unsafe class Program
             Check(H5L.iterate2(file, H5.index_t.NAME, H5.iter_order_t.INC, ref linkPos, (long grp, string name, ref H5L.info2_t info, IntPtr state) =>
             {
                 linkCount++;
-                
+
                 return 0;
             }, IntPtr.Zero));
 
@@ -380,7 +462,7 @@ internal static unsafe class Program
             Check(H5O.visit3(file, H5.index_t.NAME, H5.iter_order_t.INC, (long root, string name, ref H5O.info2_t info, IntPtr state) =>
             {
                 visitedObjects++;
-                
+
                 return 0;
             }, IntPtr.Zero));
 
@@ -389,7 +471,7 @@ internal static unsafe class Program
             Check(H5P.iterate(fapl, ref propIdx, (id, name, state) =>
             {
                 propSeen++;
-                
+
                 return 0;
             }, IntPtr.Zero));
 
@@ -432,7 +514,7 @@ internal static unsafe class Program
             Check(H5E.walk(H5E.DEFAULT, H5E.direction_t.H5E_WALK_DOWNWARD, (uint n, ref H5E.error_t err, IntPtr data) =>
             {
                 walked = err.desc;
-                
+
                 return 0;
             }, IntPtr.Zero));
             Check(H5E.clear(H5E.DEFAULT));

@@ -135,20 +135,36 @@ try {
 } finally { $manifests.Dispose() }
 
 # SPDX describes the distributed components. Per-RID binary hashes are in the manifests.
-function New-Component($Name, $Version, $Source, $Id) {
+function New-Component($Name, $Version, $Source, $Id, $License) {
   return [ordered]@{
     SPDXID = "SPDXRef-$Id"; name = $Name; versionInfo = $Version; downloadLocation = $Source
-    filesAnalyzed = $false; licenseConcluded = 'NOASSERTION'; licenseDeclared = 'NOASSERTION'; copyrightText = 'NOASSERTION'
+    filesAnalyzed = $false; licenseConcluded = $License; licenseDeclared = 'NOASSERTION'; copyrightText = 'NOASSERTION'
   }
 }
+$filters = "$PSScriptRoot/../AddOns/HDF.PInvoke.Filters"
+$sources = Get-Content "$filters/Native/sources.json" -Raw | ConvertFrom-Json
+$license = (Get-Content "$filters/LICENSE.txt" -Raw).Replace("`r", '')
+$terms = [regex]::Match($license, '(?s)--- hdf_plugins/COPYING ---\n\n(.+?)\n\n--- ').Groups[1].Value
+if (!$terms) { throw 'Missing HDF Group plugin license.' }
+
+# Preserve the full enhancement terms and redistribution notices in the inventory.
+$coreLicense = (Get-Content "$PSScriptRoot/../LICENSE.txt" -Raw).Replace("`r", '')
+$coreTerms = [regex]::Match($coreLicense, '(?s)^(.*?)\n\nBundled zlib\n').Groups[1].Value
+if (!$coreTerms) { throw 'Missing HDF5 license.' }
+$filterTerms = ($sources.license -split ' AND ' | Sort-Object -Unique) -join ' AND '
+
 $components = @(
-  New-Component 'HDF.PInvoke' $version "$repoUrl/releases/download/$Tag/$prefix.nupkg" 'Wrapper'
-  New-Component 'HDF.PInvoke.Filters' $version "$repoUrl/releases/download/$Tag/$filterPrefix.nupkg" 'Filters'
-  New-Component 'HDF5 Zstandard plugin' '40932d3714e2e37ccef576fe57e068c6d50fe51d' 'https://github.com/HDFGroup/hdf5_plugins/tree/40932d3714e2e37ccef576fe57e068c6d50fe51d/ZSTD' 'Plugin'
-  New-Component 'Zstandard' '1.5.7' 'https://github.com/facebook/zstd/archive/f8745da6ff1ad1e7bab384bd1f9d742439278e99.tar.gz' 'Zstd'
-  New-Component 'HDF5' $native.Hdf5Version "https://github.com/HDFGroup/hdf5/archive/$($native.Hdf5Revision).tar.gz" 'HDF5'
-  New-Component 'libaec' $native.LibaecVersion "https://github.com/MathisRosenhauer/libaec/archive/$($native.LibaecRevision).tar.gz" 'Libaec'
-  New-Component 'zlib' $native.ZlibVersion "https://github.com/HDFGroup/zlib/archive/$($native.ZlibRevision).tar.gz" 'Zlib'
+  New-Component 'HDF.PInvoke' $version "$repoUrl/releases/download/$Tag/$prefix.nupkg" 'Wrapper' 'LicenseRef-HDF5 AND BSD-2-Clause AND Zlib'
+  New-Component 'HDF.PInvoke.Filters' $version "$repoUrl/releases/download/$Tag/$filterPrefix.nupkg" 'Filters' $filterTerms
+  New-Component 'HDF5' $native.Hdf5Version "https://github.com/HDFGroup/hdf5/archive/$($native.Hdf5Revision).tar.gz" 'HDF5' 'LicenseRef-HDF5'
+  New-Component 'libaec' $native.LibaecVersion "https://github.com/MathisRosenhauer/libaec/archive/$($native.LibaecRevision).tar.gz" 'Libaec' 'BSD-2-Clause'
+  New-Component 'zlib' $native.ZlibVersion "https://github.com/HDFGroup/zlib/archive/$($native.ZlibRevision).tar.gz" 'Zlib' 'Zlib'
+  foreach ($source in $sources) {
+    $id = $source.id.Replace('_', '-')
+    $component = New-Component $source.name $source.version $source.url $id $source.license
+    $component.checksums = @([ordered]@{ algorithm = 'SHA256'; checksumValue = $source.sha256 })
+    $component
+  }
 )
 $components[0].checksums = @([ordered]@{ algorithm = 'SHA256'; checksumValue = (Get-FileHash $packageFile.FullName).Hash.ToLowerInvariant() })
 $components[1].checksums = @([ordered]@{ algorithm = 'SHA256'; checksumValue = (Get-FileHash $filterFile.FullName).Hash.ToLowerInvariant() })
@@ -157,13 +173,19 @@ $sbom = [ordered]@{
   name = $prefix; documentNamespace = "$repoUrl/sbom/$Commit/$($components[0].checksums[0].checksumValue)"
   creationInfo = [ordered]@{ created = $created; creators = @('Tool: HDF.PInvoke-prepareRelease') }
   packages = $components
+  hasExtractedLicensingInfos = @(
+    [ordered]@{ licenseId = 'LicenseRef-HDFPlugins'; extractedText = $terms }
+    [ordered]@{ licenseId = 'LicenseRef-HDF5'; extractedText = $coreTerms }
+  )
   relationships = @(
     [ordered]@{ spdxElementId = 'SPDXRef-DOCUMENT'; relationshipType = 'DESCRIBES'; relatedSpdxElement = 'SPDXRef-Wrapper' }
     [ordered]@{ spdxElementId = 'SPDXRef-DOCUMENT'; relationshipType = 'DESCRIBES'; relatedSpdxElement = 'SPDXRef-Filters' }
     [ordered]@{ spdxElementId = 'SPDXRef-Filters'; relationshipType = 'DEPENDS_ON'; relatedSpdxElement = 'SPDXRef-Wrapper' }
-    [ordered]@{ spdxElementId = 'SPDXRef-Filters'; relationshipType = 'CONTAINS'; relatedSpdxElement = 'SPDXRef-Plugin' }
-    [ordered]@{ spdxElementId = 'SPDXRef-Plugin'; relationshipType = 'STATIC_LINK'; relatedSpdxElement = 'SPDXRef-Zstd' }
-    [ordered]@{ spdxElementId = 'SPDXRef-Plugin'; relationshipType = 'DYNAMIC_LINK'; relatedSpdxElement = 'SPDXRef-HDF5' }
+    [ordered]@{ spdxElementId = 'SPDXRef-Filters'; relationshipType = 'CONTAINS'; relatedSpdxElement = 'SPDXRef-hdf-plugins' }
+    [ordered]@{ spdxElementId = 'SPDXRef-hdf-plugins'; relationshipType = 'DYNAMIC_LINK'; relatedSpdxElement = 'SPDXRef-HDF5' }
+    foreach ($codec in 'lzf', 'zstd') {
+      [ordered]@{ spdxElementId = 'SPDXRef-hdf-plugins'; relationshipType = 'STATIC_LINK'; relatedSpdxElement = "SPDXRef-$codec" }
+    }
     [ordered]@{ spdxElementId = 'SPDXRef-Wrapper'; relationshipType = 'CONTAINS'; relatedSpdxElement = 'SPDXRef-HDF5' }
     [ordered]@{ spdxElementId = 'SPDXRef-HDF5'; relationshipType = 'STATIC_LINK'; relatedSpdxElement = 'SPDXRef-Zlib' }
     [ordered]@{ spdxElementId = 'SPDXRef-HDF5'; relationshipType = 'STATIC_LINK'; relatedSpdxElement = 'SPDXRef-Libaec' }

@@ -41,7 +41,22 @@ try {
   }
   $sbom = Get-Content "$root/assets/$name.spdx.json" -Raw | ConvertFrom-Json
   $wrapper = $sbom.packages[0]
-  if ($sbom.packages.Count -ne 7 -or 'Zstandard' -notin $sbom.packages.name -or
+  $sources = Get-Content "$PSScriptRoot/../AddOns/HDF.PInvoke.Filters/Native/sources.json" -Raw | ConvertFrom-Json
+  foreach ($source in $sources) {
+    $id = 'SPDXRef-' + $source.id.Replace('_', '-')
+    $component = $sbom.packages | Where-Object SPDXID -ceq $id
+    if ($component.versionInfo -cne $source.version -or $component.downloadLocation -cne $source.url -or
+        $component.licenseConcluded -cne $source.license -or $component.checksums[0].checksumValue -cne $source.sha256 -or
+        $id -cnotin $sbom.relationships.relatedSpdxElement) {
+      throw "Invalid source inventory for $id."
+    }
+  }
+  if ($sbom.hasExtractedLicensingInfos[0].extractedText -notmatch 'The HDF Group' -or
+      $sbom.hasExtractedLicensingInfos[1].extractedText -notmatch 'Enhancements' -or
+      $sbom.packages[1].licenseConcluded -notmatch 'LicenseRef-HDFPlugins' -or
+      'NOASSERTION' -in $sbom.packages.licenseConcluded -or
+      $sbom.packages.Count -ne 8 -or 'SPDXRef-lzf' -cnotin $sbom.packages.SPDXID -or
+      'Zstandard' -notin $sbom.packages.name -or
       $sbom.packages[1].checksums[0].checksumValue -ne (Get-FileHash "$root/assets/HDF.PInvoke.Filters.$version.nupkg").Hash -or
       'libaec' -notin $sbom.packages.name -or
       'SPDXRef-Libaec' -notin $sbom.relationships.relatedSpdxElement -or $wrapper.versionInfo -cne $version -or
@@ -97,6 +112,27 @@ try {
   } finally { $zip.Dispose() }
   Assert-Rejected @{ Package = "$root/assets/$name.nupkg" } 'Filter hash mismatch*'
   Copy-Item (Join-Path $packageFile.DirectoryName $filters) "$root/assets/$filters" -Force
+
+  # A build directory may contain other plugins from a previous configuration.
+  $zip = [IO.Compression.ZipFile]::Open("$root/assets/$filters", 'Update')
+  try {
+    $entry = $zip.Entries | Where-Object FullName -like 'runtimes/*/native/*H5Zlzf.*' | Select-Object -First 1
+    $stream = $zip.CreateEntry($entry.FullName.Replace('H5Zlzf', 'H5Zextra')).Open()
+    try { $stream.WriteByte(1) } finally { $stream.Dispose() }
+  } finally { $zip.Dispose() }
+  Assert-Rejected @{ Package = "$root/assets/$name.nupkg" } 'Unexpected filter asset*'
+  Copy-Item (Join-Path $packageFile.DirectoryName $filters) "$root/assets/$filters" -Force
+
+  # Omitting even one codec or its redistribution terms invalidates the package.
+  foreach ($pattern in 'runtimes/*/native/*H5Zlzf.*', 'LICENSE.txt') {
+    $zip = [IO.Compression.ZipFile]::Open("$root/assets/$filters", 'Update')
+    try {
+      $entry = $zip.Entries | Where-Object FullName -like $pattern | Select-Object -First 1
+      $entry.Delete()
+    } finally { $zip.Dispose() }
+    Assert-Rejected @{ Package = "$root/assets/$name.nupkg" } 'Missing or empty package entry*'
+    Copy-Item (Join-Path $packageFile.DirectoryName $filters) "$root/assets/$filters" -Force
+  }
 
   # Replace one PDB with the other target's valid but unrelated portable PDB.
   $zip = [IO.Compression.ZipFile]::Open("$root/assets/$name.snupkg", 'Update')

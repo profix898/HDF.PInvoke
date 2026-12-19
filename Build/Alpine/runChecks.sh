@@ -182,17 +182,19 @@ EOF
       "$aot_out/Consumer" "$mode"
     done
   done
-  # Verify that a Filters-only install restores the core and uses the musl plugin beside it.
-  for variant in modern legacy aot; do
+
+  # Verify that a Filters-only install restores the core and uses the musl plugins beside it.
+  for variant in net8.0 modern legacy aot; do
     dir="$work/filters-$variant"
     mkdir -p "$dir"
     cp "$root"/Tests/PackageConsumer/Filters/{Consumer.csproj,Program.cs} "$dir/"
     options=("-p:FilterVersion=$version" "-p:RestorePackagesPath=$work/packages" "-p:RestoreConfigFile=$work/NuGet.Config")
+    if [[ "$variant" == net8.0 ]]; then options+=(-p:FilterFramework=net8.0 -p:LangVersion=12.0 --self-contained); fi
     if [[ "$variant" == legacy ]]; then options+=(-p:LegacyFilters=true); fi
     if [[ "$variant" == aot ]]; then options+=(-p:PublishAot=true -p:DefineConstants=NATIVE_AOT); fi
     dotnet publish "$dir/Consumer.csproj" -c Release -r "$rid" -o "$dir/out" "${options[@]}"
     chmod -R a-w "$dir/out"
-    if [[ "$variant" == aot ]]; then
+    if [[ "$variant" == aot || "$variant" == net8.0 ]]; then
       "$dir/out/Consumer"
     else
       dotnet "$dir/out/Consumer.dll"
@@ -209,9 +211,12 @@ build="$work/build"
 install="$work/install"
 stage="$root/Build/Native/runtimes/$rid/native"
 interop="$root/Build/Native/interop/$rid"
+filters="$root/Build/Native/runtimes/$rid/filters"
 
 # CI restores a verified runtime from its cache while the native inputs are unchanged.
-if [[ "${REUSE_NATIVE:-0}" == 1 && -s "$stage/build-info.json" && -s "$interop/abi-layout.txt" && -s "$interop/native-features.json" && -s "$stage/../filters/libH5Zzstd.so" ]]; then
+if [[ "${REUSE_NATIVE:-0}" == 1 && -s "$stage/build-info.json" && -s "$interop/abi-layout.txt" && -s "$interop/native-features.json" &&
+      -s "$filters/sha256.txt" && $(wc -l <"$filters/sha256.txt") == 2 ]] &&
+    (cd "$filters" && sha256sum -c sha256.txt); then
   echo "Reusing verified native runtime: $stage"
 else
   mkdir -p "$stage"
@@ -229,8 +234,8 @@ else
     --output-junit "$results/native-upstream.xml"
 
   cmake --install "$build" --config Release
-  # This exact generated RID directory is derived above, not a command-line path.
-  rm -rf -- "$stage"
+  # Clear both generated staging directories to avoid shipping stale plugins.
+  rm -rf -- "$stage" "$filters"
   mkdir -p "$stage"
   cp -L "$install"/lib/*hdf5*.so* "$stage/"
   [[ -s "$stage/libhdf5.so" && -s "$stage/libhdf5_hl.so" ]]
@@ -239,10 +244,9 @@ else
 
   cmake --build "$interop" --parallel "$jobs"
   ctest --test-dir "$interop" --output-on-failure --no-tests=error
-  filters="$root/Build/Native/runtimes/$rid/filters"
   mkdir -p "$filters"
-  cp "$interop/plugin/Release/libH5Zzstd.so" "$filters/"
-  sha256sum "$filters/libH5Zzstd.so" | cut -d' ' -f1 >"$filters/sha256.txt"
+  cp "$interop/plugin/Release/"libH5Z{lzf,zstd}.so "$filters/"
+  (cd "$filters" && sha256sum libH5Z{lzf,zstd}.so >sha256.txt)
   # Keep upstream notices intact in the single redistribution license.
   combined=$(tr -d '\r' <LICENSE.txt)
   for license in Native/hdf5/LICENSE "$build/_deps/hdf5_zlib-src/LICENSE" "$build/_deps/szip-src/LICENSE.txt"; do

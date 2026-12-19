@@ -77,6 +77,21 @@ The assembly enables `DisableRuntimeMarshalling` and uses source-generated `Libr
 
 The minimum supported .NET Framework project target is **4.6.1 (`net461`)**. For new .NET Framework projects, we recommend 4.7.2 or later. Windows x64 tests run `net461`, `net462` and `net472` applications on the installed .NET Framework 4.8 family runtime. Native Windows ARM64 execution requires .NET Framework 4.8.1. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for setup and native loading. Unity and IL2CPP are not supported.
 
+## Variable-length UTF-8 strings
+
+Both managed targets can read and write a scalar string directly. For an open scalar UTF-8 dataset, check the status before using the result because a stored null string is valid.
+
+```csharp
+if (H5D.read_utf8_string(dataset, out var text) < 0)
+    throw new InvalidOperationException("Cannot read the dataset.");
+
+Console.WriteLine(text ?? "(null)");
+```
+
+Use `H5D.write_utf8_string` to update the value. Attributes have the same helpers on `H5A`. When creating a dataset or attribute, use `H5T.create_variable_utf8_string()` and close the returned datatype with `H5T.close`. For arrays, use `read_utf8_strings` and `write_utf8_strings`. See [creating a scalar UTF-8 attribute](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md#creating-a-scalar-utf-8-attribute).
+
+On .NET 8+, write a scalar directly from UTF-8 bytes with `H5A.write_utf8_string(attribute, "Temperatur in °C"u8)`. Omit the terminating NUL. Use `value: null` for a null string. You can also pass string array slices to the plural helpers or process borrowed UTF-8 bytes with a visitor. See [UTF-8 spans and borrowed bytes](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/ADVANCED.md#utf-8-spans-and-borrowed-bytes-on-net-8).
+
 ## Threads, SWMR and compression
 
 The bundled core/high-level library is not thread-safe: serialize all HDF5 calls within a process, including calls involving different files. Close individual resources and call `H5.close()` only after all users of the library have finished. HDF5 can be built with `HDF5_ENABLE_THREADSAFE=ON`, but upstream does not support combining that option with the high-level library; a supported thread-safe variant would be a separate core-only build. The native thread-safe option protects library state and is not a promise of parallel execution.
@@ -87,7 +102,7 @@ HDF5 2.3 also supports experimental internal worker threads for eligible chunked
 
 **Deflate (zlib) and SZIP (libaec)** are built into the native libraries. HDF5 automatically decompresses datasets that use either filter. To write SZIP-compressed data, set a chunk layout with `H5P.set_chunk`, then call `H5P.set_szip(dcpl, H5Z.SZIP_NN_OPTION_MASK, 8)` on the same dataset creation property list. Other readers need an SZIP decoder, even when you use older file format bounds. See [HDF5 compression documentation](https://support.hdfgroup.org/documentation/hdf5/latest/_comp_t_s.html).
 
-**Zstandard (Zstd)** is available through the optional [HDF.PInvoke.Filters](AddOns/HDF.PInvoke.Filters/README.md) NuGet package. Call `HDF.PInvoke.Filters.Zstandard.Register()` before reading Zstd datasets. For writes, call `HDF.PInvoke.Filters.Zstandard.SetFilter(dcpl, level: 3)` after configuring chunking. Check for a negative return value in either case. Other filters, including LZ4 and Blosc2, require [external HDF5 plugins](Docs/ADVANCED.md#external-filter-plugins).
+The optional [HDF.PInvoke.Filters](AddOns/HDF.PInvoke.Filters/README.md) NuGet package supplies Zstandard and LZF. Before reading a dataset, call `HDF.PInvoke.Filters.H5Filters.RegisterAll()` or register only the filter you need. For writes, configure chunking and call a helper such as `HDF.PInvoke.Filters.Zstandard.SetFilter(dcpl, level: 3)`. Check for a negative return value in either case. See [external plugins](Docs/ADVANCED.md#external-filter-plugins) for other filters.
 
 ## Versioning and file compatibility
 

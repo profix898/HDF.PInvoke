@@ -71,7 +71,7 @@ jobs:
           path: |
             Build/Native/runtimes
             Build/Native/interop/${{ matrix.rid }}
-          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'Build/buildNative.ps1', 'Build/buildManylinux.sh', '.github/workflows/build.yml') }}
+          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'AddOns/HDF.PInvoke.Filters/LICENSE.txt', 'Build/buildNative.ps1', 'Build/buildManylinux.sh', '.github/workflows/build.yml') }}
 
       - name: Install macOS build tools
         if: runner.os == 'macOS'
@@ -203,7 +203,7 @@ jobs:
           path: |
             Build/Native/runtimes
             Build/Native/interop/${{ matrix.rid }}
-          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'Build/Alpine/**', '.github/workflows/build.yml') }}
+          key: native-${{ matrix.rid }}-${{ matrix.os }}-${{ steps.source.outputs.revision }}-${{ hashFiles('Build/HDF5.props', 'Native/*.cmake', 'Native/*.c', 'Native/*.rc.in', 'Native/Tests/**', 'AddOns/HDF.PInvoke.Filters/Native/**', 'AddOns/HDF.PInvoke.Filters/LICENSE.txt', 'Build/Alpine/**', '.github/workflows/build.yml') }}
 
       - name: Build and test native and managed libraries on musl
         env:

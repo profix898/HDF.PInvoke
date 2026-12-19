@@ -1,0 +1,41 @@
+[
+  {
+    "id": "lzf",
+    "name": "liblzf (h5py)",
+    "version": "3.16.0",
+    "url": "https://codeload.github.com/h5py/h5py/tar.gz/b2f0347c4200333acd89b43733f1caa0c115162f",
+    "sha256": "ff4573d6fe2a631ac80981fd0be18c83c1ab3d69f918b42b359ba6ff070e9643",
+    "license": "BSD-2-Clause AND BSD-3-Clause",
+    "notices": [
+      "lzf/LICENSE.txt",
+      "lzf/lzf/lzf_c.c",
+      "lzf/lzf/lzf_d.c"
+    ]
+  },
+  {
+    "id": "zstd",
+    "name": "Zstandard",
+    "version": "1.5.7",
+    "url": "https://codeload.github.com/facebook/zstd/tar.gz/f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+    "sha256": "4b0bd1f0cfb25e61b9103c35f27395530ff5b4c0d2513a00fd745849e85ea52c",
+    "license": "BSD-3-Clause",
+    "notices": [
+      "LICENSE"
+    ]
+  },
+  {
+    "id": "hdf_plugins",
+    "name": "HDF5 filter plugins",
+    "version": "40932d3714e2e37ccef576fe57e068c6d50fe51d",
+    "url": "https://codeload.github.com/HDFGroup/hdf5_plugins/tar.gz/40932d3714e2e37ccef576fe57e068c6d50fe51d",
+    "sha256": "3f38d00a2fb0eb85b7a1d5d3dfe8b1dcaa64cbe15fa05232e809a53d0d2cee94",
+    "license": "LicenseRef-HDFPlugins AND BSD-3-Clause AND Apache-2.0",
+    "notices": [
+      "COPYING",
+      "LZF/src/H5Zlzf.c",
+      "LZF/Additional_Legal/h5py_Copyrights_and_Licenses.txt",
+      "ZSTD/Additional_Legal/PyTables_Copyrights_and_Licenses.txt",
+      "ZSTD/Additional_Legal/LICENSE"
+    ]
+  }
+]

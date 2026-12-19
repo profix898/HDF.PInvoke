@@ -9,7 +9,7 @@ For reproducible performance comparisons across package versions, managed target
 | Path | Purpose |
 | --- | --- |
 | `Sources/HDF.PInvoke` | Signed net8.0 and netstandard2.0 bindings and NuGet package |
-| [`AddOns`](../AddOns/README.md) | Optional Zstandard package and a separate ROS3 project excluded from the build |
+| [`AddOns`](../AddOns/README.md) | Optional compression filters and a separate ROS3 project excluded from the build |
 | `Tests/HDF.PInvoke.Tests` | Integration tests against real native HDF5 |
 | `Tests/HDF.PInvoke.Smoke` | Managed export, ABI, loading and plugin-context checks |
 | `Native/hdf5` | Unmodified official source submodule |
@@ -57,9 +57,9 @@ The build intentionally disables MPI, ROS3, HDFS and the C++/Fortran/Java bindin
 
 ### External filter plugins
 
-Install [HDF.PInvoke.Filters](../AddOns/HDF.PInvoke.Filters/README.md) for Zstandard. Use `Zstandard.Register()` before reading or `Zstandard.SetFilter(dcpl)` to register and configure compression for writes. The add-on resolves the plugin from the package’s native assets and retains the module across HDF5 shutdown. Register it again before reading after a shutdown.
+Install [HDF.PInvoke.Filters](../AddOns/HDF.PInvoke.Filters/README.md) for Zstandard and LZF. Use `H5Filters.RegisterAll()` to register both. To load only Zstandard, call `Zstandard.Register()` before reading or `Zstandard.SetFilter(dcpl)` to register and configure compression for writes. The add-on resolves the plugin from the package’s native assets and retains the module across HDF5 shutdown. Register it again before reading after a shutdown.
 
-Deflate and SZIP work out of the box. The remaining compression IDs in `H5Z.filter_t` include [registered HDF5 plugin IDs](https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md) for Zstandard, LZ4, LZF, Blosc, Blosc2, Bitshuffle, ZFP and SZ. An ID identifies the on-disk filter. For example, a Blosc2 pipeline that uses Zstd internally still requires the Blosc2 plugin.
+Deflate and SZIP work out of the box. Beyond the core and the two add-on filters, install the appropriate plugins separately. The IDs in `H5Z.filter_t` include [registered HDF5 plugin IDs](https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md) for Zstandard, LZ4, LZF, Blosc, Blosc2, Bitshuffle, ZFP and SZ. An ID identifies the on-disk filter. For example, a Blosc2 pipeline that uses Zstd internally still requires the Blosc2 plugin.
 
 HDF5 can discover native plugins in a trusted directory added with `H5PL.prepend(absoluteDirectory)` or configured through `HDF5_PLUGIN_PATH`. Only use directories whose contents you control. HDF5 loads executable code from them. Call `H5Z.filter_avail` to check availability and `H5Z.get_filter_info` to check the encoder and decoder separately. A reader needs the same filters used for each stored chunk.
 
@@ -109,7 +109,104 @@ Span overloads validate supplied coordinate counts and buffer byte capacity befo
 
 For dataset reads and writes, use `H5S.BLOCK` as the memory space to pack an explicit file selection contiguously. Use `H5S.PLIST` as the file space to apply a transfer property list selection. HDF5 has no public getter for that selection. With `H5S.PLIST` and either `H5S.ALL` or `H5S.BLOCK` memory, span overloads conservatively require capacity for the entire dataset. Supply an explicit memory dataspace to use a smaller buffer.
 
-Both targets provide `read_utf8_strings` and `write_utf8_strings` on `H5D` and `H5A` for synchronous transfers of entire variable-length UTF-8 datasets and attributes. Entries follow row-major order. A scalar takes one entry, and a null dataspace takes none. Null and empty strings are distinct. Embedded NUL and invalid UTF-16 input are rejected. Dataset reads use a private transfer property list to track native string allocations independently of the output buffer. A failed read can release earlier allocations without inspecting partially written pointers. Attribute reads use the default HDF5 allocator and reclaim the successfully read buffer after decoding, including when decoding throws.
+### Creating a scalar UTF-8 attribute
+
+`H5T.create_variable_utf8_string()` returns a new, caller-owned copy of `H5T.C_S1` configured with `H5T.VARIABLE` and `H5T.cset_t.UTF8`. A negative identifier signals failure. Reuse the datatype for multiple creations if needed, then close it once. The stored datatype remains part of each object.
+
+This example adds a description to an existing writable dataset. It leaves the dataset open.
+
+```csharp
+long type = -1, space = -1, attribute = -1;
+try
+{
+    type = H5T.create_variable_utf8_string();
+    space = H5S.create(H5S.class_t.SCALAR);
+    if (type < 0 || space < 0)
+        throw new InvalidOperationException("Cannot create the string type or scalar dataspace.");
+
+    attribute = H5A.create(dataset, "description", type, space);
+    if (attribute < 0 || H5A.write_utf8_string(attribute, "Temperatur in °C") < 0)
+        throw new InvalidOperationException("Cannot create or write the description.");
+
+    if (H5A.read_utf8_string(attribute, out var description) < 0)
+        throw new InvalidOperationException("Cannot read the description.");
+
+    Console.WriteLine(description ?? "(null)");
+}
+finally
+{
+    if (attribute >= 0) H5A.close(attribute);
+    if (space >= 0) H5S.close(space);
+    if (type >= 0) H5T.close(type);
+}
+```
+
+Use the same type and space with `H5D.create` for a scalar dataset, then call `H5D.write_utf8_string` and `H5D.read_utf8_string`. Both classes require a scalar dataspace for these calls. A vector of length one, an empty array or a null dataspace raises `ArgumentException`. Check the status even if the returned string is null. A successful read can return a stored null, while a negative status indicates native failure. The returned string is managed and requires no native cleanup.
+
+### String arrays
+
+Both targets provide `read_utf8_strings` and `write_utf8_strings` on `H5D` and `H5A` for synchronous transfers of entire variable-length UTF-8 datasets and attributes. Entries follow row-major order. A scalar takes one entry, and a null dataspace takes none. Null and empty strings are distinct. Embedded NUL and invalid UTF-16 input are rejected. Dataset reads use a private transfer property list to track native string allocations independently of the output buffer. A failed read can release earlier allocations without inspecting partially written pointers. Attribute reads use the default HDF5 allocator and reclaim the successfully read buffer after decoding, including when decoding throws. Before writing an attribute, the UTF-8 helpers check the file's access mode. They return a negative status for a read-only file and preserve the value cached by the open attribute handle.
+
+### UTF-8 spans and borrowed bytes on .NET 8+
+
+`H5D` and `H5A` provide the same synchronous overloads. For a scalar, pass a `ReadOnlySpan<byte>` without a terminator. The wrapper validates UTF-8, rejects embedded NUL bytes and terminates a private copy without converting through UTF-16. An empty span stores an empty string. Use `value: null` to store a null string. This named argument also disambiguates a bare `null` on C# 12 and earlier compilers.
+
+```csharp
+if (H5A.write_utf8_string(attribute, "Temperatur in °C"u8) < 0)
+    throw new InvalidOperationException("Cannot write the description.");
+```
+
+For a dataset containing three strings, the following calls use slices of existing arrays. Both spans must match the full element count. A slice selects part of the managed buffer, while the transfer covers the entire dataset. Decoding still creates individual strings. A decoding error can leave earlier destination slots populated.
+
+```csharp
+string?[] source = ["skip", "東京", "", null, "skip"];
+string?[] destination = new string?[5];
+if (H5D.write_utf8_strings(dataset, source.AsSpan(1, 3)) < 0 ||
+    H5D.read_utf8_strings(dataset, destination.AsSpan(1, 3)) < 0)
+    throw new InvalidOperationException("Cannot transfer the labels.");
+```
+
+Use a `Utf8StringVisitor` to process validated bytes directly, for example to count matches without decoding managed strings.
+
+```csharp
+long matches = 0;
+int status = H5D.read_utf8_strings(dataset, (index, utf8, isNull) =>
+{
+    if (!isNull && utf8.SequenceEqual("東京"u8))
+        matches++;
+});
+
+if (status < 0)
+    throw new InvalidOperationException("Cannot read the labels.");
+```
+
+The visitor receives a zero-based row-major index and a borrowed span without the terminator. Null and empty strings both have zero bytes. Check `isNull` to distinguish them. Copy any bytes you need to retain before returning. Keep HDF5 open until the read returns so the wrapper can reclaim native memory. The native read completes before iteration begins, so memory usage still scales with the whole object. A visitor exception or invalid UTF-8 stops iteration and propagates after cleanup. Earlier callbacks may already have run.
+
+### Native UTF-8 pointer tables
+
+If your application already owns a contiguous table of pointers to NUL-terminated UTF-8 strings, pass the table directly to the typed write API. Each pointer must remain valid and stable throughout the synchronous call. A zero pointer represents null. An empty string needs a pointer to a zero byte. The wrapper checks buffer capacity but cannot validate the pointed-to memory, its encoding or its lifetime.
+
+```csharp
+static int WriteLabels(long dataset, ReadOnlySpan<nint> pointers)
+{
+    long type = H5T.create_variable_utf8_string();
+    if (type < 0)
+        return -1;
+
+    try
+    {
+        return H5D.write<nint>(dataset, type, H5S.ALL, H5S.ALL, H5P.DEFAULT, pointers);
+    }
+    finally
+    {
+        H5T.close(type);
+    }
+}
+```
+
+In unsafe code, construct the span with `new ReadOnlySpan<nint>((void*)tableAddress, count)`. For attributes use `H5A.write<nint>(attribute, type, pointers)`. On .NET Standard 2.0 the raw `IntPtr` overloads accept the address of the table and require caller-side capacity checks. Writes leave ownership with the caller. For reads, prefer the visitor so the wrapper handles reclamation of native strings.
+
+### Raw chunks and encoded buffers
 
 For raw chunks, use the span overload of `H5D.read_chunk2` to query the required size with an empty span. The native call reports the required size even when it skips a read because the buffer is too small. The span overload of `H5D.read_chunk` throws in that case because it has no size output. Palette reads require a valid attached palette index and a rank-two dataset. They read one unsigned byte per element. The pointer overload requires caller-owned storage for the entire palette.
 
@@ -190,7 +287,9 @@ After collecting verified native assets for all seven default runtime identifier
 ./Build/testFilters.ps1 -Rid win-x64
 ```
 
-`Build/pack.ps1` produces separate core and Filters packages and companion symbols. `Build/Package.props` keeps versions and signing settings aligned. Only Filters includes the Zstandard plugin and its per-platform SHA-256 manifest. `Build/testFilters.ps1` tests compression and reopening files after HDF5 shutdown in clean consumer applications. Alpine runs the equivalent checks in the consumer container.
+`Build/pack.ps1` produces separate core and Filters packages and companion symbols. `Build/Package.props` keeps versions and signing settings aligned. Only Filters includes the two plugins and a SHA-256 manifest for each platform. The native tests read independent example files from the pinned HDF Group archive. `Build/testFilters.ps1` tests both filters on .NET 8, .NET 10, .NET Standard and NativeAOT. It checks chunk filter masks, rejection of truncated chunks and reopening files after HDF5 shutdown. Alpine runs the equivalent checks in the consumer container.
+
+The [source inventory](../AddOns/HDF.PInvoke.Filters/Native/sources.json) records archive hashes, selected license terms and notice paths. CMake verifies each download and combines the upstream notices into `filters/LICENSE.txt` under the interop build directory. Configuration fails if the result differs from the [add-on license](../AddOns/HDF.PInvoke.Filters/LICENSE.txt). When updating dependencies, review the selected source files, license terms and generated notice diff before updating the checked-in license. The release script uses the same inventory for archive checksums, license expressions and dependency relationships in SPDX 2.3.
 
 The packaging script checks successful full or exhaustive upstream testing, source pins, file hashes, canonical libraries and licenses. The package includes `README.md` and the combined `LICENSE.txt` at its root; contributor documentation stays in the repository. Native runtime artifacts carry the same combined license once at their root, outside the platform directories. Native builds verify that it contains the full upstream HDF5, zlib and libaec notices. `-RequiredRids` allows an explicitly limited local test package; CI requires all seven targets. Use this script rather than bypassing validation with a direct pack command.
 

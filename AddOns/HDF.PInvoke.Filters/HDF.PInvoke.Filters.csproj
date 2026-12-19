@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="../../Build/Package.props" />
   <PropertyGroup>
-    <Description>Optional Zstandard compression for HDF.PInvoke, with native plugins for Windows, Linux and macOS.</Description>
-    <PackageTags>hdf5;zstd;zstandard;compression;filters</PackageTags>
+    <Description>Optional Zstandard and LZF filters for HDF.PInvoke, with native plugins for Windows, Linux and macOS.</Description>
+    <PackageTags>hdf5;zstd;zstandard;lzf;compression;filters</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Sources/HDF.PInvoke/HDF.PInvoke.csproj" />
@@ -11,7 +11,7 @@
     <None Include="../../HDF5.png" Pack="true" PackagePath="/" Visible="false" />
     <None Include="../../Sources/HDF.PInvoke/Package/HDF.PInvoke.targets" Pack="true" PackagePath="build/$(MinimumNetFrameworkTarget)/HDF.PInvoke.Filters.targets;buildTransitive/$(MinimumNetFrameworkTarget)/HDF.PInvoke.Filters.targets" />
     <ExcludedRid Include="win-x64;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-arm64" Exclude="$([MSBuild]::Unescape('$(RequiredNativeRids)'))" />
-    <Plugin Include="../../Build/Native/runtimes/**/filters/*H5Zzstd.*" Exclude="@(ExcludedRid->'../../Build/Native/runtimes/%(Identity)/filters/*')" />
+    <Plugin Include="../../Build/Native/runtimes/**/filters/*H5Zzstd.*;../../Build/Native/runtimes/**/filters/*H5Zlzf.*" Exclude="@(ExcludedRid->'../../Build/Native/runtimes/%(Identity)/filters/*')" />
     <None Include="@(Plugin)" Pack="true" PackagePath="runtimes/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/').Replace('/filters/', '/native/'))%(Filename)%(Extension)" />
     <None Include="../../Build/Native/runtimes/**/filters/sha256.txt" Exclude="@(ExcludedRid->'../../Build/Native/runtimes/%(Identity)/filters/*')" Pack="true" PackagePath="manifests/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/').Replace('/filters/', '/'))%(Filename)%(Extension)" />
   </ItemGroup>

@@ -65,6 +65,6 @@ $version = dotnet msbuild "$root/Sources/HDF.PInvoke/HDF.PInvoke.csproj" -nologo
 $package = "$PSScriptRoot/Artifacts/packages/HDF.PInvoke.$version.nupkg"
 & "$PSScriptRoot/validatePack.ps1" -Package $package -RequiredRids $RequiredRids
 
-# Keep the plugin optional at restore time and verify it independently of the core assets.
+# Keep the filters optional at restore time and verify them independently of the core assets.
 dotnet pack "$root/AddOns/HDF.PInvoke.Filters/HDF.PInvoke.Filters.csproj" -c Release -o "$PSScriptRoot/Artifacts/packages" '-p:RestoreLockedMode=true' "-p:RequiredNativeRids=$ridProperty"
 & "$PSScriptRoot/validatePack.ps1" -Filters -Package "$PSScriptRoot/Artifacts/packages/HDF.PInvoke.Filters.$version.nupkg" -RequiredRids $RequiredRids

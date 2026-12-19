@@ -148,19 +148,23 @@ internal static class Program
     /// <summary>Stores variable-length UTF-8 metadata for verification after reopening the file.</summary>
     private static void WriteLabel(long dataset)
     {
-        long type = -1, space = -1, attribute = -1;
+        long type = -1, space = -1, attribute = -1, vector = -1, labels = -1;
 
         try
         {
-            Check(type = H5T.copy(H5T.C_S1));
-            Check(H5T.set_size(type, H5T.VARIABLE));
-            Check(H5T.set_cset(type, H5T.cset_t.UTF8));
+            Check(type = H5T.create_variable_utf8_string());
             Check(space = H5S.create(H5S.class_t.SCALAR));
             Check(attribute = H5A.create(dataset, "label", type, space));
-            Check(H5A.write_utf8_strings(attribute, new[] { "Température 温度" }));
+            Check(H5A.write_utf8_string(attribute, "Température 温度"));
+
+            Check(vector = H5S.create_simple(1, new ulong[] { 3 }, null));
+            Check(labels = H5A.create(dataset, "labels", type, vector));
+            Check(H5A.write_utf8_strings(labels, new string[] { null, "", "東京 🌍" }));
         }
         finally
         {
+            if (labels >= 0) H5A.close(labels);
+            if (vector >= 0) H5S.close(vector);
             if (attribute >= 0) H5A.close(attribute);
             if (space >= 0) H5S.close(space);
             if (type >= 0) H5T.close(type);
@@ -194,8 +198,8 @@ internal static class Program
 
         try
         {
-            Check(H5A.read_utf8_strings(attribute, out var labels));
-            if (labels.Length != 1 || labels[0] != "Température 温度")
+            Check(H5A.read_utf8_string(attribute, out var label));
+            if (label != "Température 温度")
             {
                 throw new InvalidDataException("UTF-8 attribute mismatch.");
             }
@@ -203,6 +207,21 @@ internal static class Program
         finally
         {
             H5A.close(attribute);
+        }
+
+        long labels = H5A.open(dataset, "labels");
+        Check(labels);
+        try
+        {
+            Check(H5A.read_utf8_strings(labels, out var values));
+            if (values.Length != 3 || values[0] != null || values[1] != "" || values[2] != "東京 🌍")
+            {
+                throw new InvalidDataException("UTF-8 array mismatch.");
+            }
+        }
+        finally
+        {
+            H5A.close(labels);
         }
     }
 

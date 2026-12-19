@@ -231,7 +231,7 @@ Validation covers distinct failure classes:
 | Windows x64 net462 and net472 execution | Exercise legacy CLR marshalling on the installed .NET Framework 4.8 runtime |
 | Header-derived ABI and export checks | Compare native structure sizes/offsets with the layouts actually used by bridges, and verify imported symbols through legacy metadata |
 | Separate-process loader scenarios | Check first-use ordering, path failures, retry of direct initialization, version rejection, globals, load contexts and shutdown behavior |
-| Windows x64 package consumers (`net461`, `net462`, `net472`) | Verify direct and transitive references, native deployment with and without a RID, dataset and attribute I/O, UTF-8, callbacks, Deflate, SZIP and Zstandard |
+| Windows x64 package consumers (`net461`, `net462`, `net472`) | Verify direct and transitive references, native deployment with and without a RID, dataset and attribute I/O, UTF-8, callbacks, Deflate, SZIP and both add-on filters |
 
 The [legacy test script](../Build/testLegacy.ps1) first runs the generator regression suite, then runs the shared integration suite against `netstandard2.0`, adds net462 and net472 runs on Windows x64, and checks loader behavior in separate processes. `-SkipAbi` is available only for local reuse of previously validated native binaries. The native upstream suite validates HDF5 itself; it does not replace tests of managed signatures and marshalling.
 

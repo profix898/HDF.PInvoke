@@ -2,6 +2,7 @@
   <PropertyGroup>
     <HdfLegacy Condition="'$(HdfLegacy)' == ''">false</HdfLegacy>
     <DefineConstants>$(DefineConstants);HDF_NATIVE_STRESS</DefineConstants>
+    <DefineConstants Condition="'$(HdfLegacy)' == 'true'">$(DefineConstants);HDF_LEGACY</DefineConstants>
     <OutputType>Exe</OutputType>
     <NuGetLockFilePath>packages.$(TargetFramework).$(HdfLegacy).lock.json</NuGetLockFilePath>
   </PropertyGroup>

@@ -225,6 +225,32 @@ internal static unsafe class NativeStress
                 string[] expected = [$"第{batch}-{i}🌍", null, "", longText];
                 Check(H5D.write_utf8_strings(dataset, expected));
                 Check(H5A.write_utf8_strings(attr, expected));
+#if !HDF_LEGACY
+                // Abort on different elements, then reuse both handles in the ordinary reads below.
+                int stop = i % expected.Length;
+                try
+                {
+                    if ((batch & 1) == 0)
+                    {
+                        Check(H5D.read_utf8_strings(dataset, FailAtIndex));
+                    }
+                    else
+                    {
+                        Check(H5A.read_utf8_strings(attr, FailAtIndex));
+                    }
+
+                    throw new InvalidOperationException("The failing visitor was not invoked.");
+                }
+                catch (OperationCanceledException)
+                {
+                    // The visitor's exception must survive native cleanup.
+                }
+
+                void FailAtIndex(long index, ReadOnlySpan<byte> _, bool isNull)
+                {
+                    if (index == stop) throw new OperationCanceledException();
+                }
+#endif
                 Check(H5D.read_utf8_strings(dataset, out var values));
                 Check(H5A.read_utf8_strings(attr, out var labels));
                 Require(expected.SequenceEqual(values) && expected.SequenceEqual(labels));

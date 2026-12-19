@@ -11,7 +11,7 @@ $version = dotnet msbuild "$PSScriptRoot/../AddOns/HDF.PInvoke.Filters" -nologo 
 $feed = [Security.SecurityElement]::Escape("$PSScriptRoot/Artifacts/packages")
 $work = Join-Path $PSScriptRoot "Artifacts/filter-consumer/$Rid/$([guid]::NewGuid().ToString('N'))"
 
-$scenarios = @('modern', 'legacy', 'aot')
+$scenarios = @('net8.0', 'modern', 'legacy', 'aot')
 if ($IsWindows -or $Rid -eq 'linux-x64') { $scenarios += 'net472' }
 if ($Rid -eq 'win-x64') { $scenarios += @('net461', 'net461-rid', 'net462') }
 
@@ -52,6 +52,8 @@ try {
       }
     } else {
       $options += @('-r', $Rid)
+      # Exercise the minimum runtime even when only a newer SDK is installed.
+      if ($scenario -eq 'net8.0') { $options += @('-p:FilterFramework=net8.0', '-p:LangVersion=12.0', '--self-contained') }
       if ($scenario -eq 'legacy') { $options += '-p:LegacyFilters=true' }
       if ($scenario -eq 'aot') { $options += @('-p:PublishAot=true', '-p:DefineConstants=NATIVE_AOT') }
     }
@@ -61,7 +63,7 @@ try {
     # A direct Filters reference must also deploy the transitive core in the expected layout.
     if ($isFramework -and $IsWindows) {
       $native = if ($explicitRid) { "$dir/out" } else { "$dir/out/runtimes/$Rid/native" }
-      foreach ($file in 'hdf5.dll', 'hdf5_hl.dll', 'H5Zzstd.dll') {
+      foreach ($file in 'hdf5.dll', 'hdf5_hl.dll', 'H5Zzstd.dll', 'H5Zlzf.dll') {
         if (!(Test-Path "$native/$file")) { throw "$scenario failed to deploy $file." }
       }
     }

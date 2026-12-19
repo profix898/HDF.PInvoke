@@ -4,9 +4,9 @@ These projects define optional extensions to [HDF.PInvoke](../Sources/HDF.PInvok
 
 ## Compression filters
 
-[HDF.PInvoke.Filters](HDF.PInvoke.Filters/README.md) adds Zstandard compression to the existing HDF5 runtime. Deflate and SZIP remain built into the core distribution.
+[HDF.PInvoke.Filters](HDF.PInvoke.Filters/README.md) adds Zstandard and LZF to the existing HDF5 runtime. Deflate and SZIP remain built into the core distribution.
 
-The [Zstandard plugin definition](HDF.PInvoke.Filters/Native/CMakeLists.txt) uses the HDF Group’s filter implementation and statically links Zstandard. The filter uses ID 32015. Its HDF5 dependency must resolve to the same core that owns the application's file handles. On musl, place the plugin beside that core so the relative library search path resolves correctly. The add-on must not distribute another copy of HDF5.
+The [native build](HDF.PInvoke.Filters/Native/CMakeLists.txt) links the selected codecs statically into separate plugin modules. Each plugin’s HDF5 dependency must resolve to the same core that owns the application's file handles. On musl, place the plugin beside that core so the relative library search path resolves correctly. The add-on must not distribute another copy of HDF5.
 
 See [external filter plugins](../Docs/ADVANCED.md#external-filter-plugins) for discovery, explicit registration and module lifetime.
 
