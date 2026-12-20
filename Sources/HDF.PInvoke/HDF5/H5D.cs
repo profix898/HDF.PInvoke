@@ -32,14 +32,6 @@ namespace HDF.PInvoke
         public H5D() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5D()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Requests the default number of slots in the raw-data chunk cache.
         /// </summary>
         public static readonly size_t CACHE_NSLOTS_DEFAULT = new IntPtr(-1);
@@ -413,7 +405,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a dataset identifier if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dcreate2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dcreate2", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t create
             (hid_t loc_id, string name, hid_t type_id, hid_t space_id, hid_t lcpl_id = H5P.DEFAULT, hid_t dcpl_id = H5P.DEFAULT, hid_t dapl_id = H5P.DEFAULT);
 
@@ -770,13 +762,13 @@ namespace HDF.PInvoke
                 }
                 catch (System.Exception error)
                 {
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = iterate_native(buf, type_id, space_id, Marshal.GetFunctionPointerForDelegate<IterateNativeCallback>(bridge), op_data);
-            
+
             GC.KeepAlive(bridge);
 
             if (failure != null)
@@ -892,9 +884,10 @@ namespace HDF.PInvoke
                 return open_native(file_id, null, dapl_id);
             }
 
-            // A UTF-16 code unit needs at most three UTF-8 bytes, including replacement fallback.
+            // A UTF-16 code unit needs at most three UTF-8 bytes for valid input.
             const int shortNameLimit = 85;
-            var encoding = System.Text.Encoding.UTF8;
+            StrictUtf8.RejectNul(name);
+            var encoding = StrictUtf8.Encoding;
             fixed (char* source = name)
             {
                 if (name.Length <= shortNameLimit)
@@ -919,7 +912,7 @@ namespace HDF.PInvoke
         [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dopen2"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial hid_t open_native(hid_t file_id, byte* name, hid_t dapl_id);
 #else
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dopen2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Dopen2", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t open
             (hid_t file_id, string name, hid_t dapl_id = H5P.DEFAULT);
 #endif
@@ -953,7 +946,8 @@ namespace HDF.PInvoke
         /// with the chunk</param>
         /// <param name="offset">Logical position of the chunk’s first element
         /// in the dataspace. This must reference the first element of storage
-        /// holding one coordinate per dataset dimension; prefer the array overload.</param>
+        /// holding one coordinate per dataset dimension. The array overload checks
+        /// the length with extra metadata calls, so this overload suits tight loops over small chunks.</param>
         /// <param name="buf">Buffer containing the chunk read from the dataset</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
@@ -1009,8 +1003,14 @@ namespace HDF.PInvoke
             try
             {
                 var rank = H5S.get_simple_extent_ndims(space);
-                if (rank < 0 || (rank == 0 && !allowScalar))
+                if (rank < 0)
                 {
+                    return false;
+                }
+
+                if (rank == 0 && !allowScalar)
+                {
+                    ErrorScope.Fail("A scalar or null dataset has no chunks.");
                     return false;
                 }
 
@@ -1023,7 +1023,7 @@ namespace HDF.PInvoke
             }
             finally
             {
-                H5S.close(space);
+                using (ErrorScope.Preserve()) H5S.close(space);
             }
         }
 
@@ -1155,7 +1155,8 @@ namespace HDF.PInvoke
         /// <param name="filter_mask">Mask for identifying the filters in use</param>
         /// <param name="offset">Logical position of the chunk’s first element
         /// in the dataspace. This must reference the first element of storage
-        /// holding one coordinate per dataset dimension; prefer the array overload.</param>
+        /// holding one coordinate per dataset dimension. The array overload checks
+        /// the length with extra metadata calls, so this overload suits tight loops over small chunks.</param>
         /// <param name="data_size">Size of the actual data to be written in
         /// bytes</param>
         /// <param name="buf">Buffer containing data to be written to the file</param>

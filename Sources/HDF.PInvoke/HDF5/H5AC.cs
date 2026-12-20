@@ -25,14 +25,6 @@ namespace HDF.PInvoke
         public H5AC() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5AC()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// The version value required by the native metadata-cache configuration structure.
         /// </summary>
         public const int CURR_CACHE_CONFIG_VERSION = 1;

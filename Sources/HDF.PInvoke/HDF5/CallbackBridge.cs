@@ -71,16 +71,16 @@ namespace HDF.PInvoke
                 }
                 catch (Exception error)
                 {
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = nativeCall(state, Marshal.GetFunctionPointerForDelegate<NativeAttrCallback>(bridge), opData);
-            
+
             GC.KeepAlive(bridge);
             Rethrow(failure);
-            
+
             return result;
         }
 
@@ -100,16 +100,16 @@ namespace HDF.PInvoke
                 }
                 catch (Exception error)
                 {
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = nativeCall(state, Marshal.GetFunctionPointerForDelegate<NativeScatterCallback>(bridge), opData);
-            
+
             GC.KeepAlive(bridge);
             Rethrow(failure);
-            
+
             return result;
         }
 
@@ -129,16 +129,16 @@ namespace HDF.PInvoke
                 }
                 catch (Exception error)
                 {
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = nativeCall(state, Marshal.GetFunctionPointerForDelegate<NativeLinkIterate1Callback>(bridge), opData);
-            
+
             GC.KeepAlive(bridge);
             Rethrow(failure);
-            
+
             return result;
         }
 
@@ -158,16 +158,16 @@ namespace HDF.PInvoke
                 }
                 catch (Exception error)
                 {
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = nativeCall(state, Marshal.GetFunctionPointerForDelegate<NativeLinkIterate2Callback>(bridge), userState);
-            
+
             GC.KeepAlive(bridge);
             Rethrow(failure);
-            
+
             return result;
         }
 
@@ -187,16 +187,16 @@ namespace HDF.PInvoke
                 }
                 catch (Exception error)
                 {
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = nativeCall(state, Marshal.GetFunctionPointerForDelegate<NativeObjIterate1Callback>(bridge), opData);
-            
+
             GC.KeepAlive(bridge);
             Rethrow(failure);
-            
+
             return result;
         }
 
@@ -213,21 +213,21 @@ namespace HDF.PInvoke
                 try
                 {
                     var info = H5O.ReadInfo2(infoPtr);
-                    
+
                     return callback(root, DecodeUtf8(namePtr), ref info, data);
                 }
                 catch (Exception error)
                 {
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = nativeCall(state, Marshal.GetFunctionPointerForDelegate<NativeObjIterate2Callback>(bridge), userState);
-            
+
             GC.KeepAlive(bridge);
             Rethrow(failure);
-            
+
             return result;
         }
 
@@ -247,16 +247,16 @@ namespace HDF.PInvoke
                 }
                 catch (Exception error)
                 {
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = nativeCall(state, Marshal.GetFunctionPointerForDelegate<NativePropIterateCallback>(bridge), iterData);
-            
+
             GC.KeepAlive(bridge);
             Rethrow(failure);
-            
+
             return result;
         }
 #else
@@ -450,7 +450,6 @@ namespace HDF.PInvoke
 
             return result;
         }
-
 
 #if NETSTANDARD2_0
         private static readonly H5D.gather_func_t GatherHandler = GatherCallback;

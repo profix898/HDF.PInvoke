@@ -11,6 +11,39 @@ namespace UnitTests
     [TestCategory("Spans")]
     public class SpanFailureTests
     {
+        /// <summary>Checks sparse offsets against the last addressed element in inherited and explicit memory spaces.</summary>
+        [TestMethod]
+        public void SparseOffsetBoundsAndRecovery()
+        {
+            using var f = new TestFile();
+            long space = f.Space(3, 4);
+            long dataset = f.Create(H5T.NATIVE_INT, space);
+            int[] source = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+            Check(H5D.write<int>(dataset, H5T.NATIVE_INT, 0, 0, 0, source));
+
+            Check(H5S.select_elements(space, H5S.seloper_t.SET, (IntPtr)2, [0UL, 0, 1, 2]));
+            var output = new int[14];
+            int Read(long memory, int length) =>
+                H5D.read(dataset, H5T.NATIVE_INT, memory, space, 0, output.AsSpan(1, length));
+
+            Check(H5S.offset_simple(space, new long[] { 2, 1 }));
+            Assert.IsTrue(Read(H5S.ALL, 12) < 0);
+            Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
+            CollectionAssert.AreEqual(new int[14], output);
+
+            Check(H5S.offset_simple(space, new long[] { 1, 1 }));
+            Assert.ThrowsExactly<ArgumentException>(() => Read(H5S.ALL, 11));
+            Check(Read(H5S.ALL, 12));
+            CollectionAssert.AreEqual(new int[] { 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 12, 0 }, output);
+
+            long memory = f.Space(2, 3);
+            Check(H5S.select_elements(memory, H5S.seloper_t.SET, (IntPtr)2, [1UL, 1, 0, 0]));
+            Array.Clear(output);
+            Assert.ThrowsExactly<ArgumentException>(() => Read(memory, 4));
+            Check(Read(memory, 5));
+            CollectionAssert.AreEqual(new int[] { 0, 12, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0 }, output);
+        }
+
         /// <summary>Failed rank queries must return errors without writing any output coordinates.</summary>
         [TestMethod]
         public void InvalidRank()
@@ -30,6 +63,36 @@ namespace UnitTests
             Assert.IsTrue(H5LD.get_dset_dims(-1, output) < 0);
             Assert.IsTrue(H5LD.get_dset_elmts(-1, output, output, null, output) < 0);
             CollectionAssert.AreEqual(new ulong[] { 31, 41 }, shape);
+        }
+
+        /// <summary>Closing a temporary space must leave the failed datatype query visible to the caller.</summary>
+        [TestMethod]
+        public void InvalidMemoryTypeKeepsErrorUntilNextTransfer()
+        {
+            using var f = new TestFile();
+            long scalar = f.Space();
+            long type = H5T.NATIVE_INT;
+            long dataset = f.Create(type, scalar);
+            long attribute = f.Own(H5A.create(dataset, "value", type, scalar), H5A.close);
+            int[] values = [42];
+            Check(H5D.write<int>(dataset, type, 0, 0, 0, values));
+            Check(H5A.write<int>(attribute, type, values));
+
+            foreach (bool isAttribute in new[] { false, true })
+            {
+                int Read(long memoryType) => isAttribute
+                    ? H5A.read(attribute, memoryType, values.AsSpan())
+                    : H5D.read(dataset, memoryType, 0, 0, 0, values.AsSpan());
+
+                values[0] = 17;
+                Assert.IsTrue(Read(-1) < 0);
+                Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
+                Assert.AreEqual(17, values[0]);
+
+                Check(Read(type));
+                Assert.AreEqual(0L, H5E.get_num(H5E.DEFAULT).ToInt64());
+                Assert.AreEqual(42, values[0]);
+            }
         }
 
         /// <summary>Invalid metadata or inaccessible objects must not overwrite the caller's data.</summary>
@@ -103,6 +166,9 @@ namespace UnitTests
             var failure = new InvalidOperationException("iteration failed");
             H5D.span_operator_t<int> callback = (ref int value, long type, ReadOnlySpan<ulong> point) =>
                 point[0] == 1 ? throw failure : 0;
+
+            Assert.IsTrue(H5D.iterate(buffer.AsSpan(), -1, space, callback) < 0);
+            Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
             Assert.ThrowsExactly<ArgumentException>(() => H5D.iterate(buffer.AsSpan(), H5T.NATIVE_DOUBLE, space, callback));
             Assert.IsTrue(H5D.iterate(buffer.AsSpan(), H5T.NATIVE_INT, -1, callback) < 0);
             var actual = Assert.ThrowsExactly<InvalidOperationException>(() => H5D.iterate(buffer.AsSpan(), H5T.NATIVE_INT, space, callback));

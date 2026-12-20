@@ -55,14 +55,28 @@ namespace HDF.PInvoke
             }
 
             var rank = H5S.get_simple_extent_ndims(space);
-            if (rank < 0 || H5S.select_valid(space) <= 0)
+            if (rank < 0)
             {
                 return false;
             }
+
+            var valid = H5S.select_valid(space);
+            if (valid <= 0)
+            {
+                // A negative result already has a native diagnostic. Zero means the selection is invalid.
+                if (valid == 0)
+                {
+                    ErrorScope.Fail("The selection extends outside its dataspace.");
+                }
+
+                return false;
+            }
+
             if (rank == 0)
             {
                 return Packed<T>(type, 1, length, parameter);
             }
+
             // HDF5 caps rank at 32; stack storage keeps the successful validation path allocation-free.
             if (rank > H5S.MAX_RANK)
             {
@@ -83,6 +97,7 @@ namespace HDF.PInvoke
             {
                 if (end[dimension] >= dimensions[dimension])
                 {
+                    ErrorScope.Fail("The selection extends outside its dataspace.");
                     return false;
                 }
 
@@ -92,10 +107,65 @@ namespace HDF.PInvoke
             return Packed<T>(type, checked(last + 1), length, parameter);
         }
 
+        /// <summary>Rejects missing transfer-list selections before HDF5 tries to copy a null dataspace.</summary>
+        private static bool HasTransferSelection(long transfer)
+        {
+            if (transfer == H5P.DEFAULT)
+            {
+                ErrorScope.Fail("H5S.PLIST requires a dataset transfer list with a selection.");
+                return false;
+            }
+
+            int valid = H5P.isa_class(transfer, H5P.DATASET_XFER);
+            if (valid <= 0)
+            {
+                if (valid == 0)
+                {
+                    ErrorScope.Fail("H5S.PLIST requires a dataset transfer property list.");
+                }
+
+                return false;
+            }
+
+            // HDF5 2.3 stores a borrowed H5S_t pointer. Check its width and presence only, never its contents.
+            const string property = "dset_io_selection";
+            IntPtr size = IntPtr.Zero;
+            if (H5P.get_size(transfer, property, ref size) < 0)
+            {
+                return false;
+            }
+
+            if (size != (IntPtr)IntPtr.Size)
+            {
+                ErrorScope.Fail("Unexpected HDF5 transfer selection property size.");
+                return false;
+            }
+
+            IntPtr selection = IntPtr.Zero;
+            if (H5P.get(transfer, property, (IntPtr)(&selection)) < 0)
+            {
+                return false;
+            }
+
+            if (selection == IntPtr.Zero)
+            {
+                ErrorScope.Fail("H5S.PLIST requires a selection on the dataset transfer list.");
+                return false;
+            }
+
+            return true;
+        }
+
         /// <summary>Checks an explicit memory selection, packed block or implicit file selection before dataset I/O.</summary>
-        internal static bool Dataset<T>(long dataset, long type, long memorySpace, long fileSpace, int length, string parameter) where T : unmanaged
+        internal static bool Dataset<T>(long dataset, long type, long memorySpace, long fileSpace, long transfer, int length, string parameter) where T : unmanaged
         {
             if (memorySpace == H5S.PLIST || fileSpace == H5S.BLOCK)
+            {
+                ErrorScope.Fail("H5S.PLIST is only valid as a file dataspace and H5S.BLOCK only as a memory dataspace.");
+                return false;
+            }
+
+            if (fileSpace == H5S.PLIST && !HasTransferSelection(transfer))
             {
                 return false;
             }
@@ -124,16 +194,7 @@ namespace HDF.PInvoke
                 return false;
             }
 
-            try
-            {
-                var elements = H5S.get_simple_extent_npoints(space);
-
-                return elements >= 0 && Packed<T>(type, (ulong)elements, length, parameter);
-            }
-            finally
-            {
-                H5S.close(space);
-            }
+            return PackedSpace<T>(space, type, length, parameter);
         }
 
         /// <summary>Checks the packed extent of an attribute and releases its temporary dataspace.</summary>
@@ -145,16 +206,23 @@ namespace HDF.PInvoke
                 return false;
             }
 
+            return PackedSpace<T>(space, type, length, parameter);
+        }
+
+        /// <summary>Closes an owned space before validating the buffer so cleanup cannot erase a validation error.</summary>
+        private static bool PackedSpace<T>(long space, long type, int length, string parameter) where T : unmanaged
+        {
+            long count = -1;
             try
             {
-                var count = H5S.get_simple_extent_npoints(space);
-
-                return count >= 0 && Packed<T>(type, (ulong)count, length, parameter);
+                count = H5S.get_simple_extent_npoints(space);
             }
             finally
             {
-                H5S.close(space);
+                using (count < 0 ? ErrorScope.Preserve() : default) H5S.close(space);
             }
+
+            return count >= 0 && Packed<T>(type, (ulong)count, length, parameter);
         }
 
         /// <summary>Queries dataset rank without leaking the temporary dataspace identifier.</summary>
@@ -172,7 +240,7 @@ namespace HDF.PInvoke
             }
             finally
             {
-                H5S.close(space);
+                using (ErrorScope.Preserve()) H5S.close(space);
             }
         }
     }

@@ -42,24 +42,7 @@ internal static class Program
 
             if (args.Length == 1 && args[0] == "--recover-loader")
             {
-                NativeDependencies.Configure(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
-
-                try
-                {
-                    H5.open();
-                    throw new InvalidOperationException("The missing native directory was accepted.");
-                }
-                catch (DllNotFoundException)
-                {
-                    var directory = AppDomain.CurrentDomain.BaseDirectory;
-                    var rid = NativeDependencies.RuntimeIdentifier;
-                    if (!File.Exists(Path.Combine(directory, rid.StartsWith("win-") ? "hdf5.dll" : rid.StartsWith("osx-") ? "libhdf5.dylib" : "libhdf5.so")))
-                    {
-                        directory = Path.Combine(directory, "runtimes", rid, "native");
-                    }
-
-                    NativeDependencies.Configure(directory);
-                }
+                LoaderRecovery.Verify();
             }
 
             if (args.Length == 1 && args[0] == "--configure-first")

@@ -191,6 +191,40 @@ try {
     Copy-Item (Join-Path $packageFile.DirectoryName $filters) "$root/assets/$filters" -Force
   }
 
+  # Rehearse a retry offline. Only the repository signature may differ from the approved payload.
+  & {
+    $approved = "$root/HDF.PInvoke.1.0.0.nupkg"
+    $indexed = "$root/indexed.nupkg"
+    Copy-Item $packageFile.FullName $approved
+    function Invoke-WebRequest($Uri, $OutFile, [switch]$PassThru, [switch]$SkipHttpErrorCheck, $OperationTimeoutSeconds) {
+      if ($Uri -cne 'https://api.nuget.org/v3-flatcontainer/hdf.pinvoke/1.0.0/hdf.pinvoke.1.0.0.nupkg') { throw $Uri }
+      if (!(Test-Path $indexed)) { return @{ StatusCode = 404 } }
+      Copy-Item $indexed $OutFile
+      return @{ StatusCode = 200 }
+    }
+    function dotnet {
+      if ($args[0] -ne 'nuget' -or $args[1] -ne 'verify' -or $args[2] -ne '--all') { throw 'Unexpected command.' }
+    }
+
+    & "$PSScriptRoot/verifyPublished.ps1" -Package $approved -BeforePush
+    Copy-Item $approved $indexed
+    $zip = [IO.Compression.ZipFile]::Open($indexed, 'Update')
+    try { $null = $zip.CreateEntry('.signature.p7s') } finally { $zip.Dispose() }
+    & "$PSScriptRoot/verifyPublished.ps1" -Package $approved
+
+    $zip = [IO.Compression.ZipFile]::Open($indexed, 'Update')
+    try {
+      $zip.GetEntry('README.md').Delete()
+      $null = $zip.CreateEntry('README.md')
+    } finally { $zip.Dispose() }
+    try {
+      & "$PSScriptRoot/verifyPublished.ps1" -Package $approved -BeforePush
+      throw 'Accepted different published content.'
+    } catch {
+      if ($_.Exception.Message -notlike 'Published content differs*README.md*') { throw }
+    }
+  }
+
   # Replace one PDB with the other target's valid but unrelated portable PDB.
   $zip = [IO.Compression.ZipFile]::Open("$root/assets/$name.snupkg", 'Update')
   try {

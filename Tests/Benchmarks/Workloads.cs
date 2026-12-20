@@ -39,6 +39,12 @@ internal sealed unsafe class Workloads : IDisposable
     /// <summary>Runs each workload with deterministic payloads and shared validation.</summary>
     internal void Run()
     {
+        if (Environment.GetEnvironmentVariable("HDF_BENCH_INVESTIGATION") == "strings")
+        {
+            TextAndErrors();
+            return;
+        }
+
         foreach (int count in new[] { 1, 1024, 131072 }) Numeric(count, false);
         Numeric(131072, true);
         StridedRead();
@@ -61,6 +67,80 @@ internal sealed unsafe class Workloads : IDisposable
         }
 #endif
         measure("metadata.open-close", () => { }, () => Check(H5D.close(Check(H5D.open(file, "numbers1")))), () => { });
+    }
+
+    /// <summary>Separates name encoding, successful cleanup, error preservation and string transfer costs.</summary>
+    private void TextAndErrors()
+    {
+        Check(H5E.set_auto(H5E.DEFAULT, null, IntPtr.Zero));
+        long type = H5T.NATIVE_INT;
+        long space = Space(1);
+        long dataset = Own(H5D.create(file, "probe", type, space), H5D.close);
+        foreach (string name in new[] { "short", new string('x', 512), "Grüße東京" })
+        {
+            Own(H5D.create(file, name, type, space), H5D.close);
+            string label = name.Length > 256 ? "long" : name == "short" ? "short" : "unicode";
+            measure("open." + label, () => { }, () => Check(H5D.close(Check(H5D.open(file, name)))), () => { });
+            measure("name." + label, () => { }, () =>
+            {
+                if (H5L.exists(file, name) <= 0) throw new InvalidOperationException("Missing link.");
+            }, () => { });
+        }
+
+        measure("cleanup.close", () => { }, () => Check(H5S.close(Check(H5D.get_space(dataset)))), () => { });
+        measure("cleanup.query", () => { }, () =>
+        {
+            long temporary = Check(H5D.get_space(dataset));
+            if (H5E.get_num(H5E.DEFAULT).ToInt64() != 0) throw new InvalidOperationException("Unexpected error.");
+            Check(H5S.close(temporary));
+        }, () => { });
+
+        foreach (bool preserve in new[] { false, true })
+        {
+            measure(preserve ? "error.preserve" : "error.discard", () => { }, () =>
+            {
+                long temporary = Check(H5D.get_space(dataset));
+                if (H5D.get_space(-1) >= 0) throw new InvalidOperationException("Expected a failed call.");
+                long stack = preserve ? Check(H5E.get_current_stack()) : 0;
+                Check(H5S.close(temporary));
+                if (preserve) Check(H5E.set_current_stack(stack));
+            }, () =>
+            {
+                if ((H5E.get_num(H5E.DEFAULT).ToInt64() > 0) != preserve)
+                    throw new InvalidOperationException("Unexpected error stack.");
+                Check(H5E.clear(H5E.DEFAULT));
+            });
+        }
+
+#if MODERN_BINDINGS
+        var value = new int[1];
+        measure("cleanup.span-read", () => { },
+            () => Check(H5D.read<int>(dataset, type, H5S.ALL, H5S.ALL, H5P.DEFAULT, value.AsSpan())), () => { });
+
+        // An invalid memory type fails after acquiring the temporary dataspace.
+        measure("error.span-read", () => { }, () =>
+        {
+            if (H5D.read<int>(dataset, -1, H5S.ALL, H5S.ALL, H5P.DEFAULT, value.AsSpan()) >= 0)
+                throw new InvalidOperationException("Expected an invalid memory type.");
+        }, () => Check(H5E.clear(H5E.DEFAULT)));
+#endif
+#if !OLD_RELEASE
+        long text = Own(H5T.create_variable_utf8_string(), H5T.close);
+        long scalar = Own(H5S.create(H5S.class_t.SCALAR), H5S.close);
+        long attribute = Own(H5A.create(dataset, "title", text, scalar), H5A.close);
+        const string title = "Grüße 東京";
+        string actual = null;
+        void Read() => Check(H5A.read_utf8_string(attribute, out actual));
+        void Write() => Check(H5A.write_utf8_string(attribute, title));
+        void Verify()
+        {
+            if (actual != title) throw new InvalidOperationException("Incorrect attribute text.");
+        }
+
+        measure("utf8.scalar.write", () => Check(H5A.write_utf8_string(attribute, "")), Write, () => { Read(); Verify(); });
+        measure("utf8.scalar.read", () => { Write(); actual = null; }, Read, Verify);
+#endif
+        foreach (int count in new[] { 1, 128, 4096 }) Strings(count);
     }
 
     /// <summary>Measures numeric transfers with optional chunk compression.</summary>

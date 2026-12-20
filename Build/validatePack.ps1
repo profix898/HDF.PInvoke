@@ -98,7 +98,7 @@ try {
   }
   if ($Filters) {
     foreach ($group in $metadata.dependencies.group) {
-      if (@($group.dependency).Count -ne 1 -or $group.dependency.id -cne 'HDF.PInvoke' -or $group.dependency.version -cne $version) {
+      if (@($group.dependency).Count -ne 1 -or $group.dependency.id -cne 'HDF.PInvoke' -or $group.dependency.version -cne "[$version]") {
         throw 'Expected a matching HDF.PInvoke dependency for both filter targets.'
       }
     }

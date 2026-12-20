@@ -30,7 +30,7 @@ var owner = GetMarshaler(null);
             {
 Assert.AreEqual(expected, borrower.MarshalNativeToManaged(buffer));
                 borrower.CleanUpNativeData(buffer);
-                
+
                 Assert.AreEqual(expected, owner.MarshalNativeToManaged(buffer));
 }
             finally
@@ -46,7 +46,7 @@ owner.CleanUpNativeData(buffer);
         public void NullAndEmptyStringsRetainDistinctNativeRepresentations()
         {
 var marshaler = GetMarshaler(null);
-            
+
             Assert.AreEqual(IntPtr.Zero, marshaler.MarshalManagedToNative(null));
             Assert.IsNull(marshaler.MarshalNativeToManaged(IntPtr.Zero));
             Assert.ThrowsExactly<MarshalDirectiveException>(() => marshaler.MarshalManagedToNative(42));

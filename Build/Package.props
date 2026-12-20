@@ -8,7 +8,7 @@
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../Sources/HDF.PInvoke/HDF.PInvoke.snk</AssemblyOriginatorKeyFile>
     <VersionPrefix>2.3.0</VersionPrefix>
-    <VersionSuffix>beta.4</VersionSuffix>
+    <VersionSuffix>beta.5</VersionSuffix>
     <!-- Keep the assembly identity stable across wrapper patches in the 2.3 series. -->
     <AssemblyVersion>2.3.0.0</AssemblyVersion>
     <FileVersion>$(VersionPrefix).0</FileVersion>
@@ -27,7 +27,7 @@
     <EnablePackageValidation>true</EnablePackageValidation>
     <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <WarningsAsErrors>$(WarningsAsErrors);CS1570;CS1572;CS1573;CS1574;CS1591</WarningsAsErrors>
+    <WarningsAsErrors>$(WarningsAsErrors);nullable;CS1570;CS1572;CS1573;CS1574;CS1591</WarningsAsErrors>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
     <RequiredNativeRids Condition="'$(RequiredNativeRids)' == ''">win-x64;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-arm64</RequiredNativeRids>

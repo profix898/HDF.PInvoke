@@ -8,7 +8,7 @@ Extracted Microsoft.TestPlatform NuGet package containing the net462 vstest.cons
 .PARAMETER Wsl
 Build on Windows and execute the tests in the default WSL distribution.
 .PARAMETER SkipBuild
-Reuse the Release net472 test assembly from a previous legacy build.
+Reuse the Release net462 and net472 test assemblies from a previous legacy build.
 #>
 param(
   [Parameter(Mandatory)][string]$TestPlatformDirectory,
@@ -56,30 +56,32 @@ if (-not (Test-Path "$native/libhdf5.so") -or -not (Test-Path "$native/libhdf5_h
   throw 'Stage Linux x64 native libraries first.'
 }
 
-if (-not $SkipBuild) {
-  dotnet build "$root/Tests/HDF.PInvoke.Tests" -c Release '-p:HdfLegacy=true' '-p:HdfTestFramework=net472' '-p:RestoreLockedMode=true'
-}
-
-$assembly = Join-Path $root 'Tests/HDF.PInvoke.Tests/bin/legacy/Release/net472/HDF.PInvoke.Tests.dll'
-if (-not (Test-Path $assembly)) {
-  throw 'The net472 test assembly is missing.'
-}
-
 $results = Join-Path $PSScriptRoot 'Artifacts/tests/linux-x64-mono'
 New-Item -ItemType Directory -Force $results | Out-Null
 
-# Launch Mono explicitly: a CoreCLR test host would not exercise Mono's marshalling behavior.
-$arguments = @("HDF5_NATIVE_PATH=$(ConvertTo-LinuxPath $native)", 'HDF5_EXPECTED_BINDING=legacy', 'mono', (ConvertTo-LinuxPath $runner[0].FullName),
-  (ConvertTo-LinuxPath $assembly), '/Logger:trx;LogFileName=mono.trx', "/ResultsDirectory:$(ConvertTo-LinuxPath $results)")
-if ($Wsl) {
-  wsl --exec mono --version
-  wsl --cd /tmp --exec env @arguments
-} else {
-  mono --version
-  Push-Location ([IO.Path]::GetTempPath())
-  try {
-    env @arguments
-  } finally {
-    Pop-Location
+foreach ($framework in 'net462', 'net472') {
+  if (-not $SkipBuild) {
+    dotnet build "$root/Tests/HDF.PInvoke.Tests" -c Release '-p:HdfLegacy=true' "-p:HdfTestFramework=$framework" '-p:RestoreLockedMode=true'
+  }
+
+  $assembly = Join-Path $root "Tests/HDF.PInvoke.Tests/bin/legacy/Release/$framework/HDF.PInvoke.Tests.dll"
+  if (-not (Test-Path $assembly)) {
+    throw "The $framework test assembly is missing."
+  }
+
+  # Launch Mono explicitly: a CoreCLR test host would not exercise Mono's marshalling behavior.
+  $arguments = @("HDF5_NATIVE_PATH=$(ConvertTo-LinuxPath $native)", 'HDF5_EXPECTED_BINDING=legacy', 'mono', (ConvertTo-LinuxPath $runner[0].FullName),
+    (ConvertTo-LinuxPath $assembly), "/Logger:trx;LogFileName=$framework.trx", "/ResultsDirectory:$(ConvertTo-LinuxPath $results)")
+  if ($Wsl) {
+    wsl --exec mono --version
+    wsl --cd /tmp --exec env @arguments
+  } else {
+    mono --version
+    Push-Location ([IO.Path]::GetTempPath())
+    try {
+      env @arguments
+    } finally {
+      Pop-Location
+    }
   }
 }

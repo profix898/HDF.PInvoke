@@ -29,7 +29,7 @@ internal sealed class FilterPlugin
     }
 
     /// <summary>Registers the plugin for reading and writing in the active HDF5 instance.</summary>
-    /// <remarks>Call before opening compressed datasets and again after H5.close(). The first call replaces any existing filter with this ID.</remarks>
+    /// <remarks>Call before opening compressed datasets and again after H5.close(). Each call replaces any other filter with this ID.</remarks>
     /// <returns>A nonnegative status on success or a negative status on HDF5 failure.</returns>
     internal int Register()
     {
@@ -40,11 +40,8 @@ internal sealed class FilterPlugin
 
             if (descriptor != IntPtr.Zero)
             {
-                // Re-register only when HDF5 confirms that the filter is absent.
-                int available = H5Z.filter_avail(id);
-                if (available < 0) return available;
-
-                return available == 0 ? H5Z.register(descriptor) : 0;
+                // Replace the entry unconditionally. An availability query can load another plugin from HDF5's search path.
+                return H5Z.register(descriptor);
             }
 
             // The Windows loader resolves the plugin's hdf5.dll import by module name.
@@ -78,7 +75,7 @@ internal sealed class FilterPlugin
         return status < 0 ? status : H5P.set_filter(properties, id, flags, (IntPtr)values.Length, values);
     }
 
-    /// <summary>Resolves native assets from the package layout or the application's native search directories.</summary>
+    /// <summary>Resolves native assets beside the loaded core, from the package layout or from the application's native search directories.</summary>
 #if !NETSTANDARD2_0
     [UnconditionalSuppressMessage("SingleFile", "IL3000", Justification = "Bundled assemblies fall back to the application base and runtime native asset resolver.")]
 #endif
@@ -87,6 +84,14 @@ internal sealed class FilterPlugin
         string rid = NativeDependencies.RuntimeIdentifier;
         string name = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? moduleName + ".dll" :
             RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? $"lib{moduleName}.dylib" : $"lib{moduleName}.so";
+
+        // A private core directory takes precedence, so its plugins stay matched to its core.
+        string? core = NativeDependencies.LoadedDirectory;
+        if (core != null)
+        {
+            string path = Path.Combine(core, name);
+            if (File.Exists(path)) return NativeLibrary.Load(path);
+        }
 
         foreach (string? root in new[] { Path.GetDirectoryName(typeof(FilterPlugin).Assembly.Location), AppContext.BaseDirectory })
         {

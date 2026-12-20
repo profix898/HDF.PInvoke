@@ -8,14 +8,10 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
-    inputs:
-      stress:
-        description: Run managed stress and cross-process SWMR tests
-        type: boolean
-        default: false
 
 env:
-  HDF5_STRESS: ${{ github.event_name == 'workflow_dispatch' && inputs.stress && '1' || '0' }}
+  # The managed stress and cross-process SWMR tests take only a few seconds.
+  HDF5_STRESS: '1'
 
 permissions:
   contents: read
@@ -26,6 +22,8 @@ concurrency:
 
 jobs:
   validate-version:
+    # A deleted tag points at the default branch and has no release candidate to validate.
+    if: github.event.deleted != true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -128,7 +126,7 @@ jobs:
 
       - name: Install .NET 11 for full runtime validation
         if: matrix.rid == 'win-x64'
-        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 11.0.x
 
@@ -136,27 +134,37 @@ jobs:
         if: matrix.rid == 'win-x64'
         shell: pwsh
         run: |
+          # Check the LF-normalized index, including inactive preprocessor branches.
+          $PSNativeCommandUseErrorActionPreference = $false
+          git grep --cached -nIE '[[:blank:]]+$' -- '*.cs' '*.ps1' '*.sh' '*.cmake'
+          if ($LASTEXITCODE -eq 0) { throw 'Remove trailing whitespace from the files listed above.' }
+          if ($LASTEXITCODE -ne 1) { throw 'Could not check the Git index for trailing whitespace.' }
+
           $PSNativeCommandUseErrorActionPreference = $true
           dotnet format whitespace HDF.PInvoke.slnx --verify-no-changes
           ./Build/writeApiCoverage.ps1
           git diff --exit-code -- Docs/API_COVERAGE.md
 
       - name: Verify managed bindings and loader scenarios
+        if: matrix.rid != 'win-x64' && matrix.rid != 'linux-x64'
         shell: pwsh
         run: |
           ./Build/testManaged.ps1 -Rid ${{ matrix.rid }}
           ./Build/testLegacy.ps1 -Rid ${{ matrix.rid }}
 
-      - name: Build the independent HDF5 1.10 reader
+      - name: Prepare the HDF5 1.10 reader and Mono test runner
         if: matrix.rid == 'linux-x64'
         working-directory: Tests/Data
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libhdf5-dev
+          sudo apt-get install -y --no-install-recommends libhdf5-dev mono-devel unzip
           h5cc -showconfig | grep -E 'HDF5 Version: +1\.10\.'
           h5cc reference.c -o "$RUNNER_TEMP/reference"
+          curl -fsSL -o "$RUNNER_TEMP/testplatform.nupkg" https://api.nuget.org/v3-flatcontainer/microsoft.testplatform/18.10.1/microsoft.testplatform.18.10.1.nupkg
+          echo "94334aea89248fc5796a0e88feef736eb337b1fd7409098bf6e67d342f53a076  $RUNNER_TEMP/testplatform.nupkg" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/testplatform.nupkg" -d "$RUNNER_TEMP/testplatform"
 
-      - name: Measure wrapper coverage and verify file interchange
+      - name: Run managed tests with coverage and verify file interchange
         if: matrix.rid == 'win-x64' || matrix.rid == 'linux-x64'
         shell: pwsh
         run: |
@@ -170,6 +178,13 @@ jobs:
           name: managed-coverage-${{ matrix.rid }}
           path: Build/Artifacts/coverage/${{ matrix.rid }}/
           if-no-files-found: error
+
+      - name: Verify the legacy bindings on distribution Mono and Mono 6.12
+        if: matrix.rid == 'linux-x64'
+        shell: pwsh
+        run: |
+          ./Build/testMono.ps1 -TestPlatformDirectory "$env:RUNNER_TEMP/testplatform"
+          ./Build/testMonoContainer.ps1 -TestPlatformDirectory "$env:RUNNER_TEMP/testplatform"
 
       - name: Run both binding suites on .NET 11
         if: matrix.rid == 'win-x64'
@@ -190,7 +205,7 @@ jobs:
           path: Build/Native/runtimes/
           if-no-files-found: error
 
-      - name: Upload native test logs
+      - name: Upload native and managed test logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -254,47 +269,7 @@ jobs:
           path: Build/Artifacts/tests/${{ matrix.rid }}/
           if-no-files-found: ignore
 
-  # Standalone Mono exercises a marshaller that the CoreCLR-hosted legacy tests cannot.
-  mono:
-    needs: native
-    name: Mono linux-x64
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
-        with:
-          global-json-file: global.json
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: native-linux-x64
-          path: Build/Native/runtimes
-
-      - name: Install Mono and the .NET Framework test runner
-        run: |
-          sudo apt-get update && sudo apt-get install -y mono-devel unzip
-          curl -fsSL -o "$RUNNER_TEMP/testplatform.nupkg" https://api.nuget.org/v3-flatcontainer/microsoft.testplatform/18.10.1/microsoft.testplatform.18.10.1.nupkg
-          echo "94334aea89248fc5796a0e88feef736eb337b1fd7409098bf6e67d342f53a076  $RUNNER_TEMP/testplatform.nupkg" | sha256sum --check --strict
-          unzip -q "$RUNNER_TEMP/testplatform.nupkg" -d "$RUNNER_TEMP/testplatform"
-
-      - name: Run the legacy bindings on Mono
-        shell: pwsh
-        run: ./Build/testMono.ps1 -TestPlatformDirectory "$env:RUNNER_TEMP/testplatform"
-
-      - name: Upload Mono test results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: logs-linux-x64-mono
-          path: Build/Artifacts/tests/linux-x64-mono/
-          if-no-files-found: ignore
-
-  # Packing waits for every native runtime and its upstream test results.
+  # Pack only after all native and managed validation has passed.
   collect-native:
     needs: [native, native-musl]
     timeout-minutes: 30
@@ -324,13 +299,8 @@ jobs:
           ./Build/testPackSelection.ps1
           $package = (Get-Item 'Build/Artifacts/packages/HDF.PInvoke.[0-9]*.nupkg').FullName
           ./Build/testPackValidation.ps1 -Package $package
+          ./Build/testApiCompatibility.ps1
           ./Build/testRelease.ps1 -Package $package
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: hdf5-native-runtimes
-          path: Build/Native/runtimes
-          if-no-files-found: error
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: candidate
@@ -395,17 +365,23 @@ jobs:
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -Legacy
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -Bundle SideBySide
           ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework net10.0 -Bundle Extract
-          if ('${{ matrix.rid }}' -eq 'linux-x64') {
-            ./Build/testPack.ps1 -Rid linux-x64 -Framework net472 -NoRuntimeIdentifier
-          }
-          if ('${{ matrix.rid }}' -like 'win-*') {
-            $frameworks = @('net472')
-            if ('${{ matrix.rid }}' -eq 'win-x64') { $frameworks += @('net461', 'net462') }
-            foreach ($framework in $frameworks) {
-              ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework $framework
-              ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework $framework -NoRuntimeIdentifier
-              ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework $framework -NoRuntimeIdentifier -FrameworkDefaults
-              ./Build/testPack.ps1 -Rid ${{ matrix.rid }} -Framework $framework -NoRuntimeIdentifier -FrameworkPlatform ("${{ matrix.rid }}".Split("-")[-1])
+          $rid = '${{ matrix.rid }}'
+          if ($rid -eq 'linux-x64') {
+            foreach ($framework in 'net462', 'net472') {
+              ./Build/testPack.ps1 -Rid $rid -Framework $framework -NoRuntimeIdentifier
+            }
+          } elseif ($rid -like 'win-*') {
+            # Exercise all deployment modes at the endpoints and the default consumer in between.
+            foreach ($framework in 'net462', 'net481') {
+              ./Build/testPack.ps1 -Rid $rid -Framework $framework
+              ./Build/testPack.ps1 -Rid $rid -Framework $framework -NoRuntimeIdentifier
+              ./Build/testPack.ps1 -Rid $rid -Framework $framework -NoRuntimeIdentifier -FrameworkDefaults
+              ./Build/testPack.ps1 -Rid $rid -Framework $framework -NoRuntimeIdentifier -FrameworkPlatform ($rid.Split('-')[-1])
+            }
+            if ($rid -eq 'win-x64') {
+              foreach ($framework in 'net472', 'net48') {
+                ./Build/testPack.ps1 -Rid $rid -Framework $framework -NoRuntimeIdentifier
+              }
             }
           }
 
@@ -438,7 +414,7 @@ jobs:
 
   # Only promote an archive after every platform has consumed that exact candidate.
   validate-package:
-    needs: [collect-native, package-consumer, package-consumer-musl, mono]
+    needs: [collect-native, package-consumer, package-consumer-musl]
     permissions:
       actions: read
       contents: read
@@ -464,6 +440,7 @@ jobs:
           global-json-file: global.json
 
       - name: Validate the final archive
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') || github.event_name != 'push' }}
         shell: pwsh
         run: |
           $package = (Get-Item 'Build/Artifacts/packages/HDF.PInvoke.[0-9]*.nupkg').FullName
@@ -534,7 +511,7 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.deleted == false && needs.validate-package.outputs.release-id != ''
     environment: release
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       actions: read
       contents: write
@@ -616,6 +593,20 @@ jobs:
           verify_assets "$RUNNER_TEMP/published"
           check_tag
 
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: needs.validate-package.outputs.publish-nuget == 'true'
+        with:
+          ref: ${{ github.sha }}
+          path: verifier
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /Build/verifyPublished.ps1
+
+      - name: Check existing NuGet.org packages before publishing either package
+        if: needs.validate-package.outputs.publish-nuget == 'true'
+        shell: pwsh
+        run: ./verifier/Build/verifyPublished.ps1 -Package (Get-ChildItem release/*.nupkg).FullName -BeforePush
+
       - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         if: needs.validate-package.outputs.publish-nuget == 'true'
         id: login
@@ -630,5 +621,10 @@ jobs:
         run: |
           set -euo pipefail
           for package in ./HDF.PInvoke.[0-9]*.nupkg ./HDF.PInvoke.Filters.*.nupkg; do
-            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+            dotnet nuget push "$package" --skip-duplicate --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
           done
+
+      - name: Verify published NuGet.org signatures and package contents
+        if: needs.validate-package.outputs.publish-nuget == 'true' && steps.login.outcome == 'success'
+        shell: pwsh
+        run: ./verifier/Build/verifyPublished.ps1 -Package (Get-ChildItem release/*.nupkg).FullName

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using System.Threading;
 #if NETSTANDARD2_0
 using NativeLibrary = HDF.PInvoke.LegacyNativeLibrary;
 #endif
@@ -12,10 +13,14 @@ namespace HDF.PInvoke
     /// </summary>
     internal sealed class H5DLLImporter
     {
+        /// <summary>Remains null until the core and its initialization flags are resolved.</summary>
+        private static H5DLLImporter? instance;
+
         /// <summary>
         /// Provides the shared accessor for identifiers exported by the selected core library.
+        /// Failed lookups leave the accessor retryable after the caller corrects the native path.
         /// </summary>
-        internal static readonly H5DLLImporter Instance = new H5DLLImporter();
+        internal static H5DLLImporter Instance => LazyInitializer.EnsureInitialized(ref instance, static () => new H5DLLImporter())!;
 
         /// <summary>
         /// Retains the core library handle used to read native globals.
@@ -25,16 +30,8 @@ namespace HDF.PInvoke
         private readonly IntPtr initialized;
         private readonly IntPtr terminating;
 
-        // Prevent eager CLR initialization before a caller actually requests a global.
         /// <summary>
-        /// Defers access to native globals until the importer is first used and HDF5 is initialized.
-        /// </summary>
-        static H5DLLImporter()
-        {
-        }
-
-        /// <summary>
-        /// Defers access to native globals until the importer is first used and HDF5 is initialized.
+        /// Resolves the initialization flags on the selected core without reading any predefined identifiers.
         /// </summary>
         private H5DLLImporter()
         {

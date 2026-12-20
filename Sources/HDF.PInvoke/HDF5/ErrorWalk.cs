@@ -120,19 +120,19 @@ namespace HDF.PInvoke
                         file_name = decoder.MarshalNativeToManaged(raw.file_name) as string,
                         desc = decoder.MarshalNativeToManaged(raw.desc) as string
                     };
-                    
+
                     return callback(number, ref info, state);
                 }
                 catch (Exception error)
                 {
                     // Never unwind a managed exception through HDF5's native callback stack.
-                    failure = error;
-                    
+                    failure ??= error;
+
                     return -1;
                 }
             };
             var result = WalkNative(stack, direction, Marshal.GetFunctionPointerForDelegate<Callback>(bridge), data);
-            
+
             GC.KeepAlive(bridge);
 
             if (failure != null)

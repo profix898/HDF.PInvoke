@@ -18,6 +18,13 @@ endif()
 
 add_test(NAME native_abi_layout COMMAND hdf5_abi "${CMAKE_BINARY_DIR}/abi-layout.txt" "${CMAKE_BINARY_DIR}/native-features.json")
 
+# Model an external core without the optional error-message adapter.
+add_library(stock_hdf5 SHARED stock.c)
+set_target_properties(stock_hdf5 PROPERTIES OUTPUT_NAME hdf5
+  ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/stock/$<CONFIG>"
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/stock/$<CONFIG>"
+  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/stock/$<CONFIG>")
+
 # A deliberately incompatible library verifies rejection before binding globals.
 add_library(incompatible_hdf5 SHARED incompatible.c)
 set_target_properties(incompatible_hdf5 PROPERTIES OUTPUT_NAME hdf5

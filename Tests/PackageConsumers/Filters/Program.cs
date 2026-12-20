@@ -15,8 +15,15 @@ internal static class Program
     }
 
     /// <summary>Writes compressed chunks and verifies the data after restarting HDF5.</summary>
-    private static void Main()
+    private static void Main(string[] args)
     {
+#if NET10_0_OR_GREATER && !NATIVE_AOT
+        if (args.Length == 2)
+        {
+            RecoverMissingPlugin(args[0], args[1]);
+            return;
+        }
+#endif
 #if NATIVE_AOT
         if (RuntimeFeature.IsDynamicCodeSupported) throw new InvalidOperationException("Expected NativeAOT.");
 #endif
@@ -44,6 +51,7 @@ internal static class Program
         RoundTrip(H5Z.filter_t.LZF, LZF.SetFilter, vector: true, random: true);
         RoundTrip(H5Z.filter_t.ZSTD, p => Zstandard.SetFilter(p), vector: true, random: true);
 
+        CheckReregistration();
         RejectTruncatedChunk(LZF.SetFilter);
         RejectTruncatedChunk(p => Zstandard.SetFilter(p));
 
@@ -77,6 +85,103 @@ internal static class Program
             File.Delete(other);
             directory.Delete();
         }
+    }
+#endif
+
+    /// <summary>After a restart, another plugin on the HDF5 search path must not replace the packaged codec.</summary>
+    private static void CheckReregistration()
+    {
+        Check(H5Filters.RegisterAll());
+        Check(H5.close());
+        Check(H5.open());
+
+        string core = NativeDependencies.LoadedDirectory ?? AppContext.BaseDirectory;
+        string decoy = Path.Combine(Path.GetTempPath(), "hdf-decoy-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(decoy);
+        try
+        {
+            int copied = 0;
+            foreach (string plugin in Directory.GetFiles(core, "*H5Zzstd.*"))
+            {
+                File.Copy(plugin, Path.Combine(decoy, Path.GetFileName(plugin)));
+                copied++;
+            }
+            if (copied == 0) throw new FileNotFoundException($"No Zstandard plugin beside the core in {core}.");
+
+            Check(H5PL.prepend(decoy));
+            Check(Zstandard.Register());
+
+            using (var process = System.Diagnostics.Process.GetCurrentProcess())
+                foreach (System.Diagnostics.ProcessModule module in process.Modules)
+                    if (module.FileName?.Contains(Path.GetFileName(decoy)) == true)
+                        throw new InvalidOperationException($"Loaded {module.FileName} instead of the packaged filter.");
+        }
+        finally
+        {
+            Check(H5.close());
+            Directory.Delete(decoy, recursive: true);
+        }
+        Console.WriteLine("PASS: kept the packaged filter after a restart");
+    }
+
+#if NET10_0_OR_GREATER && !NATIVE_AOT
+    /// <summary>Start a new process with a clean application directory missing only the Zstandard decoder.</summary>
+    private static void CheckMissingPlugin(string path)
+    {
+        string source = AppContext.BaseDirectory;
+        string plugin = Directory.GetFiles(source, "*H5Zzstd.*")[0];
+        var directory = Directory.CreateTempSubdirectory("hdf-retry-");
+        try
+        {
+            foreach (string file in Directory.GetFiles(source))
+            {
+                if (file != plugin) File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
+            }
+
+            var start = new System.Diagnostics.ProcessStartInfo("dotnet") { UseShellExecute = false, WorkingDirectory = directory.FullName };
+            start.ArgumentList.Add(Path.Combine(directory.FullName, "Consumer.dll"));
+            start.ArgumentList.Add(path);
+            start.ArgumentList.Add(plugin);
+            using var child = System.Diagnostics.Process.Start(start);
+            child.WaitForExit();
+            if (child.ExitCode != 0) throw new InvalidOperationException("Missing filter recovery failed.");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>Registration can be retried after installing the missing decoder in the running process.</summary>
+    private static unsafe void RecoverMissingPlugin(string path, string plugin)
+    {
+        Check(H5PL.set_loading_state(0));
+        Check(H5E.set_auto(H5E.DEFAULT, null, IntPtr.Zero));
+        long file = Check(H5F.open(path, H5F.ACC_RDONLY));
+        long dataset = Check(H5D.open(file, "values"));
+        int* data = stackalloc int[67 * 65];
+        if (H5D.read(dataset, H5T.NATIVE_INT, 0, 0, 0, (IntPtr)data) >= 0)
+            throw new InvalidDataException("Decoded a mandatory compressed chunk without the filter.");
+
+        try
+        {
+            Check(Zstandard.Register());
+            throw new InvalidOperationException("Registered a missing plugin.");
+        }
+        catch (DllNotFoundException)
+        {
+            File.Copy(plugin, Path.Combine(AppContext.BaseDirectory, Path.GetFileName(plugin)));
+        }
+
+        Check(Zstandard.Register());
+        Check(H5D.read(dataset, H5T.NATIVE_INT, 0, 0, 0, (IntPtr)data));
+        for (int i = 0; i < 67 * 65; i++)
+            if (data[i] != i / 128 - 10) throw new InvalidDataException("Incorrect recovered data.");
+
+        Check(H5D.close(dataset));
+        Check(H5F.close(file));
+        Check(H5.close());
+        Console.WriteLine("PASS: missing decoder recovered after installation");
     }
 #endif
 
@@ -126,6 +231,17 @@ internal static class Program
             int* buffer = stackalloc int[64];
             if (H5D.read(dataset, H5T.NATIVE_INT, H5S.ALL, H5S.ALL, H5P.DEFAULT, (IntPtr)buffer) >= 0)
                 throw new InvalidDataException("Accepted a truncated compressed chunk.");
+            if (H5E.get_num(H5E.DEFAULT).ToInt64() <= 0) throw new InvalidOperationException("Missing decoder error.");
+
+            // Replacing a complete chunk must recover without trying to decode the old payload.
+            for (int i = 0; i < 64; i++) buffer[i] = 100 + i;
+            Check(H5D.write(dataset, H5T.NATIVE_INT, 0, 0, 0, (IntPtr)buffer));
+            Check(H5D.close(dataset));
+            dataset = Check(H5D.open(file, "values"));
+            for (int i = 0; i < 64; i++) buffer[i] = 0;
+            Check(H5D.read(dataset, H5T.NATIVE_INT, 0, 0, 0, (IntPtr)buffer));
+            for (int i = 0; i < 64; i++)
+                if (buffer[i] != 100 + i) throw new InvalidDataException("Chunk replacement failed.");
 
             Check(H5D.close(dataset));
             Check(H5F.close(file));
@@ -178,6 +294,9 @@ internal static class Program
             Check(H5Filters.RegisterAll());
             Check(H5.close());
 
+#if NET10_0_OR_GREATER && !NATIVE_AOT
+            if (id == H5Z.filter_t.ZSTD && vector && !random) CheckMissingPlugin(path);
+#endif
             // A new HDF5 instance needs the registration even when the module remains loaded.
             Check(H5Filters.RegisterAll());
             Check(H5Filters.RegisterAll());

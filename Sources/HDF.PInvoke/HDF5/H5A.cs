@@ -32,14 +32,6 @@ namespace HDF.PInvoke
         public H5A() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5A()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Information struct for attribute
         /// (for H5Aget_info/H5Aget_info_by_idx)
         /// </summary>
@@ -129,7 +121,7 @@ namespace HDF.PInvoke
         /// <returns>Returns an attribute identifier if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Acreate2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Acreate2", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t create
             (hid_t loc_id, string attr_name, hid_t type_id, hid_t space_id, hid_t acpl_id = H5P.DEFAULT, hid_t aapl_id = H5P.DEFAULT);
 
@@ -170,7 +162,7 @@ namespace HDF.PInvoke
         /// <returns>Returns an attribute identifier if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Acreate_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Acreate_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t create_by_name
             (hid_t loc_id, string obj_name, string attr_name, hid_t type_id, hid_t space_id, hid_t acpl_id = H5P.DEFAULT, hid_t aapl_id = H5P.DEFAULT, hid_t lapl_id = H5P.DEFAULT);
 
@@ -196,7 +188,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Adelete", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Adelete", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t delete(hid_t loc_id, string name);
 
         /// <summary>
@@ -232,7 +224,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Adelete_by_idx", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Adelete_by_idx", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t delete_by_idx
             (hid_t loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, hid_t lapl_id = H5P.DEFAULT);
 
@@ -265,7 +257,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Adelete_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Adelete_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t delete_by_name
             (hid_t loc_id, string obj_name, string attr_name, hid_t lapl_id = H5P.DEFAULT);
 
@@ -291,7 +283,7 @@ namespace HDF.PInvoke
         /// <code>TRUE</code>, or 0 (zero), for <code>FALSE</code>. Otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aexists", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aexists", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial htri_t exists(hid_t obj_id, string attr_name);
 
         /// <summary>
@@ -321,7 +313,7 @@ namespace HDF.PInvoke
         /// <code>TRUE</code>, or 0 (zero), for <code>FALSE</code>. Otherwise
         /// returns a negative value.</returns>
         /// <remarks>Managed strings are marshalled as UTF-8.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aexists_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aexists_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial htri_t exists_by_name
             (hid_t loc_id, string obj_name, string attr_name, hid_t lapl_id = H5P.DEFAULT);
 
@@ -383,7 +375,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_info_by_idx", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_info_by_idx", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t get_info_by_idx
             (hid_t loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, ref info_t ainfo, hid_t lapl_id = H5P.DEFAULT);
 
@@ -420,7 +412,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_info_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_info_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t get_info_by_name
             (hid_t loc_id, string obj_name, string attr_name, ref info_t ainfo, hid_t lapl_id = H5P.DEFAULT);
 
@@ -431,7 +423,7 @@ namespace HDF.PInvoke
         /// <param name="attr_id">Identifier of the attribute.</param>
         /// <param name="size">The size of the buffer to store the name
         /// in.</param>
-        /// <param name="name">Buffer to store name in.</param>
+        /// <param name="name">Destination for the name, or null to query its UTF-8 byte length.</param>
         /// <returns>Returns the length of the attribute's name, which may be
         /// longer than <code>buf_size</code>, if successful. Otherwise returns
         /// a negative value.</returns>
@@ -442,7 +434,7 @@ namespace HDF.PInvoke
                 throw new ArgumentOutOfRangeException(nameof(size));
             }
 
-            return get_name_array_native(attr_id, size, name);
+            return get_name_array_native(attr_id, name == null ? IntPtr.Zero : size, name);
         }
 
         /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
@@ -511,7 +503,7 @@ namespace HDF.PInvoke
                 throw new ArgumentOutOfRangeException(nameof(size));
             }
 
-            return get_name_by_idx_array_native(loc_id, obj_name, idx_type, order, n, name, size, lapl_id);
+            return get_name_by_idx_array_native(loc_id, obj_name, idx_type, order, n, name, name == null ? IntPtr.Zero : size, lapl_id);
         }
 
         /// <summary>Invokes HDF5 after validating the managed array capacity.</summary>
@@ -558,7 +550,7 @@ namespace HDF.PInvoke
         /// <summary>
         /// Invokes the native <c>H5Aget_name_by_idx</c> entry point using its explicit ABI declaration.
         /// </summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_name_by_idx", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_name_by_idx", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial ssize_t get_name_by_idx_utf8(hid_t loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, byte* buffer, size_t size, hid_t lapl_id);
 
         /// <summary>
@@ -578,7 +570,7 @@ namespace HDF.PInvoke
         /// <returns>Returns attribute name size, in bytes, if successful;
         /// otherwise returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_name_by_idx", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aget_name_by_idx", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial ssize_t get_name_by_idx(hid_t loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, IntPtr name, size_t size, hid_t lapl_id);
 
         /// <summary>
@@ -705,7 +697,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Iterates attributes using a managed object name and a native callback pointer.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aiterate_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aiterate_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial herr_t iterate_by_name_native(hid_t loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, ref hsize_t n, IntPtr op, IntPtr op_data, hid_t lapd_id);
 
         /// <summary>
@@ -735,7 +727,7 @@ namespace HDF.PInvoke
         /// <returns>Returns an attribute identifier if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aopen", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aopen", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t open
             (hid_t obj_id, string attr_name, hid_t aapl_id = H5P.DEFAULT);
 
@@ -776,7 +768,7 @@ namespace HDF.PInvoke
         /// <returns>Returns an attribute identifier if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aopen_by_idx", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aopen_by_idx", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t open_by_idx
             (hid_t loc_id, string obj_name, H5.index_t idx_type, H5.iter_order_t order, hsize_t n, hid_t aapl_id = H5P.DEFAULT, hid_t lapl_id = H5P.DEFAULT);
 
@@ -811,7 +803,7 @@ namespace HDF.PInvoke
         /// <returns>Returns an attribute identifier if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aopen_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Aopen_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t open_by_name
             (hid_t loc_id, string obj_name, string attr_name, hid_t aapl_id = H5P.DEFAULT, hid_t lapl_id = H5P.DEFAULT);
 
@@ -852,7 +844,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Arename", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Arename", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t rename
             (hid_t loc_id, string old_name, string new_name);
 
@@ -887,7 +879,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Arename_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Arename_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t rename_by_name
             (hid_t loc_id, string obj_name, string old_attr_name, string new_attr_name, hid_t lapl_id = H5P.DEFAULT);
 

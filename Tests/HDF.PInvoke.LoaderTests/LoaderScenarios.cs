@@ -38,6 +38,12 @@ internal static class LoaderScenarios
             return false;
         }
 
+        if (args[0] == "--recover-typed")
+        {
+            LoaderRecovery.Verify();
+            return true;
+        }
+
         if (args[0] is "--recover-loader" or "--appcontext")
         {
             Action<string> configure = args[0] == "--appcontext"
@@ -288,6 +294,29 @@ internal static class LoaderScenarios
             throw new Exception("Relative native directory accepted");
         }
 
+        if (args[0] == "--stock")
+        {
+            NativeDependencies.Configure(args[1]);
+
+            // A negative index fails before the destination is accessed.
+            if (H5IM.get_palette(0, "image", -1, new IntPtr(1)) != -1)
+            {
+                throw new Exception("Missing adapter changed the validation status.");
+            }
+
+            try
+            {
+                H5E.push(0, "test", "test", 0, 0, 0, 0, "message");
+            }
+            catch (EntryPointNotFoundException)
+            {
+                Console.WriteLine("PASS: optional adapter absent, explicit push reports missing export");
+                return true;
+            }
+
+            throw new Exception("Explicit push unexpectedly succeeded without the adapter.");
+        }
+
         if (args[0] == "--incompatible")
         {
             NativeDependencies.Configure(args[1]);
@@ -313,31 +342,51 @@ internal static class LoaderScenarios
 
         if (args[0] == "--context")
         {
-            // Load a separate managed binding instance, as a plugin host would.
-            var context = new AssemblyLoadContext("HDF5 plugin regression", isCollectible: true);
-            var plugin = context.LoadFromAssemblyPath(Path.Combine(AppContext.BaseDirectory, "HDF.PInvoke.dll"));
-            var propertyLists = plugin.GetType("HDF.PInvoke.H5P", throwOnError: true);
-            var cls = (long)propertyLists.GetProperty("FILE_ACCESS").GetValue(null);
-            var plist = (long)propertyLists.GetMethod("create", new[] { typeof(long) }).Invoke(null, new object[] { cls });
-
-            if (plist < 0)
+            var reference = ExercisePlugin();
+            for (int attempt = 0; reference.IsAlive && attempt < 10; attempt++)
             {
-                throw new Exception("Property list failed in plugin load context");
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
             }
 
-            var status = (int)propertyLists.GetMethod("close").Invoke(null, new object[] { plist });
-
-            if (status < 0)
+            if (reference.IsAlive)
             {
-                throw new Exception("Property list cleanup failed in plugin load context");
+                throw new Exception("The binding retained the collectible plugin context after cleanup.");
             }
 
-            context.Unload();
-            Console.WriteLine("PASS: private managed AssemblyLoadContext resolves functions and globals");
+            Console.WriteLine("PASS: private managed AssemblyLoadContext resolves functions and globals and unloads");
 
             return true;
         }
 
         return false;
+    }
+
+    /// <summary>Keeps reflection and binding references off the stack during the unload check.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference ExercisePlugin()
+    {
+        // Load a separate managed binding instance, as a plugin host would.
+        var context = new AssemblyLoadContext("HDF5 plugin regression", isCollectible: true);
+        var plugin = context.LoadFromAssemblyPath(Path.Combine(AppContext.BaseDirectory, "HDF.PInvoke.dll"));
+        var propertyLists = plugin.GetType("HDF.PInvoke.H5P", throwOnError: true);
+        var cls = (long)propertyLists.GetProperty("FILE_ACCESS").GetValue(null);
+        var plist = (long)propertyLists.GetMethod("create", new[] { typeof(long) }).Invoke(null, new object[] { cls });
+
+        if (plist < 0)
+        {
+            throw new Exception("Property list failed in plugin load context");
+        }
+
+        var status = (int)propertyLists.GetMethod("close").Invoke(null, new object[] { plist });
+
+        if (status < 0)
+        {
+            throw new Exception("Property list cleanup failed in plugin load context");
+        }
+
+        var reference = new WeakReference(context, trackResurrection: true);
+        context.Unload();
+        return reference;
     }
 }

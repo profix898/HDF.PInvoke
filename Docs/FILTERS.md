@@ -11,7 +11,7 @@ A dataset’s filter pipeline records filter IDs and parameters in the file. A r
 
 ## Install the packaged plugins
 
-Use the [local NuGet source](../README.md#quick-start) containing both packages. Replace `PACKAGE_VERSION` with the full version from the download.
+Use the [local NuGet source](../README.md#quick-start) containing both packages. Filters requires the exact core version, including any prerelease suffix. Replace `PACKAGE_VERSION` with the full version from the download. If you also reference the core directly, update both together. Treat NuGet warning `NU1608` as an error to prevent a direct reference overriding the constraint.
 
 ```sh
 dotnet add package HDF.PInvoke.Filters --version PACKAGE_VERSION
@@ -47,7 +47,7 @@ finally
 }
 ```
 
-To load just one module, use `Zstandard.Register()` or `LZF.Register()`. Registration applies to the loaded HDF5 instance. The first call can replace another implementation of the same ID. If `RegisterAll` fails on the second plugin, the first remains registered. The add-on retains its native modules for the lifetime of the process. Register again after `H5.close()` if you reopen the library.
+To load just one module, use `Zstandard.Register()` or `LZF.Register()`. Registration applies to the loaded HDF5 instance. Each call replaces any other implementation of the same ID, including a plugin that HDF5 loaded from its search path. If `RegisterAll` fails on the second plugin, the first remains registered. The add-on retains its native modules for the lifetime of the process. Register again after `H5.close()` if you reopen the library.
 
 ## Write a compressed dataset
 
@@ -95,7 +95,7 @@ finally
 | A dataset opens but reading fails | Obtain its creation properties with `H5D.get_create_plist`. Inspect the pipeline with `H5P.get_nfilters` and `H5P.get_filter2`, then close the list with `H5P.close`. Check the decoder for each ID. |
 | A new dataset is uncompressed | Verify that you configured chunking, checked each return value and passed the configured list to `H5D.create`. Check whether the filter allows individual chunks to skip compression. |
 
-The add-on searches the assembly and application directories, including `runtimes/<rid>/native`. Modern .NET also supports resolving the module through the runtime’s native asset search. For manual deployment keep each plugin beside its matching HDF5 core. Serialize HDF5 calls across the application, including registration.
+The add-on first looks beside the loaded HDF5 core, including a private directory set with `NativeDependencies.Configure`. It then searches the assembly and application directories, including `runtimes/<rid>/native`. Modern .NET also supports resolving the module through the runtime’s native asset search. For manual deployment keep each plugin beside its matching HDF5 core. Serialize HDF5 calls across the application, including registration.
 
 ## External filter plugins
 
@@ -124,3 +124,7 @@ if (H5P.set_filter(dcpl, zstd, H5Z.FLAG_MANDATORY, (IntPtr)1, new uint[] { 3 }) 
 For explicit registration, load HDF5 first and then load the trusted plugin by absolute path. Its architecture, HDF5 ABI and native dependencies must match the selected core. On musl, an absolute path used by the wrapper may not satisfy the plugin’s dependency on `libhdf5.so` by name. Deploy the plugin alongside the same core with a relative `$ORIGIN` runpath. Verify that `H5PLget_plugin_type()` returns `H5PL.type_t.TYPE_FILTER` (value zero) and that the versioned descriptor returned by `H5PLget_plugin_info()` has the expected filter ID. Pass that descriptor to `H5Z.register(IntPtr)`.
 
 Registration is global to the loaded HDF5 instance. A successful registration replaces an existing filter with the same ID. HDF5 copies the descriptor and borrows its name and function pointers. Keep the module loaded until all affected datasets are closed and `H5Z.unregister` succeeds, or until `H5.close()` succeeds. If unregistration fails, keep the module loaded. Register again after reopening the library. For managed callbacks use `H5Z.register(ref H5Z.class_t)` so the wrapper retains the delegates.
+
+## Maintaining the native sources
+
+[The filter source manifest](../AddOns/HDF.PInvoke.Filters/Native/sources.json) pins each GitHub source archive by commit and SHA-256. GitHub may regenerate an archive with different bytes for the same commit. If verification fails, compare the extracted source tree and license files with the pinned upstream commit before updating the checksum. Keep verification enabled.

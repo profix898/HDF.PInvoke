@@ -56,11 +56,11 @@ namespace HDF.PInvoke
         private static partial int get_virtual_spatial_tree_native(long access, ref byte useTree);
 
         /// <summary>Selects a registered or loadable virtual file driver by name and driver-specific UTF-8 configuration.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_driver_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_driver_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int set_driver_by_name(long access, string name, string? configuration);
 
         /// <summary>Selects a virtual file driver by its numeric class value and driver-specific configuration.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_driver_by_value", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Pset_driver_by_value", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int set_driver_by_value(long access, int value, string? configuration);
 
         /// <summary>Gets the driver configuration UTF-8 string length excluding its terminator; null buffer queries length.</summary>

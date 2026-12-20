@@ -65,6 +65,7 @@ try {
     dotnet $loader --globals-first $abi
     dotnet $loader $native $abi
     dotnet $loader --recover-loader
+    dotnet $loader --recover-typed
     dotnet $loader --appcontext
     if ($IsWindows) { dotnet $loader --conflicting-core $native }
     $shutdown = dotnet $loader --implicit-close
@@ -82,6 +83,7 @@ try {
     dotnet $loader --invalid $invalid
     dotnet $loader --invalid $empty
     dotnet $loader --incompatible "$PSScriptRoot/Native/interop/$Rid/incompatible/Release"
+    dotnet $loader --stock "$PSScriptRoot/Native/interop/$Rid/stock/Release"
     dotnet $loader --relative
     dotnet $loader --configure-first
     dotnet $loader --concurrent-first

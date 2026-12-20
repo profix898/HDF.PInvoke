@@ -18,6 +18,7 @@
     <Project Path="Sources/HDF.PInvoke/HDF.PInvoke.csproj" />
   </Folder>
   <Folder Name="/Tools/">
+    <File Path="Tools/ApiCompatibility.proj" />
     <Project Path="Tools/BindingGenerator/BindingGenerator.csproj" />
   </Folder>
   <Folder Name="/Tests/">
@@ -38,12 +39,15 @@
     <File Path="Build/testCoverage.ps1" />
     <File Path="Build/testLegacy.ps1" />
     <File Path="Build/validatePack.ps1" />
+    <File Path="Build/verifyPublished.ps1" />
+    <File Path="Build/testApiCompatibility.ps1" />
     <File Path="Build/testPackValidation.ps1" />
     <File Path="Build/testPackSelection.ps1" />
     <File Path="Build/Alpine/runAlpine.sh" />
     <File Path="Build/Alpine/runChecks.sh" />
     <File Path="Build/buildManylinux.sh" />
     <File Path="Build/testMono.ps1" />
+    <File Path="Build/testMonoContainer.ps1" />
     <File Path=".github/workflows/build.yml" />
     <File Path="Build/pack.ps1" />
     <File Path="Build/prepareRelease.ps1" />

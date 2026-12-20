@@ -84,6 +84,32 @@ namespace UnitTests
         }
 
 #if !HDF_LEGACY
+        /// <summary>Missing transfer selections must fail before native I/O, even with an explicit memory space.</summary>
+        [TestMethod]
+        public void MissingTransferSelection()
+        {
+            using var f = new TestFile();
+            long space = f.Space(1);
+            long dataset = f.Create(H5T.NATIVE_INT, space);
+            long type = H5T.NATIVE_INT;
+            int[] data = [42];
+
+            foreach (long transfer in new long[] { H5P.DEFAULT, f.List(H5P.DATASET_XFER), f.List(H5P.FILE_ACCESS) })
+            {
+                foreach (long memory in new long[] { H5S.ALL, H5S.BLOCK, space })
+                {
+                    Assert.IsTrue(H5D.read(dataset, type, memory, H5S.PLIST, transfer, data.AsSpan()) < 0);
+                    Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
+                    Assert.AreEqual(42, data[0]);
+                    Assert.IsTrue(H5D.write<int>(dataset, type, memory, H5S.PLIST, transfer, data) < 0);
+                    Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
+                }
+            }
+
+            Check(H5D.read(dataset, type, 0, 0, 0, data.AsSpan()));
+            Assert.AreEqual(0, data[0]);
+        }
+
         /// <summary>Checks that transfer-list selections pack only the requested elements.</summary>
         [TestMethod]
         public void TransferListAndBlock()
@@ -99,7 +125,17 @@ namespace UnitTests
             // The native transfer list has no selection getter. Validation requires full capacity.
             int[] data = Enumerable.Repeat(-1, 35).ToArray();
             Assert.ThrowsExactly<ArgumentException>(() => H5D.read(dataset, H5T.NATIVE_INT, H5S.BLOCK, H5S.PLIST, transfer, data.AsSpan(0, 6)));
-            Check(H5D.read(dataset, H5T.NATIVE_INT, H5S.BLOCK, H5S.PLIST, transfer, data.AsSpan()));
+            long copied = H5P.copy(transfer);
+            Assert.IsTrue(copied >= 0);
+            try
+            {
+                Check(H5D.read(dataset, H5T.NATIVE_INT, H5S.BLOCK, H5S.PLIST, copied, data.AsSpan()));
+            }
+            finally
+            {
+                Check(H5P.close(copied));
+            }
+
             CollectionAssert.AreEqual(new[] { 1, 4, 15, 18, 29, 32 }, data.Take(6).ToArray());
             Assert.IsTrue(data.Skip(6).All(value => value == -1));
 

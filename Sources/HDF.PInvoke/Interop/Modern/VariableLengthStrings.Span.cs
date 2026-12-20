@@ -37,7 +37,7 @@ namespace HDF.PInvoke
         /// <param name="dataset">Open dataset identifier.</param>
         /// <param name="values">Exactly one string per element. Null strings remain distinct from empty strings.</param>
         /// <returns>A nonnegative status on success or a negative status on native failure.</returns>
-        /// <exception cref="ArgumentException">The length differs from the element count or a string contains NUL or invalid UTF-16.</exception>
+        /// <exception cref="ArgumentException">The length differs from the element count or a string contains NUL, invalid UTF-16 or characters an ASCII datatype cannot store.</exception>
         public static int write_utf8_strings(long dataset, ReadOnlySpan<string?> values) =>
             new VariableLengthStrings(values).Run(dataset, false, out _);
 
@@ -45,7 +45,7 @@ namespace HDF.PInvoke
         /// <param name="dataset">Open scalar dataset identifier.</param>
         /// <param name="utf8">Valid UTF-8 without a terminator. An empty span stores an empty string.</param>
         /// <returns>A nonnegative status on success or a negative status on native failure.</returns>
-        /// <exception cref="ArgumentException">The dataspace is not scalar or the bytes contain NUL or invalid UTF-8.</exception>
+        /// <exception cref="ArgumentException">The dataspace is not scalar or the bytes contain NUL, invalid UTF-8 or characters an ASCII datatype cannot store.</exception>
         [OverloadResolutionPriority(-1)]
         public static int write_utf8_string(long dataset, ReadOnlySpan<byte> utf8) =>
             new VariableLengthStrings(utf8).Run(dataset, false, out _, scalar: true);
@@ -75,7 +75,7 @@ namespace HDF.PInvoke
         /// <param name="attribute">Open attribute identifier.</param>
         /// <param name="values">Exactly one string per element. Null strings remain distinct from empty strings.</param>
         /// <returns>A nonnegative status on success or a negative status for read-only access or native failure.</returns>
-        /// <exception cref="ArgumentException">The length differs from the element count or a string contains NUL or invalid UTF-16.</exception>
+        /// <exception cref="ArgumentException">The length differs from the element count or a string contains NUL, invalid UTF-16 or characters an ASCII datatype cannot store.</exception>
         public static int write_utf8_strings(long attribute, ReadOnlySpan<string?> values) =>
             new VariableLengthStrings(values).Run(attribute, true, out _);
 
@@ -83,7 +83,7 @@ namespace HDF.PInvoke
         /// <param name="attribute">Open scalar attribute identifier.</param>
         /// <param name="utf8">Valid UTF-8 without a terminator. An empty span stores an empty string.</param>
         /// <returns>A nonnegative status on success or a negative status for read-only access or native failure.</returns>
-        /// <exception cref="ArgumentException">The dataspace is not scalar or the bytes contain NUL or invalid UTF-8.</exception>
+        /// <exception cref="ArgumentException">The dataspace is not scalar or the bytes contain NUL, invalid UTF-8 or characters an ASCII datatype cannot store.</exception>
         [OverloadResolutionPriority(-1)]
         public static int write_utf8_string(long attribute, ReadOnlySpan<byte> utf8) =>
             new VariableLengthStrings(utf8).Run(attribute, true, out _, scalar: true);
@@ -126,7 +126,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Terminates a private copy so a slice never requires reading past its end.</summary>
-        private int WriteBytes(long id, bool attribute, long type, long space)
+        private int WriteBytes(long id, bool attribute, long type, long space, bool ascii)
         {
             int length = checked(utf8.Length + 1);
             Span<byte> bytes = length <= 512 ? stackalloc byte[length] : new byte[length];
@@ -140,6 +140,11 @@ namespace HDF.PInvoke
                 throw new ArgumentException("Expected valid UTF-8 without NUL.", nameof(utf8));
             }
 
+            if (ascii && !Ascii.IsValid(bytes[..^1]))
+            {
+                throw new ArgumentException(AsciiOnly, nameof(utf8));
+            }
+
             fixed (byte* text = bytes)
             {
                 // A scalar variable-length string still uses a one-entry pointer table.
@@ -149,7 +154,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Visits borrowed bytes or decodes directly into the selected destination.</summary>
-        private string?[]? Decode(IntPtr[] pointers, int count)
+        private string?[]? Decode(IntPtr* pointers, int count)
         {
             if (mode == TransferMode.Visit)
             {
@@ -170,7 +175,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Validates each borrowed string before exposing it to managed code.</summary>
-        private static void Visit(IntPtr[] pointers, int count, Utf8StringVisitor visitor)
+        private static void Visit(IntPtr* pointers, int count, Utf8StringVisitor visitor)
         {
             for (int i = 0; i < count; i++)
             {

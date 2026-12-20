@@ -4,7 +4,7 @@
 .SYNOPSIS
 Regression tests for the archive validator using disposable damaged copies.
 .PARAMETER Package
-A valid archive used as the baseline.
+The core archive, with the matching Filters archive in the same directory.
 .PARAMETER RequiredRids
 The exact runtime set in the baseline archive.
 #>
@@ -15,9 +15,57 @@ param(
 
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot/validatePack.ps1" -Package $Package -RequiredRids $RequiredRids
+# Change only the selected nuspec value, preserving all other package contents.
+function Edit-Manifest([string]$Path, [string]$Id, [string]$Old, [string]$New) {
+  $zip = [IO.Compression.ZipFile]::Open($Path, 'Update')
+  try {
+    $entry = $zip.GetEntry("$Id.nuspec")
+    $reader = [IO.StreamReader]::new($entry.Open())
+    try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    if (!$text.Contains($Old)) { throw "Missing $Old in $Id.nuspec" }
+    $entry.Delete()
+    $writer = [IO.StreamWriter]::new($zip.CreateEntry("$Id.nuspec").Open())
+    try { $writer.Write($text.Replace($Old, $New)) } finally { $writer.Dispose() }
+  } finally {
+    $zip.Dispose()
+  }
+}
+
+function Assert-Rejected([string]$Reason, [scriptblock]$Check) {
+  try {
+    & $Check
+  } catch {
+    if ($_.Exception.Message -notlike "$Reason*") { throw }
+    Write-Host "PASS: rejected $Reason"
+    return
+  }
+  throw "Expected rejection: $Reason"
+}
+
 $work = Join-Path ([IO.Path]::GetTempPath()) "hdf-package-tests-$([Guid]::NewGuid().ToString('N'))"
 $null = New-Item -ItemType Directory $work
 try {
+  $core = Get-Item -LiteralPath $Package
+  $version = $core.BaseName.Substring('HDF.PInvoke.'.Length)
+  $filters = "HDF.PInvoke.Filters.$version.nupkg"
+  $originalFilters = Join-Path $core.DirectoryName $filters
+  & "$PSScriptRoot/validatePack.ps1" -Package $originalFilters -Filters -RequiredRids $RequiredRids
+
+  # A stale package should fail even when renamed to the expected candidate filename.
+  Copy-Item $Package "$work/HDF.PInvoke.0.0.1.nupkg"
+  Copy-Item $originalFilters "$work/$filters"
+  $checkApi = { & "$PSScriptRoot/testApiCompatibility.ps1" -PackageDirectory $work -BaselineDirectory $work }
+  Assert-Rejected 'Missing API candidate' $checkApi
+  $candidate = Join-Path $work $core.Name
+  Copy-Item $Package $candidate
+  Edit-Manifest $candidate 'HDF.PInvoke' "<version>$version</version>" '<version>0.0.1</version>'
+  Assert-Rejected 'Wrong API candidate identity' $checkApi
+
+  Edit-Manifest "$work/$filters" 'HDF.PInvoke.Filters' "[$version]" $version
+  Assert-Rejected 'Expected a matching HDF.PInvoke dependency' {
+    & "$PSScriptRoot/validatePack.ps1" -Package "$work/$filters" -Filters -RequiredRids $RequiredRids
+  }
+
   $prefix = "runtimes/$($RequiredRids[0])/native/"
   $manifestPath = "manifests/$($RequiredRids[0])/build-info.json"
   $cases = @(

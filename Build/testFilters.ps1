@@ -2,12 +2,19 @@
 <#
 .SYNOPSIS
 Installs the optional filter package from the local feed into clean consumer applications.
+.PARAMETER Rid
+Runtime identifier for the current process architecture; defaults to the host.
 #>
-param([Parameter(Mandatory)][string]$Rid)
+param([string]$Rid)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-if ($Rid -cne (& "$PSScriptRoot/getHostRid.ps1")) {
+$hostRid = & "$PSScriptRoot/getHostRid.ps1"
+if (-not $Rid) {
+  $Rid = $hostRid
+}
+
+if ($Rid -cne $hostRid) {
   throw 'Filter consumers must run on the target architecture.'
 }
 
@@ -19,8 +26,12 @@ $work = Join-Path $PSScriptRoot "Artifacts/filter-consumer/$Rid/$([guid]::NewGui
 $cache = New-Item -ItemType Directory -Path "$PSScriptRoot/Artifacts/nuget/$([IO.Path]::GetRandomFileName())"
 
 $scenarios = @('net8.0', 'modern', 'legacy', 'aot')
-if ($IsWindows -or $Rid -eq 'linux-x64') { $scenarios += 'net472' }
-if ($Rid -eq 'win-x64') { $scenarios += @('net461', 'net461-rid', 'net462') }
+if ($IsWindows) {
+  $scenarios += 'net462', 'net481'
+  if ($Rid -eq 'win-x64') { $scenarios += 'net472', 'net48', 'net462-rid', 'net481-rid' }
+} elseif ($Rid -eq 'linux-x64') {
+  $scenarios += 'net462', 'net472'
+}
 
 $saved = $env:HDF5_NATIVE_PATH
 try {

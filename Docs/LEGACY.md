@@ -8,14 +8,14 @@ The legacy target supports [scalar and array UTF-8 transfers](STRINGS.md) with m
 
 Use an SDK-style project with PackageReference. Both `HDF.PInvoke` and `HDF.PInvoke.Filters` support application targets starting at .NET Framework 4.6.1 (`net461`). NuGet selects the `netstandard2.0` assembly from each package. For new projects, [Microsoft recommends targeting 4.7.2 or later](https://learn.microsoft.com/en-us/dotnet/standard/net-standard) when consuming .NET Standard 2.0 libraries.
 
-Windows x64 package consumers target `net461`, `net462` and `net472`. The full Framework integration suite targets `net462` and `net472`. These tests run on the installed .NET Framework 4.8 family runtime. They verify compatibility with projects targeting 4.6.1 but do not establish that the original 4.6.1 runtime can run those projects.
+The [validation matrix](#framework-validation-matrix) starts at `net462`. Both packages retain `net461` deployment support without a separate 4.6.1 test run.
 
 For native ARM64 execution, use an ARM64 platform target with the .NET Framework 4.8.1 runtime. An AnyCPU executable without an ARM64 preference in its application manifest normally runs under x64 emulation on Windows ARM64 and needs the x64 native libraries. For x64, use the following project and publish with the matching runtime identifier. Replace `PACKAGE_VERSION` with the complete version of the package you downloaded.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net461</TargetFramework>
+    <TargetFramework>net462</TargetFramework>
     <OutputType>Exe</OutputType>
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
@@ -130,11 +130,9 @@ Public forwarding method
      -> invoke the native function with the declared marshalling rules
 ```
 
-The generator calls exports directly through a cached function pointer when their parameters and result are integers, floating-point values, pointers or enums declared in the same class and source file. It pins supported `ref` and `out` arguments for the duration of the call. Enums declared elsewhere, structures, strings, arrays and callbacks use a typed delegate with `UnmanagedFunctionPointer` metadata. Each forwarder stores its resolved address or delegate in a static field of the binding class. A failed symbol lookup leaves the field empty so the caller can correct the native configuration and retry.
+The generator calls exports directly through a cached function pointer when their parameters and result are integers, floating-point values, pointers or enums declared in the same class and source file. It pins supported `ref` and `out` arguments for the duration of the call. Enums declared elsewhere, structures, strings, arrays and callbacks use a typed delegate with `UnmanagedFunctionPointer` metadata. Each forwarder stores its resolved address or delegate in a static field of the binding class.
 
-The cache uses `LazyInitializer.EnsureInitialized`. A successful lookup is retained; an exception during lookup leaves the cache empty. This allows a failed direct initialization call such as `H5.open()` to be retried after correcting a missing native directory. `H5DLLImporter` also has an explicit static constructor to avoid eager global initialization.
-
-This is not a general recovery guarantee after any failed HDF5 use. If loading fails inside another type's static initializer, the CLR can retain that type-initialization failure. Configure deployment before accessing HDF5 types or globals, and use a fresh process when testing initialization failures.
+API classes defer loading until the first native call or predefined identifier lookup. `LazyInitializer.EnsureInitialized` caches delegates and the global accessor only after successful initialization. If the library is missing, correct the directory with `NativeDependencies.Configure(...)` and retry the operation that failed, whether it was direct initialization (`H5.open()`), a typed call (`H5F.is_accessible(...)`) or a property read (`H5T.NATIVE_INT`). Once the core has loaded, its directory cannot be changed.
 
 ## Native handles, globals and initialization
 
@@ -147,6 +145,8 @@ The loader first determines the process RID and applies the directory-selection 
 Disabling native automatic shutdown needs special ordering. Even the version query initializes HDF5, so `H5.dont_atexit()` must ask the loader to invoke the native opt-out before performing that query. Normal calls initialize through the regular load-and-validate path. Native handles remain loaded for process lifetime because cached delegates and exported addresses depend on them. `H5.close()` shuts down HDF5 state; it does not unload the operating-system library handle.
 
 The loader lock makes configuration and first loading consistent. It does not make arbitrary HDF5 calls thread-safe. Applications must still serialize all calls to the supplied native build, including calls made through different wrapper instances or managed load contexts.
+
+The .NET Standard binding cannot detect collectible assemblies, even when hosted by modern .NET. Keep persistent callbacks and the binding that registers them in a non-collectible context. Before unloading a plugin, unregister its callbacks, close its HDF5 objects and wait for pending operations to finish. A managed delegate root inside an unloading context cannot protect a function pointer held by native code.
 
 ## ABI and marshalling bridges
 
@@ -230,18 +230,29 @@ Validation covers distinct failure classes:
 | --- | --- |
 | [Generator regression checks](../Tests/BindingGenerator.Tests) | Preserve marshalling contracts and metadata; validate source diagnostics, cancellation, input removal, stable output names and incremental caching |
 | Shared integration suite with `HdfLegacy=true` | Exercise the actual .NET Standard assembly against native HDF5, including metadata-cache conversions, UTF-8 strings and callback lifetimes |
-| Windows x64 net462 and net472 execution | Exercise legacy CLR marshalling on the installed .NET Framework 4.8 runtime |
+| Windows x64 Framework integration tests | Exercise legacy CLR marshalling on the installed .NET Framework 4.8.1 runtime |
 | Header-derived ABI and export checks | Compare native structure sizes/offsets with the layouts actually used by bridges, and verify imported symbols through legacy metadata |
-| Separate-process loader scenarios | Check first-use ordering, path failures, retry of direct initialization, version rejection, globals, load contexts and shutdown behavior |
-| Windows x64 package consumers (`net461`, `net462`, `net472`) | Verify direct and transitive references, native deployment with and without a RID, dataset and attribute I/O, UTF-8, callbacks, Deflate, SZIP and both add-on filters |
+| Separate-process loader scenarios | Check first-use ordering, path failures, recovery after failed direct initialization, typed calls and predefined identifier lookups, version rejection, globals, load contexts and shutdown behavior |
+| Windows package consumers | Verify direct and transitive references, native deployment with and without a RID, dataset and attribute I/O, UTF-8, callbacks, Deflate, SZIP and both add-on filters |
 
-The [legacy test script](../Build/testLegacy.ps1) first runs the generator regression suite, then runs the shared integration suite against `netstandard2.0`, adds net462 and net472 runs on Windows x64, and checks loader behavior in separate processes. `-SkipAbi` is available only for local reuse of previously validated native binaries. The native upstream suite validates HDF5 itself; it does not replace tests of managed signatures and marshalling.
+The [legacy test script](../Build/testLegacy.ps1) first runs the generator regression suite, then runs the shared integration suite against `netstandard2.0`, runs all four Framework targets on Windows x64, and checks loader behavior in separate processes. `-SkipAbi` is available only for local reuse of previously validated native binaries. The native upstream suite validates HDF5 itself; it does not replace tests of managed signatures and marshalling.
 
 CI tests the legacy assembly on every supported native RID. Unix CI legacy tests execute on modern .NET hosts; standalone Mono is checked separately as described below, and Unity compatibility is not established. Clean consumers explicitly force the .NET Standard asset where NuGet would otherwise prefer the modern asset, then verify which implementation was loaded. See [ADVANCED.md](ADVANCED.md#validation-and-ci) for the shared native suite and package-validation process.
 
+### Framework validation matrix
+
+| Host | Integration suite | Core package | Filters package |
+| --- | --- | --- | --- |
+| Windows x64 | `net462`, `net472`, `net48`, `net481` | All deployment modes on `net462` and `net481`, plus `net472` and `net48` without a RID | All four without a RID, plus `net462` and `net481` with a RID |
+| Windows ARM64 | .NET Standard bindings on modern .NET | All deployment modes on `net462` and `net481` | `net462` and `net481` without a RID |
+| Linux x64, distribution Mono | `net462`, `net472` | Both without a RID | Both without a RID |
+| Linux x64, Mono 6.12 container | `net462`, `net472` | — | — |
+
+The four core deployment modes cover an explicit runtime identifier (RID), no RID, SDK defaults and an explicit platform target without a RID. Windows builds use each target's reference assemblies and execute on .NET Framework 4.8.1. This checks compilation, package asset selection and execution on the installed runtime. It does not verify execution on older CLR installations.
+
 ## Standalone Mono validation
 
-The legacy assembly is validated on Linux x64 Mono, both locally under WSL and by the `mono` CI job, which uses the Ubuntu 24.04 distribution package. This exercises Mono's native marshaller, including UTF-8 strings, callbacks, ABI bridges and exported globals. It does not establish compatibility with Unity's Mono fork, Editor lifecycle, IL2CPP, mobile platforms or other Mono versions. The other GitHub jobs use modern .NET hosts for Unix legacy tests.
+The legacy assembly is validated on Linux x64 Mono, both locally under WSL and by the Linux x64 CI job, which runs the same suite on the Ubuntu 24.04 distribution package and a pinned Mono 6.12.0.182 container. This exercises Mono's native marshaller, including UTF-8 strings, callbacks, ABI bridges and exported globals. It does not establish compatibility with Unity's Mono fork, Editor lifecycle, IL2CPP, mobile platforms or other Mono versions. The other GitHub jobs use modern .NET hosts for Unix legacy tests.
 
 Install `mono-devel` from the Linux distribution's package repository. Build or stage the Linux x64 native libraries, and extract the `Microsoft.TestPlatform` NuGet package (validated with version 18.10.1) into a local tools directory. The runner must be its `net462` version: running tests through `dotnet test` would exercise CoreCLR rather than Mono.
 
@@ -251,4 +262,6 @@ From Windows with Mono installed in the default WSL distribution, run:
 ./Build/testMono.ps1 -Wsl -TestPlatformDirectory C:/Tools/Microsoft.TestPlatform
 ```
 
-On Linux with the repository's required .NET SDK, PowerShell and Mono installed, omit `-Wsl`. The script builds the net472 integration tests against the netstandard2.0 wrapper, invokes VSTest explicitly under Mono, and writes `Build/Artifacts/tests/linux-x64-mono/mono.trx`. `-SkipBuild` reuses an already-built test assembly. Run the package consumer separately when validating NuGet deployment; this script validates the project build against staged native libraries.
+On Linux with the repository's required .NET SDK, PowerShell and Mono installed, omit `-Wsl`. The script builds `net462` and `net472` integration tests against the `netstandard2.0` wrapper and invokes VSTest under Mono. It writes one TRX file per target in `Build/Artifacts/tests/linux-x64-mono/`. `-SkipBuild` reuses both test assemblies. Run the package consumer separately when validating NuGet deployment. This script validates the project build against staged native libraries.
+
+To repeat the same suite on Mono 6.12, run `./Build/testMonoContainer.ps1 -TestPlatformDirectory /path/to/testplatform` from Linux x64 after `testMono.ps1`. Docker pulls the pinned image and runs it without network access, with the test assemblies, test platform and native libraries mounted read-only. The container writes a separate TRX file for each target under `Build/Artifacts/tests/linux-x64-mono/6.12/`.

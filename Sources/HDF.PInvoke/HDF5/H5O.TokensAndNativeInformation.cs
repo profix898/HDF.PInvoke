@@ -8,11 +8,11 @@ namespace HDF.PInvoke
     public unsafe sealed partial class H5O
     {
         /// <summary>Sets or removes an object's UTF-8 comment; attributes are preferable for new application metadata.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oset_comment", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oset_comment", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int set_comment(long objectId, string? comment);
 
         /// <summary>Sets or removes a named object's UTF-8 comment; pass null to remove it.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oset_comment_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oset_comment_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int set_comment_by_name(long location, string name, string? comment, long access = H5P.DEFAULT);
 
         /// <summary>Requests identity, object type and hard-link count.</summary>
@@ -68,7 +68,7 @@ namespace HDF.PInvoke
         public static partial int token_to_str(long location, ref token_t token, out IntPtr text);
 
         /// <summary>Decodes a token string using the owning connector.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Otoken_from_str", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Otoken_from_str", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int token_from_str(long location, string text, out token_t token);
 
         /// <summary>Gets native-format header and metadata storage information selected by NATIVE_INFO flags.</summary>
@@ -76,11 +76,11 @@ namespace HDF.PInvoke
         public static partial int get_native_info(long location, out native_info_t information, uint fields);
 
         /// <summary>Gets native-format storage information for a named object.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oget_native_info_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oget_native_info_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int get_native_info_by_name(long location, string name, out native_info_t information, uint fields, long access = H5P.DEFAULT);
 
         /// <summary>Gets native-format storage information for an indexed object.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oget_native_info_by_idx", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oget_native_info_by_idx", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int get_native_info_by_idx(long location, string group, H5.index_t index, H5.iter_order_t order, ulong position, out native_info_t information, uint fields, long access = H5P.DEFAULT);
 
     }

@@ -21,12 +21,20 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
     <!-- Use the same absolute-path OS loader as the legacy core without exposing its handles. -->
-    <Compile Include="../../Sources/HDF.PInvoke/Interop/Legacy/LegacyNativeLibrary.cs;../../Sources/HDF.PInvoke/Interop/Legacy/UTF8Marshaler.cs" Link="Interop/%(Filename)%(Extension)" />
+    <Compile Include="../../Sources/HDF.PInvoke/Interop/Legacy/LegacyNativeLibrary.cs;../../Sources/HDF.PInvoke/Interop/Legacy/UTF8Marshaler.cs;../../Sources/HDF.PInvoke/StrictUtf8.cs" Link="Interop/%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="TrackPluginInputs" BeforeTargets="_CalculateInputsOutputsForPack">
     <WriteLinesToFile File="$(IntermediateOutputPath)plugin-inputs.txt" Lines="$(RequiredNativeRids);@(Plugin)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <NuGetPackInput Include="$(IntermediateOutputPath)plugin-inputs.txt" />
+    </ItemGroup>
+  </Target>
+  <!-- Pack normally converts project references into minimum versions. The plugins ship with a specific core build. -->
+  <Target Name="PinCorePackageVersion" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" Condition="'%(_ProjectReferencesWithVersions.Filename)' == 'HDF.PInvoke'">
+        <ProjectVersion>[$(PackageVersion)]</ProjectVersion>
+      </_ProjectReferencesWithVersions>
     </ItemGroup>
   </Target>
 </Project>

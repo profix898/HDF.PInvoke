@@ -27,9 +27,14 @@ namespace HDF.PInvoke
             try
             {
                 var rank = H5S.get_simple_extent_ndims(space);
-                if (rank < 0 || rank > 32 || axis >= (uint)rank)
+                if (rank < 0)
                 {
                     return -1;
+                }
+
+                if (rank > H5S.MAX_RANK || axis >= (uint)rank)
+                {
+                    return ErrorScope.Fail("The axis is outside the dataset rank.");
                 }
 
                 Span<ulong> dimensions = stackalloc ulong[rank];
@@ -54,7 +59,7 @@ namespace HDF.PInvoke
             }
             finally
             {
-                H5S.close(space);
+                using (ErrorScope.Preserve()) H5S.close(space);
             }
 
             fixed (T* ptr = buffer)
@@ -122,7 +127,7 @@ namespace HDF.PInvoke
             }
             finally
             {
-                H5D.close(dataset);
+                using (ErrorScope.Preserve()) H5D.close(dataset);
             }
         }
 
@@ -177,7 +182,7 @@ namespace HDF.PInvoke
             }
             finally
             {
-                H5A.close(attribute);
+                using (ErrorScope.Preserve()) H5A.close(attribute);
             }
         }
 
@@ -318,7 +323,7 @@ namespace HDF.PInvoke
             }
             finally
             {
-                closeResult = H5D.close(dataset);
+                using (ErrorScope.Preserve()) closeResult = H5D.close(dataset);
             }
 
             return closeResult < 0 ? closeResult : result;
@@ -423,7 +428,7 @@ namespace HDF.PInvoke
                 }
                 finally
                 {
-                    H5T.close(child);
+                    using (ErrorScope.Preserve()) H5T.close(child);
                 }
             }
 

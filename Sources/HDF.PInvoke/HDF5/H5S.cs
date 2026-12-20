@@ -28,14 +28,6 @@ namespace HDF.PInvoke
         /// <summary>Creates a stateless H5S instance for compatibility. Call the API directly through <see cref="H5S"/>.</summary>
         public H5S() { }
 
-        /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5S()
-        {
-            H5.open();
-        }
-
         // Define atomic datatypes
         /// <summary>
         /// Uses the complete file dataspace or its corresponding memory selection, as defined by the calling I/O operation.
@@ -46,6 +38,8 @@ namespace HDF.PInvoke
         public const int BLOCK = 1;
 
         /// <summary>Uses the file selection configured on the dataset transfer property list.</summary>
+        /// <remarks>First call <c>H5P.set_dataset_io_hyperslab_selection</c> on a non-default transfer list.
+        /// Passing an unset selection to native pointer overloads can terminate the process.</remarks>
         public const int PLIST = 2;
 
         /// <summary>
@@ -266,6 +260,7 @@ namespace HDF.PInvoke
         /// object handle.
         /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_s.html
         /// </summary>
+        /// <remarks>HDF5 receives no buffer length and reads past the end of truncated data. Pass only complete data from a trusted source.</remarks>
         /// <param name="buf">Buffer for the data space object to be decoded.</param>
         /// <returns>Returns an object ID(non-negative) if successful;
         /// otherwise returns a negative value.</returns>

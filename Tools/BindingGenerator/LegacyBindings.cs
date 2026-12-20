@@ -138,8 +138,9 @@ sealed class LegacyBindings : CSharpSyntaxRewriter
     /// </summary>
     private static IEnumerable<MemberDeclarationSyntax> CreateCache(string name, string delegateType, string library, string entryPoint)
     {
-        yield return SyntaxFactory.ParseMemberDeclaration($"private static {delegateType} {name}Value;")!;
-        yield return SyntaxFactory.ParseMemberDeclaration($"private static {delegateType} {name} => System.Threading.LazyInitializer.EnsureInitialized(ref {name}Value, () => NativeDependencies.GetFunction<{delegateType}>({library}, {entryPoint}));")!;
+        // The .NET Standard reference assembly lacks the non-null return annotation on EnsureInitialized.
+        yield return SyntaxFactory.ParseMemberDeclaration($"private static {delegateType}? {name}Value;")!;
+        yield return SyntaxFactory.ParseMemberDeclaration($"private static {delegateType} {name} => System.Threading.LazyInitializer.EnsureInitialized(ref {name}Value, () => NativeDependencies.GetFunction<{delegateType}>({library}, {entryPoint}))!;")!;
     }
 
     /// <summary>
@@ -321,6 +322,7 @@ sealed class LegacyBindings : CSharpSyntaxRewriter
 
             var hasStringParameter = method.ParameterList.Parameters.Any(p => IsStringType(p.Type));
             var hasUtf8StringMarshalling = false;
+            var marshalCookie = "";
 
             if (named.TryGetValue("StringMarshalling", out var stringMarshalling))
             {
@@ -333,9 +335,21 @@ sealed class LegacyBindings : CSharpSyntaxRewriter
                 named.Remove("StringMarshalling");
             }
 
+            if (named.TryGetValue("StringMarshallingCustomType", out var customType))
+            {
+                if (customType != "typeof(StrictUtf8Marshaller)" || hasUtf8StringMarshalling)
+                {
+                    throw new BindingGenerationException("Unsupported StringMarshallingCustomType; use typeof(StrictUtf8Marshaller) alone.", method.GetLocation());
+                }
+
+                hasUtf8StringMarshalling = true;
+                marshalCookie = ", MarshalCookie = \"strict\"";
+                named.Remove("StringMarshallingCustomType");
+            }
+
             if (hasStringParameter && !hasUtf8StringMarshalling)
             {
-                throw new BindingGenerationException("String parameters in LibraryImport require StringMarshalling = StringMarshalling.Utf8.", method.GetLocation());
+                throw new BindingGenerationException("String parameters in LibraryImport require StringMarshallingCustomType = typeof(StrictUtf8Marshaller) or StringMarshalling = StringMarshalling.Utf8.", method.GetLocation());
             }
 
             // Reject new import options until their delegate-marshalling equivalents are understood.
@@ -370,7 +384,7 @@ sealed class LegacyBindings : CSharpSyntaxRewriter
             var utf8Attribute = SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList(
                 SyntaxFactory.Attribute(
                     SyntaxFactory.ParseName("MarshalAs"),
-                    SyntaxFactory.ParseAttributeArgumentList("(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(UTF8Marshaler))"))));
+                    SyntaxFactory.ParseAttributeArgumentList($"(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(UTF8Marshaler){marshalCookie})"))));
 
             // Delegate parameter attributes retain marshalling semantics and attach UTF8Marshaler to owned forward-call strings.
             var parameters = method.ParameterList.WithParameters(SyntaxFactory.SeparatedList(

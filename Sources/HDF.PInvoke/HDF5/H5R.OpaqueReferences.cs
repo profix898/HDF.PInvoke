@@ -17,15 +17,15 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Creates an owning object reference; release it with H5R.destroy.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rcreate_object", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rcreate_object", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int create_object(long location, string name, long access, out ref_t reference);
 
         /// <summary>Creates an owning reference to a dataset selection; release it with H5R.destroy.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rcreate_region", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rcreate_region", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int create_region(long location, string name, long space, long access, out ref_t reference);
 
         /// <summary>Creates an owning attribute reference; release it with H5R.destroy.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rcreate_attr", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rcreate_attr", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int create_attr(long location, string name, string attribute, long access, out ref_t reference);
 
         /// <summary>Releases resources owned by a reference. Do not use shallow copies after destruction.</summary>

@@ -142,7 +142,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Imports the native information getter using opaque output storage.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oget_info_by_name3", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oget_info_by_name3", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial int get_info_by_name3_native(long location, string name, IntPtr information, uint fields, long access);
 
         /// <summary>Gets current object information, normalizing Windows and Unix native layouts; only requested fields are populated.</summary>
@@ -161,7 +161,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Imports the native information getter using opaque output storage.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oget_info_by_idx3", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Oget_info_by_idx3", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial int get_info_by_idx3_native(long location, string group, H5.index_t index, H5.iter_order_t order, ulong position, IntPtr information, uint fields, long access);
 
         /// <summary>Synchronously visits objects with current information; callback and state must remain valid until this call returns.</summary>
@@ -193,7 +193,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Imports object traversal with a pointer-sized native callback.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Ovisit_by_name3", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Ovisit_by_name3", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial int visit_by_name3_native(long location, string name, H5.index_t index, H5.iter_order_t order, IntPtr callback, IntPtr state, uint fields, long access);
 
     }

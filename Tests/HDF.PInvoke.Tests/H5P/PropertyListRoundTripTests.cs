@@ -11,6 +11,35 @@ namespace UnitTests
     [TestCategory("H5P")]
     public unsafe class PropertyListRoundTripTests
     {
+        /// <summary>Chunk dimensions persist on disk while cache parameters follow the list used to reopen the dataset.</summary>
+        [TestMethod]
+        public void ReopenedDatasetUsesAccessCacheAndStoredChunkShape()
+        {
+            using var f = new TestFile();
+            long create = f.List(H5P.DATASET_CREATE);
+            Check(H5P.set_chunk(create, 2, new ulong[] { 2, 4 }));
+            f.Create(H5T.NATIVE_INT, f.Space(6, 8), create);
+            f.Reopen();
+
+            long access = f.List(H5P.DATASET_ACCESS);
+            Check(H5P.set_chunk_cache(access, (IntPtr)101, (IntPtr)32768, 0.25));
+            long dataset = f.Own(H5D.open(f.Id, "data", access), H5D.close);
+            long effective = f.Own(H5D.get_access_plist(dataset), H5P.close);
+            long stored = f.Own(H5D.get_create_plist(dataset), H5P.close);
+            IntPtr slots = default, bytes = default;
+            double weight = 0;
+            Check(H5P.get_chunk_cache(effective, ref slots, ref bytes, ref weight));
+            Assert.AreEqual((IntPtr)101, slots);
+            Assert.AreEqual((IntPtr)32768, bytes);
+            Assert.AreEqual(0.25, weight);
+
+            ulong[] shape = [0, 0, 77];
+            Assert.AreEqual(2, H5P.get_chunk(stored, 2, shape));
+            CollectionAssert.AreEqual(new ulong[] { 2, 4, 77 }, shape);
+            Assert.IsTrue(H5P.get_chunk_cache(stored, ref slots, ref bytes, ref weight) < 0);
+            Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
+        }
+
         /// <summary>Reads a property into a caller-provided value of the native width.</summary>
         private delegate int Getter<T>(long list, ref T value);
 

@@ -16,7 +16,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Decodes each non-null pointer using the strict UTF-8 decoder.</summary>
-        private static string?[] Decode(IntPtr[] pointers, int count)
+        private static string?[] Decode(IntPtr* pointers, int count)
         {
             var result = new string?[count];
             for (int i = 0; i < count; i++)

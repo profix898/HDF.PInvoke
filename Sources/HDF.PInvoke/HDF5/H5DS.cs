@@ -10,12 +10,6 @@ namespace HDF.PInvoke
         /// <summary>Creates a stateless H5DS instance for compatibility. Call the API directly through <see cref="H5DS"/>.</summary>
         public H5DS() { }
 
-        /// <summary>Initializes native HDF5 before the first operation.</summary>
-        static H5DS()
-        {
-            H5.open();
-        }
-
         /// <summary>Receives a dataset, dimension, borrowed scale identifier and caller state.</summary>
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         public delegate int iterate_t(long dataset, uint dimension, long scale, IntPtr state);
@@ -41,7 +35,7 @@ namespace HDF.PInvoke
         public static partial int detach_scale(long dataset, long scale, uint dimension);
 
         /// <summary>Marks a dataset as a dimension scale with the supplied UTF-8 name.</summary>
-        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5DSset_scale", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5DSset_scale", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int set_scale(long scale, string? name);
 
         /// <summary>Gets the number of scales attached to a dimension, or a negative value on error.</summary>
@@ -49,7 +43,7 @@ namespace HDF.PInvoke
         public static partial int get_num_scales(long dataset, uint dimension);
 
         /// <summary>Sets a dimension's UTF-8 label.</summary>
-        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5DSset_label", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5DSset_label", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int set_label(long dataset, uint dimension, string label);
 
         /// <summary>Gets a label's UTF-8 length excluding its terminator; a null buffer queries length.</summary>

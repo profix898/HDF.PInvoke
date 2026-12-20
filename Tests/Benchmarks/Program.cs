@@ -78,7 +78,10 @@ internal static class Program
         {
             using var suite = new Workloads(path, (name, prepare, operation, verify) =>
             {
-                if (Environment.GetEnvironmentVariable("HDF_BENCH_INVESTIGATION") == "1"
+                var focus = Environment.GetEnvironmentVariable("HDF_BENCH_INVESTIGATION");
+                if (focus == "strings" && (name.StartsWith("utf8.fixed", StringComparison.Ordinal) ||
+                    name.Contains(".direct.") || name.EndsWith(".direct", StringComparison.Ordinal))) return;
+                if (focus == "1"
                     && !(name.StartsWith("metadata.", StringComparison.Ordinal) || name.StartsWith("utf8.variable128", StringComparison.Ordinal))) return;
 
                 // Warm the actual call path and choose a batch large enough to amortize the clock.

@@ -66,6 +66,8 @@ namespace UnitTests
             Assert.IsFalse(locked);
 
             const string endpoint = "https://s3.example.org";
+            Assert.ThrowsExactly<EncoderFallbackException>(() => H5P.set_fapl_ros3_endpoint(access, "bad\ud800"));
+            Assert.ThrowsExactly<EncoderFallbackException>(() => H5P.set_fapl_ros3_token(access, "bad\ud800"));
             Check(H5P.set_fapl_ros3_endpoint(access, endpoint));
             var buffer = new byte[64];
             Check(H5P.get_fapl_ros3_endpoint(access, buffer));

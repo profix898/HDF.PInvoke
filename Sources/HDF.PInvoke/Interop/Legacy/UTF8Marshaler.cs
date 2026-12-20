@@ -4,7 +4,6 @@ using System.Text;
 
 namespace HDF.PInvoke
 {
-    // Forward calls own their temporary buffers; callback parameters borrow native memory.
     /// <summary>
     /// Marshals NUL-terminated UTF-8 strings with explicit owned-input and borrowed-callback lifetimes.
     /// </summary>
@@ -14,6 +13,11 @@ namespace HDF.PInvoke
         /// Allocates and releases temporary UTF-8 buffers for managed-to-native input strings.
         /// </summary>
         private static readonly UTF8Marshaler Owned = new UTF8Marshaler(false);
+
+        /// <summary>
+        /// Allocates input buffers like <see cref="Owned"/> but rejects embedded NULs and malformed UTF-16.
+        /// </summary>
+        private static readonly UTF8Marshaler Strict = new UTF8Marshaler(false, true);
 
         /// <summary>
         /// Decodes callback strings without freeing memory owned by HDF5.
@@ -26,17 +30,24 @@ namespace HDF.PInvoke
         private readonly bool borrowed;
 
         /// <summary>
-        /// Selects whether native cleanup owns the marshalled buffer.
+        /// Rejects text that cannot be represented exactly.
         /// </summary>
-        private UTF8Marshaler(bool borrowed)
+        private readonly bool strict;
+
+        /// <summary>
+        /// Selects whether native cleanup owns the marshalled buffer and whether input must convert exactly.
+        /// </summary>
+        private UTF8Marshaler(bool borrowed, bool strict = false)
         {
             this.borrowed = borrowed;
+            this.strict = strict;
         }
 
         /// <summary>
-        /// Selects the borrowed marshaler for callback cookies and the owned marshaler otherwise.
+        /// Selects the borrowed marshaler for callbacks, the strict marshaler for HDF5 input strings and the owned marshaler otherwise.
         /// </summary>
-        public static ICustomMarshaler GetInstance(string cookie) => cookie == "borrowed" ? Borrowed : Owned;
+        public static ICustomMarshaler GetInstance(string cookie) =>
+            cookie == "borrowed" ? Borrowed : cookie == "strict" ? Strict : Owned;
 
         /// <summary>
         /// Leaves managed strings to the garbage collector because no managed cleanup is required.
@@ -76,14 +87,23 @@ namespace HDF.PInvoke
                 throw new MarshalDirectiveException("Expected a UTF-8 string.");
             }
 
-            var length = Encoding.UTF8.GetByteCount(text);
+            if (strict)
+            {
+                StrictUtf8.RejectNul(text);
+            }
+
+            var encoding = strict ? StrictUtf8.Encoding : Encoding.UTF8;
+            var length = encoding.GetByteCount(text);
             var buffer = Marshal.AllocHGlobal(checked(length + 1));
 
             try
             {
                 // Encode directly into native memory without a temporary string or byte array.
                 fixed (char* characters = text)
-                    Encoding.UTF8.GetBytes(characters, text.Length, (byte*)buffer, length);
+                {
+                    encoding.GetBytes(characters, text.Length, (byte*)buffer, length);
+                }
+
                 Marshal.WriteByte(buffer, length, 0);
 
                 return buffer;

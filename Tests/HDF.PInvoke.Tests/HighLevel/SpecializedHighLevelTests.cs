@@ -11,6 +11,41 @@ namespace UnitTests
     [TestCategory("HighLevel")]
     public unsafe class SpecializedHighLevelTests
     {
+        /// <summary>Invalid palette references must leave the output untouched and release temporary handles.</summary>
+        [TestMethod]
+        [DataRow("missing")]
+        [DataRow("dangling")]
+        [DataRow("group")]
+        [DataRow("rank")]
+        [DataRow("text")]
+        public void InvalidPaletteIsRejected(string scenario)
+        {
+            using var f = new TestFile();
+            long image = f.Create(H5T.NATIVE_UCHAR, f.Space(1, 1));
+            if (scenario != "missing")
+            {
+                if (scenario == "group")
+                    f.Own(H5G.create(f.Id, "palette"), H5G.close);
+                else
+                    f.Create(scenario == "text" ? H5T.C_S1 : H5T.NATIVE_UCHAR,
+                        scenario == "rank" ? f.Space(3) : f.Space(1, 3), name: "palette");
+
+                long attribute = f.Own(H5A.create(image, "PALETTE", H5T.STD_REF_OBJ, f.Space(1)), H5A.close);
+                ulong reference = 0;
+                if (scenario != "dangling")
+                    TestFile.Check(H5R.create((IntPtr)(&reference), f.Id, "palette", H5R.type_t.OBJECT, -1));
+                TestFile.Check(H5A.write(attribute, H5T.STD_REF_OBJ, (IntPtr)(&reference)));
+            }
+
+            var before = H5F.get_obj_count(f.Id, H5F.OBJ_ALL);
+            byte[] data = [1, 2, 3];
+            fixed (byte* pointer = data)
+                Assert.IsTrue(H5IM.get_palette(f.Id, "data", 0, (IntPtr)pointer) < 0);
+            Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
+            Assert.AreEqual(before, H5F.get_obj_count(f.Id, H5F.OBJ_ALL));
+            CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, data);
+        }
+
         /// <summary>Matches the native variable-length sequence memory representation.</summary>
         [StructLayout(LayoutKind.Sequential)]
         private struct VariablePacket
@@ -167,6 +202,7 @@ namespace UnitTests
 
                 Assert.IsTrue(H5IM.link_palette(file, "indexed", "bad_palette") >= 0);
                 Assert.IsTrue(H5IM.get_palette_info(file, "indexed", 1, (IntPtr)dimensions) < 0);
+                Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
                 Assert.IsTrue(H5IM.get_palette_info(file, "indexed", 0, (IntPtr)dimensions) >= 0);
                 Assert.AreEqual(2UL, dimensions[0]);
                 Assert.AreEqual(3UL, dimensions[1]);

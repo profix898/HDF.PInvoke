@@ -16,9 +16,9 @@ if ($RequiredRids.Count -lt 2) {
   throw 'At least two staged runtimes are needed for selection testing.'
 }
 
-for ($iteration = 0; $iteration -lt 2; $iteration++) {
-  & "$PSScriptRoot/pack.ps1" -RequiredRids @($RequiredRids[0])
-  & "$PSScriptRoot/pack.ps1" -RequiredRids $RequiredRids
-}
+# Exercise both shrinking and expanding the RID set. Leave the final pair ready for consumers.
+& "$PSScriptRoot/pack.ps1" -RequiredRids $RequiredRids
+& "$PSScriptRoot/pack.ps1" -RequiredRids @($RequiredRids[0])
+& "$PSScriptRoot/pack.ps1" -RequiredRids $RequiredRids
 
 Write-Information 'PASS: changing RID selection regenerates the archive without stale native assets' -InformationAction Continue

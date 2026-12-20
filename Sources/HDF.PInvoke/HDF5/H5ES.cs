@@ -11,12 +11,6 @@ namespace HDF.PInvoke
         /// <summary>Creates a stateless H5ES instance for compatibility. Call the API directly through <see cref="H5ES"/>.</summary>
         public H5ES() { }
 
-        /// <summary>Initializes native HDF5 before using event sets.</summary>
-        static H5ES()
-        {
-            H5.open();
-        }
-
         /// <summary>Requests synchronous execution without tracking an event.</summary>
         public const long NONE = 0;
 

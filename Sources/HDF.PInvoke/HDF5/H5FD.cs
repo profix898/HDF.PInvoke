@@ -258,14 +258,6 @@ namespace HDF.PInvoke
         private static partial int driver_query_native(long driver, IntPtr flags);
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5FD()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Define enum for the source of file image callbacks
         /// </summary>
         public enum file_image_op_t

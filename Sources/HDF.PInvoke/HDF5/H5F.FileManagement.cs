@@ -24,11 +24,11 @@ namespace HDF.PInvoke
 
         /// <summary>Tests whether a UTF-8 filename is accessible through the configured file driver.</summary>
         /// <remarks>Returns positive if accessible, zero if not, or negative on error.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fis_accessible", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fis_accessible", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int is_accessible(string filename, long access = H5P.DEFAULT);
 
         /// <summary>Deletes an HDF5 file through the configured driver after all handles have been closed.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fdelete", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fdelete", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int delete(string filename, long access = H5P.DEFAULT);
 
         /// <summary>Retrieves the file's end-of-allocation address.</summary>

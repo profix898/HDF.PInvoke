@@ -28,14 +28,6 @@ namespace HDF.PInvoke
         public H5PL() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5PL()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Identifies the category of a dynamically loaded HDF5 plugin.
         /// </summary>
         public enum type_t
@@ -93,7 +85,7 @@ namespace HDF.PInvoke
         /// <param name="plugin_path">The plugin path</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5PLappend", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5PLappend", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t append(string plugin_path);
 
         /// <summary>
@@ -149,7 +141,7 @@ namespace HDF.PInvoke
         /// <param name="index">Index</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5PLinsert", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5PLinsert", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t insert(string plugin_path, uint32_t index);
 
         /// <summary>
@@ -159,7 +151,7 @@ namespace HDF.PInvoke
         /// <param name="plugin_path">The plugin path</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5PLprepend", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5PLprepend", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t prepend(string plugin_path);
 
         /// <summary>
@@ -180,7 +172,7 @@ namespace HDF.PInvoke
         /// <param name="index">Index</param>
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5PLreplace", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5PLreplace", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t replace(string plugin_path, uint32_t index);
 
         /// <summary>

@@ -16,6 +16,198 @@ namespace UnitTests
         private static long Create(TestFile file, bool attribute, long type, long space) =>
             attribute ? file.Own(H5A.create(file.Id, "words", type, space), H5A.close) : file.Create(type, space);
 
+#if NET8_0_OR_GREATER && !HDF_LEGACY
+        /// <summary>Visitor failures must unwind both pooled storage and native allocations before a retry.</summary>
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void PooledVisitorFailureIsRecoverable(bool attribute)
+        {
+            using var f = new TestFile();
+            var words = new string[257];
+            Array.Fill(words, "Grüße 東京");
+            long type = f.Own(H5T.create_variable_utf8_string(), H5T.close);
+            long id = Create(f, attribute, type, f.Space((ulong)words.Length));
+            Check(attribute ? H5A.write_utf8_strings(id, words) : H5D.write_utf8_strings(id, words));
+
+            int calls = 0;
+            void Visit(long index, ReadOnlySpan<byte> text, bool missing)
+            {
+                calls++;
+                if (index == 129) throw new OperationCanceledException();
+            }
+
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                calls = 0;
+                Assert.ThrowsExactly<OperationCanceledException>(() =>
+                    attribute ? H5A.read_utf8_strings(id, Visit) : H5D.read_utf8_strings(id, Visit));
+                Assert.AreEqual(130, calls);
+                Check(attribute ? H5A.read_utf8_strings(id, out var actual) : H5D.read_utf8_strings(id, out actual));
+                CollectionAssert.AreEqual(words, actual);
+            }
+        }
+#endif
+
+        /// <summary>Reject the first, middle or final native allocation and retry on the same transfer list.</summary>
+        [TestMethod]
+        [DataRow(1)]
+        [DataRow(65)]
+        [DataRow(129)]
+        public void AllocationFailurePreservesDiagnosticsAndAllowsRetry(int failAt)
+        {
+            using var f = new TestFile();
+            const int count = 129;
+            long type = f.Own(H5T.create_variable_utf8_string(), H5T.close);
+            long space = f.Space(count);
+            long dataset = f.Create(type, space);
+            var expected = new string[count];
+            for (int i = 0; i < count; i++) expected[i] = "東京" + i;
+            Check(H5D.write_utf8_strings(dataset, expected));
+
+            // Own every block independently. HDF5 may leave incomplete output slots after a failure.
+            long transfer = f.List(H5P.DATASET_XFER);
+            var blocks = new IntPtr[count];
+            int attempts = 0, releases = 0;
+            IntPtr Allocate(IntPtr size, IntPtr state)
+            {
+                int slot = System.Threading.Interlocked.Increment(ref attempts) - 1;
+                if (slot + 1 == failAt || slot >= count) return IntPtr.Zero;
+                try
+                {
+                    return blocks[slot] = Marshal.AllocHGlobal(size);
+                }
+                catch (OutOfMemoryException)
+                {
+                    return IntPtr.Zero;
+                }
+            }
+
+            // Defer freeing to the owner, even if the native conversion stops partway through.
+            void Release(IntPtr pointer, IntPtr state) => System.Threading.Interlocked.Increment(ref releases);
+            Check(H5P.set_vlen_mem_manager(transfer, Allocate, IntPtr.Zero, Release, IntPtr.Zero));
+            for (int pass = 0; pass < 2; pass++)
+            {
+                attempts = releases = 0;
+                var pointers = new IntPtr[count];
+                try
+                {
+                    fixed (IntPtr* slots = pointers)
+                    {
+                        int status = H5D.read(dataset, type, space, H5S.ALL, transfer, (IntPtr)slots);
+                        if (pass == 0)
+                        {
+                            Assert.IsTrue(status < 0);
+                            Assert.AreEqual(failAt, attempts);
+                            bool allocationError = false;
+                            Check(H5E.walk(H5E.DEFAULT, H5E.direction_t.H5E_WALK_UPWARD,
+                                (uint _, ref H5E.error_t error, IntPtr _) =>
+                                {
+                                    allocationError |= error.desc.Contains("allocation routine failed");
+                                    return 0;
+                                }, IntPtr.Zero));
+                            Assert.IsTrue(allocationError);
+                            failAt = 0;
+                        }
+                        else
+                        {
+                            Check(status);
+                            Assert.AreEqual(count, attempts);
+                            for (int i = 0; i < count; i++)
+                            {
+                                byte[] bytes = Encoding.UTF8.GetBytes(expected[i] + "\0");
+                                var actual = new byte[bytes.Length];
+                                Marshal.Copy(pointers[i], actual, 0, actual.Length);
+                                CollectionAssert.AreEqual(bytes, actual);
+                            }
+                            Check(H5T.reclaim(type, space, transfer, (IntPtr)slots));
+                            Assert.AreEqual(count, releases);
+                        }
+                    }
+                }
+                finally
+                {
+                    foreach (var block in blocks) Marshal.FreeHGlobal(block);
+                    Array.Clear(blocks, 0, count);
+                }
+            }
+
+            Check(H5D.read_utf8_strings(dataset, out var recovered));
+            CollectionAssert.AreEqual(expected, recovered);
+        }
+
+        /// <summary>A decoder fails on the second chunk after native allocation has begun. Retrying must read all values.</summary>
+        [TestMethod]
+        public void PartialDatasetReadCanBeRetried()
+        {
+            const H5Z.filter_t filter = (H5Z.filter_t)32297;
+            int reads = 0;
+            var descriptor = new H5Z.class_t
+            {
+                version = H5Z.CLASS_T_VERS_3,
+                id = filter,
+                name = "read-failure",
+                encoder_present = 1,
+                decoder_present = 1,
+                can_apply = (_, _, _) => 1,
+                filter = (flags, _, _, bytes, _, _) =>
+                    (flags & H5Z.FLAG_REVERSE) != 0 && ++reads == 2 ? IntPtr.Zero : bytes
+            };
+            Check(H5Z.register(ref descriptor));
+            try
+            {
+                using var f = new TestFile();
+                long type = f.Own(H5T.create_variable_utf8_string(), H5T.close);
+                long properties = f.List(H5P.DATASET_CREATE);
+                Check(H5P.set_chunk(properties, 1, new ulong[] { 128 }));
+                Check(H5P.set_filter(properties, filter, 0, IntPtr.Zero, null));
+                long dataset = f.Create(type, f.Space(256), properties);
+                var words = new string[256];
+                for (int i = 0; i < words.Length; i++) words[i] = "東京" + i;
+                Check(H5D.write_utf8_strings(dataset, words));
+                f.Reopen();
+
+                dataset = f.Open();
+                Assert.IsTrue(H5D.read_utf8_strings(dataset, out var failed) < 0);
+                Assert.IsNull(failed);
+                Assert.AreEqual(2, reads);
+                Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
+                Check(H5D.read_utf8_strings(dataset, out var actual));
+                CollectionAssert.AreEqual(words, actual);
+            }
+            finally
+            {
+                Check(H5Z.unregister(filter));
+            }
+        }
+
+        /// <summary>Reuses slot storage across writes, including null pointers and failed encodings.</summary>
+        [TestMethod]
+        [DataRow(false, 128)]
+        [DataRow(false, 129)]
+        [DataRow(true, 128)]
+        [DataRow(true, 129)]
+        public void RepeatedTransfersResetSlots(bool attribute, int count)
+        {
+            using var f = new TestFile();
+            long type = f.Own(H5T.create_variable_utf8_string(), H5T.close);
+            long id = Create(f, attribute, type, f.Space((ulong)count));
+            var words = new string[count];
+            int Write() => attribute ? H5A.write_utf8_strings(id, words) : H5D.write_utf8_strings(id, words);
+
+            for (int i = 0; i < count; i++) words[i] = "東京";
+            Check(Write());
+            words[count - 1] = "bad\0text";
+            Assert.ThrowsExactly<ArgumentException>(() => Write());
+
+            Array.Clear(words, 0, count);
+            words[1] = string.Empty;
+            words[count - 2] = "Grüße";
+            Check(Write());
+            Check(attribute ? H5A.read_utf8_strings(id, out var actual) : H5D.read_utf8_strings(id, out actual));
+            CollectionAssert.AreEqual(words, actual);
+        }
+
         /// <summary>Closed identifiers and read-only files must report failures without changing stored text.</summary>
         [TestMethod]
         [DataRow(false)]

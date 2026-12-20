@@ -42,11 +42,11 @@ namespace HDF.PInvoke
         public delegate int iterate2_t(long group, string name, ref info2_t information, IntPtr state);
 
         /// <summary>Gets token-aware information about a link.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Lget_info2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Lget_info2", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int get_info2(long location, string name, out info2_t information, long access = H5P.DEFAULT);
 
         /// <summary>Gets token-aware link information by index.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Lget_info_by_idx2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Lget_info_by_idx2", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int get_info_by_idx2(long location, string group, H5.index_t index, H5.iter_order_t order, ulong position, out info2_t information, long access = H5P.DEFAULT);
 
         /// <summary>Iterates links with token-aware information; callback and state are borrowed for this synchronous call.</summary>
@@ -72,7 +72,7 @@ namespace HDF.PInvoke
             }
         }
 
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Literate_by_name2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Literate_by_name2", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial int iterate_by_name2_native(long location, string group, H5.index_t index, H5.iter_order_t order, ref ulong position, IntPtr callback, IntPtr state, long access);
 
         /// <summary>Recursively visits links; callback and state are borrowed for this synchronous call.</summary>
@@ -88,7 +88,7 @@ namespace HDF.PInvoke
             CallbackBridge.InvokeLink2(callback, state, (location, group, index, order, access),
                 static (s, cb, ctx) => visit_by_name2_native(s.location, s.group, s.index, s.order, cb, ctx, s.access));
 
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Lvisit_by_name2", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Lvisit_by_name2", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         private static partial int visit_by_name2_native(long location, string group, H5.index_t index, H5.iter_order_t order, IntPtr callback, IntPtr state, long access);
     }
 }

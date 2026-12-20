@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.InteropServices;
-using System.Text;
 #if NETSTANDARD2_0
 using NativeLibrary = HDF.PInvoke.LegacyNativeLibrary;
 #endif
@@ -202,11 +201,11 @@ namespace HDF.PInvoke
             if (value == null) throw new ArgumentNullException(parameter);
             if (value.IndexOf('\0') >= 0) throw new ArgumentException("Embedded nulls are not allowed.", parameter);
 
-            int count = Encoding.UTF8.GetByteCount(value);
+            int count = StrictUtf8.Encoding.GetByteCount(value);
             if (count > limit) throw new ArgumentOutOfRangeException(parameter);
 
             var buffer = new byte[count + 1];
-            Encoding.UTF8.GetBytes(value, 0, value.Length, buffer, 0);
+            StrictUtf8.Encoding.GetBytes(value, 0, value.Length, buffer, 0);
             return buffer;
         }
 

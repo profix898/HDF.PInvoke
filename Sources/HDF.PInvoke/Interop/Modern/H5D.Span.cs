@@ -32,7 +32,7 @@ namespace HDF.PInvoke
         public static int read<T>(long dset_id, long mem_type_id, long mem_space_id, long file_space_id, long plist_id, Span<T> buf)
             where T : unmanaged
         {
-            if (!SpanValidation.Dataset<T>(dset_id, mem_type_id, mem_space_id, file_space_id, buf.Length, nameof(buf)))
+            if (!SpanValidation.Dataset<T>(dset_id, mem_type_id, mem_space_id, file_space_id, plist_id, buf.Length, nameof(buf)))
             {
                 return -1;
             }
@@ -61,7 +61,7 @@ namespace HDF.PInvoke
         public static int write<T>(long dset_id, long mem_type_id, long mem_space_id, long file_space_id, long plist_id, ReadOnlySpan<T> buf)
             where T : unmanaged
         {
-            if (!SpanValidation.Dataset<T>(dset_id, mem_type_id, mem_space_id, file_space_id, buf.Length, nameof(buf)))
+            if (!SpanValidation.Dataset<T>(dset_id, mem_type_id, mem_space_id, file_space_id, plist_id, buf.Length, nameof(buf)))
             {
                 return -1;
             }
@@ -140,10 +140,17 @@ namespace HDF.PInvoke
         public static int iterate<T>(Span<T> buf, long type_id, long space_id, span_operator_t<T> op)
             where T : unmanaged
         {
-            if (H5T.get_size(type_id).ToInt64() != sizeof(T))
+            var size = H5T.get_size(type_id).ToInt64();
+            if (size <= 0)
+            {
+                return -1;
+            }
+
+            if (size != sizeof(T))
             {
                 throw new ArgumentException("Iteration requires T to match the native element size.", nameof(type_id));
             }
+
             if (!SpanValidation.Selection<T>(type_id, space_id, buf.Length, nameof(buf)))
             {
                 return -1;

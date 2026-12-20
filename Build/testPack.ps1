@@ -29,7 +29,7 @@ Restores and publishes without executing the consumer on this host.
 #>
 param(
   [Parameter(Mandatory)][ValidateSet('win-x64', 'win-arm64', 'linux-x64', 'linux-arm64', 'linux-musl-x64', 'linux-musl-arm64', 'osx-arm64')][string]$Rid,
-  [ValidateSet('net8.0', 'net10.0', 'net461', 'net462', 'net472')][string]$Framework = 'net8.0',
+  [ValidateSet('net8.0', 'net10.0', 'net462', 'net472', 'net48', 'net481')][string]$Framework = 'net8.0',
   [switch]$Legacy,
   [switch]$Aot,
   [ValidateSet('SideBySide', 'Extract')][string]$Bundle,
@@ -168,6 +168,7 @@ if ($FrameworkDefaults) {
   Copy-Item "$root/Tests/PackageConsumers/TransitiveBridge.cs" "$work/TransitiveBridge.cs"
 }
 [IO.File]::WriteAllText("$work/Consumer.csproj", $xml)
+Copy-Item "$root/Tests/HDF.PInvoke.LoaderTests/LoaderRecovery.cs" -Destination $work
 if ($Aot -or $Bundle) {
   Copy-Item "$root/Tests/PackageConsumers/AotProgram.cs" "$work/Program.cs"
 } elseif ($isFramework) {
@@ -255,8 +256,8 @@ if (-not $BuildOnly) {
       $exe = if ($IsWindows) { "$work/publish/Consumer.exe" } else { "$work/publish/Consumer" }
       & $exe
       & $exe --dont-atexit
+      & $exe --recover-loader
       if ($Bundle -ne 'Extract') {
-        & $exe --recover-loader
         & $exe --configure-first
       }
       & $exe --missing-direct
@@ -295,7 +296,7 @@ if (-not $BuildOnly) {
         $exe = if ($IsWindows) { "$work/publish/Consumer.exe" } else { "$work/publish/Consumer" }
         $consumerArgs = @()
       }
-      foreach ($mode in @('--auto', '--recover-loader', '--registered-close', '--context', '--dont-atexit', '--late-dont-atexit', '--configure-first', '--concurrent-first')) {
+      foreach ($mode in @('--auto', '--recover-loader', '--recover-typed', '--registered-close', '--context', '--dont-atexit', '--late-dont-atexit', '--configure-first', '--concurrent-first')) {
         & $exe @consumerArgs $mode
       }
       # A zero exit code alone does not prove that the close callback ran.

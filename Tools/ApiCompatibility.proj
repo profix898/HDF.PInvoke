@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <!-- Compare the same-target assemblies without triggering another restore or pack. -->
+  <Target Name="CheckApi">
+    <Microsoft.DotNet.ApiCompat.Task.ValidateAssembliesTask
+      LeftAssemblies="$(Baseline)"
+      RightAssemblies="$(Candidate)"
+      RoslynAssembliesPath="$(RoslynAssembliesPath)"
+      EnableRuleCannotChangeParameterName="true" />
+  </Target>
+</Project>

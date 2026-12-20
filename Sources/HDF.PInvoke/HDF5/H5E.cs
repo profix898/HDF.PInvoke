@@ -29,14 +29,6 @@ namespace HDF.PInvoke
         public H5E() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5E()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Value for the default error stack
         /// </summary>
         public const hid_t DEFAULT = 0;
@@ -200,7 +192,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a message identifier on success; otherwise returns
         /// a negative value.</returns>
         /// <remarks>Managed strings are marshalled as UTF-8.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Ecreate_msg", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Ecreate_msg", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t create_msg
             (hid_t cls, type_t msg_type, string msg);
 
@@ -413,7 +405,7 @@ namespace HDF.PInvoke
         /// to which the error class belongs. Must not be null.</param>
         /// <returns>Returns a class identifier on success; otherwise returns a
         /// negative value.</returns>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Eregister_class", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Eregister_class", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t register_class
             (string cls_name, string lib_name, string version);
 

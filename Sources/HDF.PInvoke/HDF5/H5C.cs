@@ -19,14 +19,6 @@ namespace HDF.PInvoke
         public H5C() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5C()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Specifies the automatic metadata-cache growth policy.
         /// </summary>
         public enum cache_incr_mode

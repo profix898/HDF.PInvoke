@@ -75,7 +75,7 @@ The assembly enables `DisableRuntimeMarshalling` and uses source-generated `Libr
 
 ## Legacy .NET
 
-The minimum supported .NET Framework project target is **4.6.1 (`net461`)**. For new .NET Framework projects, we recommend 4.7.2 or later. Windows x64 tests run `net461`, `net462` and `net472` applications on the installed .NET Framework 4.8 family runtime. Native Windows ARM64 execution requires .NET Framework 4.8.1. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for setup and native loading. Unity and IL2CPP are not supported.
+The minimum supported .NET Framework project target is **4.6.1 (`net461`)**. For new .NET Framework projects, we recommend 4.7.2 or later. Windows x64 tests build applications for `net462`, `net472`, `net48` and `net481` and run them on the installed .NET Framework 4.8.1 runtime. Native Windows ARM64 execution requires .NET Framework 4.8.1. See the [legacy deployment guide](https://github.com/profix898/HDF.PInvoke/blob/master/Docs/LEGACY.md) for setup and native loading. Unity and IL2CPP are not supported.
 
 ## Variable-length UTF-8 strings
 

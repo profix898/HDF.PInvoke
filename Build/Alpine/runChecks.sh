@@ -95,7 +95,7 @@ EOF
   <ItemGroup>$reference</ItemGroup>
 </Project>
 EOF
-    cp "$root"/Tests/HDF.PInvoke.LoaderTests/{Program.cs,LoaderScenarios.cs} "$dir/"
+    cp "$root"/Tests/HDF.PInvoke.LoaderTests/{Program.cs,LoaderScenarios.cs,LoaderRecovery.cs} "$dir/"
     cp "$work/NuGet.Config" "$dir/NuGet.Config"
     cd "$dir"
     dotnet restore Consumer.csproj -r "$rid" --packages "$work/packages"
@@ -113,7 +113,7 @@ EOF
     if [[ "$self_contained" == true ]]; then
       consumer=(env HDF5_EXPECTED_RUNTIME_MAJOR=8 "$work/$variant/Consumer")
     fi
-    for mode in --auto --recover-loader --registered-close --context --dont-atexit --late-dont-atexit --configure-first --concurrent-first; do
+    for mode in --auto --recover-loader --recover-typed --registered-close --context --dont-atexit --late-dont-atexit --configure-first --concurrent-first; do
       "${consumer[@]}" "$mode"
     done
     "${consumer[@]}" --implicit-close | grep -Fx "PASS: HDF5 closed during managed process exit"
@@ -127,7 +127,7 @@ EOF
     if [[ "$layout" != Aot ]]; then
       extract=false
       [[ "$layout" != Extract ]] || extract=true
-      properties="<PublishSingleFile>true</PublishSingleFile><PublishTrimmed>true</PublishTrimmed><TrimMode>full</TrimMode><SelfContained>true</SelfContained><IncludeNativeLibrariesForSelfExtract>$extract</IncludeNativeLibrariesForSelfExtract><DefineConstants>BUNDLED_JIT</DefineConstants>"
+      properties="<PublishSingleFile>true</PublishSingleFile><PublishTrimmed>true</PublishTrimmed><TrimMode>full</TrimMode><SelfContained>true</SelfContained><IncludeNativeLibrariesForSelfExtract>$extract</IncludeNativeLibrariesForSelfExtract><DefineConstants>\$(DefineConstants);BUNDLED_JIT</DefineConstants>"
     fi
     aot_dir="$work/src-$scenario"
     aot_out="$work/$scenario"
@@ -159,6 +159,7 @@ EOF
 </Project>
 EOF
     cp "$root/Tests/PackageConsumers/AotProgram.cs" "$aot_dir/Program.cs"
+    cp "$root/Tests/HDF.PInvoke.LoaderTests/LoaderRecovery.cs" "$aot_dir/"
     cp "$work/NuGet.Config" "$aot_dir/NuGet.Config"
     cd "$aot_dir"
     dotnet restore Consumer.csproj -r "$rid" --packages "$work/packages"
@@ -181,7 +182,7 @@ EOF
     "$aot_out/Consumer"
     "$aot_out/Consumer" --implicit-close | grep -Fx "PASS: HDF5 closed during managed process exit"
     for mode in --dont-atexit --recover-loader --configure-first --missing-direct --registered-close; do
-      if [[ "$layout" == Extract && ( "$mode" == --configure-first || "$mode" == --recover-loader ) ]]; then continue; fi
+      if [[ "$layout" == Extract && "$mode" == --configure-first ]]; then continue; fi
       "$aot_out/Consumer" "$mode"
     done
   done
@@ -316,7 +317,7 @@ for legacy in false true; do
     dotnet "$loader" --stress
   fi
   dotnet "$loader" --implicit-close | grep -Fx "PASS: HDF5 closed during managed process exit"
-  for mode in --recover-loader --registered-close --appcontext --context --relative --dont-atexit --late-dont-atexit --configure-first --concurrent-first; do
+  for mode in --recover-loader --recover-typed --registered-close --appcontext --context --relative --dont-atexit --late-dont-atexit --configure-first --concurrent-first; do
     dotnet "$loader" "$mode"
   done
   mkdir -p missing invalid empty
@@ -327,4 +328,5 @@ for legacy in false true; do
   dotnet "$loader" --invalid "$work/invalid"
   dotnet "$loader" --invalid "$work/empty"
   dotnet "$loader" --incompatible "$interop/incompatible/Release"
+  dotnet "$loader" --stock "$interop/stock/Release"
 done

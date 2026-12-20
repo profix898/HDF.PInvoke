@@ -42,14 +42,6 @@ namespace HDF.PInvoke
         /// <summary>All supported relaxed file integrity checks.</summary>
         public const ulong RFIC_ALL = RFIC_UNUSUAL_NUM_UNUSED_NUMERIC_BITS;
 
-        /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5F()
-        {
-            H5.open();
-        }
-
         // Flags for H5F.open() and H5F.create() calls
 
         /// <summary>
@@ -646,7 +638,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a file identifier if successful; otherwise returns
         /// a negative value.</returns>
         /// <remarks><paramref name="filename"/> is marshalled as UTF-8.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fcreate", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fcreate", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t create
             (string filename, uint flags, hid_t create_plist = H5P.DEFAULT, hid_t access_plist = H5P.DEFAULT);
 
@@ -1033,7 +1025,7 @@ namespace HDF.PInvoke
         /// the file does not exist, returns a negative value.</returns>
         /// <remarks><paramref name="filename"/> is marshalled as UTF-8.</remarks>
         /// <param name="filename">The filesystem path, marshalled as UTF-8 for managed string overloads.</param>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fis_hdf5", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fis_hdf5", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial htri_t is_hdf5(string filename);
 
         /// <summary>
@@ -1065,7 +1057,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fmount", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fmount", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t mount
             (hid_t loc, string name, hid_t child, hid_t plist = H5P.DEFAULT);
 
@@ -1081,7 +1073,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a file identifier if successful; otherwise returns
         /// a negative value.</returns>
         /// <remarks><paramref name="filename"/> is marshalled as UTF-8.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fopen", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Fopen", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial hid_t open
             (string filename, uint flags, hid_t plist = H5P.DEFAULT);
 
@@ -1208,7 +1200,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Funmount", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Funmount", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t unmount(hid_t loc, string name);
     }
 }

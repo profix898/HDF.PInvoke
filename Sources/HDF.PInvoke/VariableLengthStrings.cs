@@ -27,7 +27,7 @@ namespace HDF.PInvoke
             {
                 if (!configured)
                 {
-                    close(type);
+                    using (ErrorScope.Preserve()) close(type);
                 }
             }
         }
@@ -48,7 +48,7 @@ namespace HDF.PInvoke
         /// <param name="dataset">Open dataset with an HDF5 scalar dataspace.</param>
         /// <param name="value">Text to store. A null string is distinct from an empty string.</param>
         /// <returns>A nonnegative status on success or a negative status on native failure.</returns>
-        /// <exception cref="ArgumentException">The dataspace is not scalar or the string contains an embedded NUL or invalid UTF-16.</exception>
+        /// <exception cref="ArgumentException">The dataspace is not scalar, or the string contains an embedded NUL, invalid UTF-16 or characters an ASCII datatype cannot store.</exception>
         public static int write_utf8_string(long dataset, string? value) =>
             VariableLengthStrings.Transfer(dataset, false, new[] { value }, out _, scalar: true);
 
@@ -64,7 +64,7 @@ namespace HDF.PInvoke
         /// <param name="dataset">Open dataset identifier.</param>
         /// <param name="values">Strings in row-major order, one per extent element.</param>
         /// <exception cref="ArgumentNullException"><paramref name="values"/> is null.</exception>
-        /// <exception cref="ArgumentException">The array has the wrong length or contains an embedded NUL or invalid UTF-16.</exception>
+        /// <exception cref="ArgumentException">The array has the wrong length, or a string contains an embedded NUL, invalid UTF-16 or characters an ASCII datatype cannot store.</exception>
         /// <returns>A nonnegative status on success or a negative native error code.</returns>
         public static int write_utf8_strings(long dataset, string?[] values) =>
             VariableLengthStrings.Transfer(dataset, false, values ?? throw new ArgumentNullException(nameof(values)), out _);
@@ -85,7 +85,7 @@ namespace HDF.PInvoke
         /// <param name="attribute">Open attribute with an HDF5 scalar dataspace.</param>
         /// <param name="value">Text to store. A null string is distinct from an empty string.</param>
         /// <returns>A nonnegative status on success or a negative status for read-only access or native failure.</returns>
-        /// <exception cref="ArgumentException">The dataspace is not scalar or the string contains an embedded NUL or invalid UTF-16.</exception>
+        /// <exception cref="ArgumentException">The dataspace is not scalar, or the string contains an embedded NUL, invalid UTF-16 or characters an ASCII datatype cannot store.</exception>
         public static int write_utf8_string(long attribute, string? value) =>
             VariableLengthStrings.Transfer(attribute, true, new[] { value }, out _, scalar: true);
 
@@ -101,7 +101,7 @@ namespace HDF.PInvoke
         /// <param name="attribute">Open attribute identifier.</param>
         /// <param name="values">Strings in row-major order, one per extent element.</param>
         /// <exception cref="ArgumentNullException"><paramref name="values"/> is null.</exception>
-        /// <exception cref="ArgumentException">The array has the wrong length or contains an embedded NUL or invalid UTF-16.</exception>
+        /// <exception cref="ArgumentException">The array has the wrong length, or a string contains an embedded NUL, invalid UTF-16 or characters an ASCII datatype cannot store.</exception>
         /// <returns>A nonnegative status on success or a negative status for read-only access or native failure.</returns>
         public static int write_utf8_strings(long attribute, string?[] values) =>
             VariableLengthStrings.Transfer(attribute, true, values ?? throw new ArgumentNullException(nameof(values)), out _);
@@ -123,7 +123,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Rejects malformed input during encoding and decoding.</summary>
-        private static readonly UTF8Encoding Encoding = new UTF8Encoding(false, true);
+        private static readonly UTF8Encoding Encoding = StrictUtf8.Encoding;
 
         /// <summary>Unwraps a single value after the shared transfer has reclaimed native storage.</summary>
         internal static int ReadScalar(long id, bool attribute, out string? value)
@@ -151,6 +151,9 @@ namespace HDF.PInvoke
             }
 
             long type = -1;
+#if NET8_0_OR_GREATER
+            IntPtr[]? rented = null;
+#endif
 
             try
             {
@@ -187,7 +190,7 @@ namespace HDF.PInvoke
                 }
 #endif
 
-                type = H5T.create_variable_utf8_string();
+                type = CreateMemoryType(id, attribute, out var ascii);
                 if (type < 0)
                 {
                     return -1;
@@ -196,23 +199,32 @@ namespace HDF.PInvoke
 #if NET8_0_OR_GREATER
                 if (mode == TransferMode.WriteBytes)
                 {
-                    return WriteBytes(id, attribute, type, space);
+                    return WriteBytes(id, attribute, type, space, ascii);
                 }
 #endif
 
                 // Even an empty transfer receives a valid pointer to a zeroed slot.
-                var pointers = new IntPtr[Math.Max(1, checked((int)count))];
+                int length = Math.Max(1, checked((int)count));
+#if NET8_0_OR_GREATER
+                // Bound stack use to 1 KiB. A rented buffer can contain stale non-null addresses.
+                Span<IntPtr> pointers = length <= 128
+                    ? stackalloc IntPtr[length]
+                    : (rented = System.Buffers.ArrayPool<IntPtr>.Shared.Rent(length)).AsSpan(0, length);
+                pointers.Clear();
+#else
+                var pointers = new IntPtr[length];
+#endif
                 fixed (IntPtr* slots = pointers)
                 {
                     if (mode == TransferMode.WriteStrings)
                     {
-                        return WriteStrings(id, attribute, type, space, slots, scalar);
+                        return WriteStrings(id, attribute, type, space, slots, scalar, ascii);
                     }
 
                     var buffer = (IntPtr)slots;
                     if (!attribute)
                     {
-                        return ReadDataset(id, type, space, buffer, pointers, (int)count, out resultValues);
+                        return ReadDataset(id, type, space, slots, (int)count, out resultValues);
                     }
 
                     var status = H5A.read(id, type, buffer);
@@ -225,7 +237,7 @@ namespace HDF.PInvoke
 
                     try
                     {
-                        decoded = Decode(pointers, (int)count);
+                        decoded = Decode(slots, (int)count);
                     }
                     finally
                     {
@@ -242,17 +254,93 @@ namespace HDF.PInvoke
             }
             finally
             {
-                if (type >= 0)
+#if NET8_0_OR_GREATER
+                if (rented != null)
                 {
-                    H5T.close(type);
+                    System.Buffers.ArrayPool<IntPtr>.Shared.Return(rented, clearArray: true);
                 }
+#endif
+                using (ErrorScope.Preserve())
+                {
+                    if (type >= 0)
+                    {
+                        H5T.close(type);
+                    }
 
-                H5S.close(space);
+                    H5S.close(space);
+                }
             }
         }
 
+        /// <summary>Describes text that the stored character set cannot represent.</summary>
+        private const string AsciiOnly = "The stored datatype is ASCII. Use only ASCII characters or create the object with a UTF-8 datatype.";
+
+        /// <summary>Creates a variable-length string type with the stored character set, since HDF5 does not convert between ASCII and UTF-8.</summary>
+        private static long CreateMemoryType(long id, bool attribute, out bool ascii)
+        {
+            ascii = false;
+            var stored = attribute ? H5A.get_type(id) : H5D.get_type(id);
+            if (stored < 0)
+            {
+                return -1;
+            }
+
+            // A variable-length string already has the required pointer layout and character set.
+            // Transfer its owned identifier to Run, which closes it after I/O and reclamation.
+            bool reuse = false;
+            try
+            {
+                int variable = H5T.is_variable_str(stored);
+                if (variable < 0)
+                {
+                    return -1;
+                }
+
+                // Fixed-width strings still need the same character-set checks before conversion.
+                var kind = variable > 0 ? H5T.class_t.STRING : H5T.get_class(stored);
+                if (kind == H5T.class_t.NO_CLASS)
+                {
+                    return -1;
+                }
+
+                if (kind == H5T.class_t.STRING)
+                {
+                    var charset = H5T.get_cset(stored);
+                    if (charset == H5T.cset_t.ERROR)
+                    {
+                        return -1;
+                    }
+
+                    ascii = charset == H5T.cset_t.ASCII;
+                }
+
+                if (variable > 0)
+                {
+                    reuse = true;
+                    return stored;
+                }
+            }
+            finally
+            {
+                if (!reuse)
+                {
+                    using (ErrorScope.Preserve()) H5T.close(stored);
+                }
+            }
+
+            // Never use a fixed-size or non-string file type with the pointer table.
+            long type = H5T.create_variable_utf8_string();
+            if (type >= 0 && ascii && H5T.set_cset(type, H5T.cset_t.ASCII) < 0)
+            {
+                using (ErrorScope.Preserve()) H5T.close(type);
+                return -1;
+            }
+
+            return type;
+        }
+
         /// <summary>Encodes the source strings into one pinned arena for the native write.</summary>
-        private int WriteStrings(long id, bool attribute, long type, long space, IntPtr* slots, bool scalar)
+        private int WriteStrings(long id, bool attribute, long type, long space, IntPtr* slots, bool scalar, bool ascii)
         {
             var values = source!;
             var capacity = 1;
@@ -286,6 +374,12 @@ namespace HDF.PInvoke
                         throw new ArgumentException("The input changed while encoding the strings.", nameof(values));
                     }
 
+                    // Only ASCII characters encode to a single UTF-8 byte each.
+                    if (ascii && end - position != value.Length)
+                    {
+                        throw new ArgumentException(AsciiOnly, scalar ? "value" : nameof(values));
+                    }
+
                     slots[i] = (IntPtr)(arena + position);
                     position = end + 1;
                 }
@@ -312,21 +406,26 @@ namespace HDF.PInvoke
             uint intent = 0;
             try
             {
-                if (H5F.get_intent(file, ref intent) < 0 || (intent & H5F.ACC_RDWR) == 0)
+                if (H5F.get_intent(file, ref intent) < 0)
                 {
                     return -1;
+                }
+
+                if ((intent & H5F.ACC_RDWR) == 0)
+                {
+                    return ErrorScope.Fail("The file is open for reading only.");
                 }
             }
             finally
             {
-                H5F.close(file);
+                using (ErrorScope.Preserve()) H5F.close(file);
             }
 
             return H5A.write(id, type, buffer);
         }
 
         /// <summary>Tracks allocations independently of the result slots, which can be incomplete after a failed read.</summary>
-        private int ReadDataset(long dataset, long type, long space, IntPtr buffer, IntPtr[] pointers, int count, out string?[]? values)
+        private int ReadDataset(long dataset, long type, long space, IntPtr* pointers, int count, out string?[]? values)
         {
             values = null;
             var transfer = H5P.create(H5P.DATASET_XFER);
@@ -345,7 +444,7 @@ namespace HDF.PInvoke
                     return -1;
                 }
 
-                var status = H5D.read(dataset, type, space, H5S.ALL, transfer, buffer);
+                var status = H5D.read(dataset, type, space, H5S.ALL, transfer, (IntPtr)pointers);
                 if (status >= 0)
                 {
                     values = Decode(pointers, count);
@@ -355,7 +454,7 @@ namespace HDF.PInvoke
             }
             finally
             {
-                H5P.close(transfer);
+                using (ErrorScope.Preserve()) H5P.close(transfer);
 
                 // Free every allocation even when decoding or a visitor throws.
                 while (head != IntPtr.Zero)

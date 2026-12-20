@@ -52,14 +52,6 @@ namespace HDF.PInvoke
         public const uint FLAG_SKIP_EDC = 0x0200;
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5Z()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Filter IDs
         /// </summary>
         public enum filter_t

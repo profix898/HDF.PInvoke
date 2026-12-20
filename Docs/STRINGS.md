@@ -19,7 +19,7 @@ Check the returned status before inspecting an output. A negative value signals 
 
 ## Check the stored datatype
 
-For a file created by another application, obtain the datatype with `H5D.get_type(dataset)` or `H5A.get_type(attribute)`. Check that `H5T.is_variable_str(type) > 0` and `H5T.get_cset(type) == H5T.cset_t.UTF8`. Close the returned type with `H5T.close` when done. A fixed-width character field or a dataset of individual bytes has a different layout. Use the corresponding raw I/O API and handle the file’s encoding and padding explicitly.
+For a file created by another application, obtain the datatype with `H5D.get_type(dataset)` or `H5A.get_type(attribute)`. Check that `H5T.is_variable_str(type) > 0`. Close the returned type with `H5T.close` when done. The helpers support both `H5T.cset_t.UTF8` and `H5T.cset_t.ASCII`, the default for many C applications. ASCII objects accept only ASCII text, and other characters raise `ArgumentException`. Some applications store other encodings under an ASCII label. Reading such bytes succeeds only if they are valid UTF-8. A fixed-width character field or a dataset of individual bytes has a different layout. Use the corresponding raw I/O API and handle the file’s encoding and padding explicitly.
 
 The string datatype describes the **value**. The encoding of an object or attribute name is a separate creation property.
 
@@ -98,6 +98,8 @@ A shape mismatch, incorrect buffer length or embedded NUL raises `ArgumentExcept
 The managed read helpers own the native string buffers. Keep the returned strings or array as long as needed. The wrapper releases the temporary storage before returning, including when decoding throws. Keep the dataset or attribute open during the call, then close the identifiers you own.
 
 Dataset reads use a private transfer property list to track native allocations independently of the output buffer. This allows cleanup after a failed read without walking partially written pointers. Attribute reads use HDF5’s default allocator and reclaim the buffer after a successful native read.
+
+Overwriting a variable-length string dataset can cost more than the initial write because HDF5 must also reclaim the previous strings. For frequent bulk replacements, benchmark overwriting against creating a new dataset with representative data.
 
 ## UTF-8 spans and borrowed bytes on .NET 8+
 

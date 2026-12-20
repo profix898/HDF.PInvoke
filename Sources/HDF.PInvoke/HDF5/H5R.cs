@@ -31,14 +31,6 @@ namespace HDF.PInvoke
         public H5R() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5R()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Reference types allowed.
         /// </summary>
         public enum type_t
@@ -124,7 +116,7 @@ namespace HDF.PInvoke
         /// <returns>Returns a non-negative value if successful; otherwise
         /// returns a negative value.</returns>
         /// <remarks>String inputs use UTF-8. For encoded output, prefer the byte-buffer overload.</remarks>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rcreate", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5Rcreate", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial herr_t create
             (IntPtr refer, hid_t loc_id, string name, type_t ref_type, hid_t space_id);
 

@@ -4,11 +4,11 @@
 .SYNOPSIS
 Runs shared tests and isolated loader scenarios against the .NET Standard assembly.
 .PARAMETER Rid
-The native runtime identifier for this host.
+Runtime identifier for the current process architecture; defaults to the host.
 .PARAMETER SkipAbi
 Skip header-derived layout checks when reusing previously validated native artifacts locally.
 #>
-param([Parameter(Mandatory)][string]$Rid, [switch]$SkipAbi)
+param([string]$Rid, [switch]$SkipAbi)
 
 $ErrorActionPreference = 'Stop'
 # Treat a failing native build or test process as a terminating PowerShell error.
@@ -16,6 +16,10 @@ $PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path $PSScriptRoot -Parent
 
 $hostRid = & "$PSScriptRoot/getHostRid.ps1"
+if (-not $Rid) {
+  $Rid = $hostRid
+}
+
 if ($Rid -cne $hostRid) {
   throw 'Legacy integration tests must run on the target architecture.'
 }
@@ -30,6 +34,7 @@ if (-not $SkipAbi -and -not (Test-Path $abi)) {
 # Test the compiler integration independently of the native runtime and wrapper tests.
 dotnet @('test', "$root/Tests/BindingGenerator.Tests", '-c', 'Release', '-p:RestoreLockedMode=true',
   '--logger', 'trx;LogFileName=generator.trx', '--results-directory', "$PSScriptRoot/Artifacts/tests/$Rid")
+
 $saved = $env:HDF5_NATIVE_PATH
 $savedBinding = $env:HDF5_EXPECTED_BINDING
 $env:HDF5_EXPECTED_BINDING = 'legacy'
@@ -39,14 +44,15 @@ try {
     '--logger', 'trx;LogFileName=legacy.trx', '--results-directory', "$PSScriptRoot/Artifacts/tests/$Rid")
 
   if ($IsWindows -and $Rid -eq 'win-x64') {
-    # Compile against each reference set and execute on the installed Framework runtime.
-    foreach ($framework in 'net462', 'net472') {
+    # Each reference set runs on the installed .NET Framework runtime.
+    foreach ($framework in 'net462', 'net472', 'net48', 'net481') {
       dotnet @('test', "$root/Tests/HDF.PInvoke.Tests", '-c', 'Release', '-p:HdfLegacy=true', "-p:HdfTestFramework=$framework", '-p:RestoreLockedMode=true',
         '--logger', "trx;LogFileName=$framework.trx", '--results-directory', "$PSScriptRoot/Artifacts/tests/$Rid")
     }
   }
 
   dotnet publish "$root/Tests/HDF.PInvoke.LoaderTests" -c Release '-p:HdfLegacy=true' '-p:RestoreLockedMode=true' '-p:UseAppHost=false' -o $publish
+
   $env:HDF5_NATIVE_PATH = $null
   $app = Join-Path $publish 'HDF.PInvoke.LoaderTests.dll'
   Push-Location ([IO.Path]::GetTempPath())
@@ -66,7 +72,7 @@ try {
       throw 'HDF5 close callback did not run at process exit.'
     }
 
-    foreach ($mode in @('--recover-loader', '--registered-close', '--context', '--dont-atexit', '--late-dont-atexit', '--relative', '--configure-first', '--concurrent-first')) {
+    foreach ($mode in @('--recover-loader', '--recover-typed', '--appcontext', '--registered-close', '--context', '--dont-atexit', '--late-dont-atexit', '--relative', '--configure-first', '--concurrent-first')) {
       dotnet $app $mode
     }
     $missing = Join-Path $publish 'missing'
@@ -83,6 +89,7 @@ try {
     }
     if (-not $SkipAbi) {
       dotnet $app --incompatible "$PSScriptRoot/Native/interop/$Rid/incompatible/Release"
+      dotnet $app --stock "$PSScriptRoot/Native/interop/$Rid/stock/Release"
     }
   } finally {
     Pop-Location

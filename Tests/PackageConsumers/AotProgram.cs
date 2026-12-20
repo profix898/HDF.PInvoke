@@ -80,27 +80,7 @@ internal static unsafe class Program
 
             if (args.Length == 1 && args[0] == "--recover-loader")
             {
-                NativeDependencies.Configure(Path.Combine(Path.GetTempPath(), "missing-hdf-" + Guid.NewGuid()));
-                var rejected = false;
-
-                try
-                {
-                    H5.open();
-                }
-                catch (DllNotFoundException)
-                {
-                    rejected = true;
-                }
-
-                if (!rejected)
-                {
-                    throw new InvalidOperationException("Missing native directory was accepted.");
-                }
-
-                NativeDependencies.Configure(AppContext.BaseDirectory);
-                Check(H5.open());
-                Console.WriteLine("PASS: Published consumer corrected configuration recovers a failed direct initialization");
-
+                LoaderRecovery.Verify();
                 return 0;
             }
 

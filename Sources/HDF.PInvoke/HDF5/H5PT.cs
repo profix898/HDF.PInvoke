@@ -10,18 +10,12 @@ namespace HDF.PInvoke
         /// <summary>Creates a stateless H5PT instance for compatibility. Call the API directly through <see cref="H5PT"/>.</summary>
         public H5PT() { }
 
-        /// <summary>Initializes native HDF5 before the first high-level call.</summary>
-        static H5PT()
-        {
-            H5.open();
-        }
-
         /// <summary>Creates a packet table using dataset-creation properties; release it with H5PT.close.</summary>
-        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5PTcreate", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5PTcreate", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial long create(long loc_id, string dset_name, long dtype_id, ulong chunk_size, long plist_id);
 
         /// <summary>Opens a packet table; release it with H5PT.close.</summary>
-        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5PTopen", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5PTopen", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial long open(long loc_id, string dset_name);
 
         /// <summary>Closes a packet table and its owned dataset and datatype identifiers.</summary>
@@ -29,7 +23,7 @@ namespace HDF.PInvoke
         public static partial int close(long table_id);
 
         /// <summary>Creates a fixed-length packet table with the requested chunk size and compression level.</summary>
-        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5PTcreate_fl", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.HLDLLFileName, EntryPoint = "H5PTcreate_fl", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial long create_fl(long loc_id, string dset_name, long dtype_id, ulong chunk_size, int compression);
 
         /// <summary>Appends nrecords packets from caller-owned storage.</summary>

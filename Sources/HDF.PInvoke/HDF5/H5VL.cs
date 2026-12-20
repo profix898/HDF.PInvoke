@@ -25,12 +25,6 @@ namespace HDF.PInvoke
         /// <summary>Native <c>H5_VOL_MAX</c> value.</summary>
         public const int VOL_MAX = 65535;
 
-        /// <summary>Initializes native HDF5 before connector operations.</summary>
-        static H5VL()
-        {
-            H5.open();
-        }
-
         /// <summary>Identifies a VOL operation category.</summary>
         public enum subclass_t
         {
@@ -75,7 +69,7 @@ namespace HDF.PInvoke
         }
 
         /// <summary>Registers a loadable connector and returns an identifier to release with H5VL.close.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5VLregister_connector_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5VLregister_connector_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial long register_connector_by_name(string name, long initialize = H5P.DEFAULT);
 
         /// <summary>Registers a connector by class value; release the returned identifier with H5VL.close.</summary>
@@ -83,7 +77,7 @@ namespace HDF.PInvoke
         public static partial long register_connector_by_value(int value, long initialize = H5P.DEFAULT);
 
         /// <summary>Tests connector registration by name.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5VLis_connector_registered_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5VLis_connector_registered_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial int is_connector_registered_by_name(string name);
 
         /// <summary>Tests connector registration by class value.</summary>
@@ -95,7 +89,7 @@ namespace HDF.PInvoke
         public static partial long get_connector_id(long objectId);
 
         /// <summary>Gets a registered connector identifier by name; release it with H5VL.close.</summary>
-        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5VLget_connector_id_by_name", StringMarshalling = StringMarshalling.Utf8), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [LibraryImport(Constants.DLLFileName, EntryPoint = "H5VLget_connector_id_by_name", StringMarshallingCustomType = typeof(StrictUtf8Marshaller)), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial long get_connector_id_by_name(string name);
 
         /// <summary>Gets a registered connector identifier by class value; release it with H5VL.close.</summary>

@@ -50,6 +50,36 @@ namespace UnitTests
             return new WeakReference(handler);
         }
 
+        /// <summary>A rejected update cannot invalidate the previous callback or callbacks on independent copies.</summary>
+        [TestMethod]
+        public void PropertyCallbackReplacementIsIsolated()
+        {
+            using var f = new TestFile();
+            long list = f.List(H5P.LINK_ACCESS);
+            var original = InstallPropertyHandler(list);
+            long copy = f.Own(H5P.copy(list), H5P.close);
+            Assert.IsTrue(H5P.set_elink_cb(list, null, (IntPtr)1) < 0);
+            Verify(list, original);
+            var replacement = InstallPropertyHandler(list);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            static void Verify(long target, WeakReference expected)
+            {
+                H5L.elink_traverse_t callback = null;
+                var state = (IntPtr)1;
+                TestFile.Check(H5P.get_elink_cb(target, ref callback, ref state));
+                Assert.AreEqual(IntPtr.Zero, state);
+                Assert.IsTrue(expected.IsAlive);
+                Assert.AreEqual(Marshal.GetFunctionPointerForDelegate((H5L.elink_traverse_t)expected.Target),
+                    Marshal.GetFunctionPointerForDelegate(callback));
+            }
+
+            Verify(list, replacement);
+            Verify(copy, original);
+        }
+
         /// <summary>Checks that a copy retains access to its callback after the original list closes.</summary>
         [TestMethod]
         public void CopiedPropertyListKeepsRegisteredCallbackAlive()

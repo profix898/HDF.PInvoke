@@ -13,6 +13,52 @@ namespace UnitTests
     [TestCategory("H5R")]
     public unsafe class ReferenceTokenTests
     {
+        /// <summary>A copied region survives destruction of its source and retains the original selection.</summary>
+        [TestMethod]
+        public void CopiedRegionRetainsSelectionAndUtf8Name()
+        {
+            using var f = new TestFile();
+            long space = f.Space(4, 5);
+            f.Create(H5T.NATIVE_INT, space, name: "東京");
+            TestFile.Check(H5S.select_hyperslab(space, H5S.seloper_t.SET, new ulong[] { 1, 2 }, null, new ulong[] { 2, 3 }, null));
+            TestFile.Check(H5R.create_region(f.Id, "東京", space, 0, out var source));
+            H5R.ref_t copy;
+            try { TestFile.Check(H5R.copy(ref source, out copy)); }
+            finally { TestFile.Check(H5R.destroy(ref source)); }
+
+            try
+            {
+                TestFile.Check(H5S.select_none(space));
+                long region = f.Own(H5R.open_region(ref copy), H5S.close);
+                Assert.AreEqual(6L, H5S.get_select_npoints(region));
+                byte* name = stackalloc byte[6];
+                name[5] = 77;
+                Assert.AreEqual((IntPtr)7, H5R.get_obj_name(ref copy, 0, (IntPtr)name, (UIntPtr)5));
+                Assert.AreEqual("/東", Encoding.UTF8.GetString(name, 4));
+                Assert.AreEqual((byte)0, name[4]);
+                Assert.AreEqual((byte)77, name[5]);
+            }
+            finally { TestFile.Check(H5R.destroy(ref copy)); }
+        }
+
+        /// <summary>Deleting the final link to a closed target invalidates the reference without leaking an object.</summary>
+        [TestMethod]
+        public void DeletedTargetCannotBeOpened()
+        {
+            using var f = new TestFile();
+            long group = H5G.create(f.Id, "target");
+            TestFile.Check(H5G.close(group));
+            TestFile.Check(H5R.create_object(f.Id, "target", 0, out var reference));
+            try
+            {
+                TestFile.Check(H5L.delete(f.Id, "target"));
+                Assert.IsTrue(H5R.open_object(ref reference) < 0);
+                Assert.IsTrue(H5E.get_num(H5E.DEFAULT).ToInt64() > 0);
+                Assert.AreEqual(IntPtr.Zero, H5F.get_obj_count(f.Id, H5F.OBJ_GROUP));
+            }
+            finally { TestFile.Check(H5R.destroy(ref reference)); }
+        }
+
         /// <summary>Round-trips object, region and attribute references, including persisted modern reference values.</summary>
         [TestMethod]
         public void ModernReferenceOwnershipAndPersistence()

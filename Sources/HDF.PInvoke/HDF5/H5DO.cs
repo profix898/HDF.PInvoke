@@ -28,14 +28,6 @@ namespace HDF.PInvoke
         public H5DO() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5DO()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Reads a raw data chunk directly from a dataset in a file into a buffer.
         /// See https://support.hdfgroup.org/documentation/hdf5/latest/group___h5_d_o.html
         /// </summary>

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace HDF.PInvoke
 {
@@ -107,7 +106,8 @@ namespace HDF.PInvoke
                 return IntPtr.Zero;
             }
 
-            var byteCount = Encoding.UTF8.GetByteCount(text);
+            StrictUtf8.RejectNul(text);
+            var byteCount = StrictUtf8.Encoding.GetByteCount(text);
             var pointer = Marshal.AllocHGlobal(checked(byteCount + 1));
 
             try
@@ -116,7 +116,7 @@ namespace HDF.PInvoke
                 {
                     fixed (char* chars = text)
                     {
-                        Encoding.UTF8.GetBytes(chars, text.Length, (byte*)pointer, byteCount);
+                        StrictUtf8.Encoding.GetBytes(chars, text.Length, (byte*)pointer, byteCount);
                     }
                 }
 

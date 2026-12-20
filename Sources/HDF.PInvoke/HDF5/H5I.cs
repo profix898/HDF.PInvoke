@@ -31,14 +31,6 @@ namespace HDF.PInvoke
         public H5I() { }
 
         /// <summary>
-        /// Initializes HDF5 before this API is first used.
-        /// </summary>
-        static H5I()
-        {
-            H5.open();
-        }
-
-        /// <summary>
         /// Identifies the native object category associated with an HDF5 identifier.
         /// </summary>
         public enum type_t : int
